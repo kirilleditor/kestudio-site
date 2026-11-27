@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KE Studio</title>
+<meta name="description" content="KE Studio: everything that speeds up my editing, in one app. ClodexCut for Premiere Pro and After Effects, free effects and tools.">
+<link rel="icon" href="img/logo-mark.png">
+<link rel="canonical" href="https://kestudio.pro/">
+<meta property="og:title" content="KE Studio">
+<meta property="og:description" content="Everything that speeds up my editing, in one app. For Premiere Pro and After Effects.">
+<meta property="og:image" content="https://kestudio.pro/img/w-pr-en.webp">
+<meta property="og:url" content="https://kestudio.pro/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Manrope; font-weight: 400; font-display: swap; src: url(fonts/manrope-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Manrope; font-weight: 400; font-display: swap; src: url(fonts/manrope-cyrillic-400-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: Manrope; font-weight: 500; font-display: swap; src: url(fonts/manrope-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Manrope; font-weight: 500; font-display: swap; src: url(fonts/manrope-cyrillic-500-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: Manrope; font-weight: 600; font-display: swap; src: url(fonts/manrope-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Manrope; font-weight: 600; font-display: swap; src: url(fonts/manrope-cyrillic-600-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: Manrope; font-weight: 700; font-display: swap; src: url(fonts/manrope-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Manrope; font-weight: 700; font-display: swap; src: url(fonts/manrope-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: Manrope; font-weight: 800; font-display: swap; src: url(fonts/manrope-latin-800-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Manrope; font-weight: 800; font-display: swap; src: url(fonts/manrope-cyrillic-800-normal.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+:root { --bg: #0b0b0e; --card: #141418; --line: rgba(255,255,255,.09); --text: #f2f2f5; --dim: rgba(242,242,245,.58); --gold: #f2cf86; --ease: cubic-bezier(.2,.7,.2,1); color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 500 17px/1.55 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+section { padding: 120px 0 0; }
+h1, h2, h3 { margin: 0; letter-spacing: -.04em; line-height: 1.04; font-weight: 800; }
+h2 { font-size: clamp(36px, 5.4vw, 60px); }
+.eyebrow { font-size: 14px; font-weight: 600; color: var(--dim); letter-spacing: .02em; margin: 0 0 14px; }
+.lead { font-size: clamp(18px, 2vw, 21px); color: var(--dim); max-width: 640px; margin: 18px 0 0; }
+.center { text-align: center; } .center .lead, .hero .lead, .final .lead { margin-left: auto; margin-right: auto; }
+
+/* шапка */
+header { position: sticky; top: 0; z-index: 20; background: rgba(11,11,14,.72); backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px); border-bottom: 1px solid transparent; transition: border-color .3s; }
+header.scrolled { border-color: var(--line); }
+.nav { display: flex; align-items: center; gap: 28px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -.02em; text-decoration: none; }
+.brand img { width: 30px; height: 30px; border-radius: 8px; }
+.links { display: flex; gap: 24px; margin-left: auto; font-size: 14px; }
+.links a { text-decoration: none; color: var(--dim); transition: color .2s; }
+.links a:hover { color: var(--text); }
+.lang { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.lang button { all: unset; cursor: pointer; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; color: var(--dim); transition: background .25s, color .25s; }
+.lang button[aria-pressed="true"] { background: rgba(255,255,255,.12); color: var(--text); }
+.lang button:focus-visible, .btn:focus-visible, .tabs button:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* кнопки */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 28px; border-radius: 999px; font: 700 16px/1 Manrope, sans-serif; text-decoration: none; transition: transform .25s var(--ease), box-shadow .3s, border-color .3s; cursor: pointer; }
+.btn:active { transform: scale(.97); }
+.btn-white { background: #fff; color: #0b0b0e; }
+.btn-white:hover { transform: translateY(-1px); }
+.btn-gold { color: #fff3d9; border: 1px solid rgba(242,207,134,.42); background: linear-gradient(180deg, rgba(242,207,134,.14), rgba(242,207,134,.04)); box-shadow: inset 0 .5px 0 rgba(255,236,190,.25); }
+.btn-gold svg { width: 17px; height: 17px; fill: none; stroke: var(--gold); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; transition: transform .5s cubic-bezier(.3,1.5,.5,1); }
+.btn-gold:hover { border-color: rgba(246,214,150,.75); box-shadow: inset 0 .5px 0 rgba(255,236,190,.32), 0 0 26px -6px rgba(242,197,106,.5); }
+.btn-gold:hover svg { transform: rotate(-16deg); }
+.btn-sm { padding: 10px 18px; font-size: 14px; }
+.arr { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* первый экран */
+.hero { padding: 96px 0 0; text-align: center; background: radial-gradient(60% 50% at 50% 0%, rgba(255,255,255,.07), transparent 70%); }
+.hero .logo { width: 76px; height: 76px; border-radius: 19px; margin: 0 auto 26px; box-shadow: 0 18px 50px -14px rgba(0,0,0,.8); }
+.hero h1 { font-size: clamp(56px, 10vw, 112px); letter-spacing: -.055em; }
+.hero .lead { margin-top: 22px; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 36px; }
+.note { font-size: 14px; color: var(--dim); margin: 18px 0 0; }
+.note a { color: var(--text); text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.3); }
+
+/* окно */
+.stage { perspective: 1800px; margin: 64px auto 0; max-width: 1060px; }
+.tilt { position: relative; aspect-ratio: 1590 / 1080; border-radius: 22px; overflow: hidden; background: #111; box-shadow: 0 60px 120px -40px rgba(0,0,0,.9), 0 0 0 1px var(--line); transform: rotateX(var(--rx, 14deg)) scale(var(--sc, .94)); transform-origin: 50% 0; transition: transform .2s linear; will-change: transform; }
+.shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s var(--ease); }
+.shot.on { opacity: 1; }
+.cap { min-height: 52px; max-width: 620px; margin: 24px auto 0; color: var(--dim); font-size: 16px; text-align: center; }
+.cap b { color: var(--text); font-weight: 700; }
+.tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 900px; margin: 8px auto 0; }
+.tabs button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 12px; border-radius: 16px; border: 1px solid transparent; transition: background .25s, border-color .25s, transform .3s var(--ease); }
+.tabs button:hover { background: rgba(255,255,255,.05); transform: translateY(-2px); }
+.tabs button.on { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
+.tabs img { width: 48px; height: 48px; border-radius: 12px; }
+.tabs b { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.tabs span { font-size: 11px; color: var(--dim); font-weight: 600; }
+.tabs .pro { color: var(--gold); }
+
+/* ClodexCut */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 52px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 28px; }
+.tile h3 { font-size: 21px; letter-spacing: -.02em; line-height: 1.2; }
+.tile p { color: var(--dim); font-size: 15px; margin: 10px 0 0; }
+.tile .k { font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .04em; margin: 0 0 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.chips i { font-style: normal; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--line); }
+.wide { grid-column: span 2; }
+
+/* тарифы */
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 52px; }
+.plan { border-radius: 28px; padding: 36px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; }
+.plan.p { background: radial-gradient(90% 70% at 50% 0%, rgba(242,207,134,.11), transparent 70%), var(--card); border-color: rgba(242,207,134,.28); }
+.plan h3 { font-size: 34px; }
+.plan .sub { color: var(--dim); margin: 8px 0 0; font-size: 15px; }
+.plan .price small { font-size: 15px; font-weight: 600; color: var(--dim); letter-spacing: 0; }
+.plan .price { font-size: 22px; font-weight: 800; margin: 22px 0 0; letter-spacing: -.02em; }
+.plan ul { list-style: none; padding: 0; margin: 24px 0 30px; display: grid; gap: 14px; }
+.plan li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: 15px; }
+.plan li::before { content: ""; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; background: rgba(255,255,255,.1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/11px no-repeat; }
+.plan.p li::before { background-color: rgba(242,207,134,.22); }
+.plan li span { color: var(--dim); display: block; font-size: 14px; }
+.plan .btn { margin-top: auto; align-self: flex-start; }
+.plan .fine { font-size: 13px; color: var(--dim); margin: 14px 0 0; }
+
+/* шаги */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 52px; counter-reset: s; }
+.step { padding: 28px; border-radius: 24px; border: 1px solid var(--line); }
+.step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: #0b0b0e; font-weight: 800; font-size: 15px; margin-bottom: 20px; }
+.step h3 { font-size: 20px; letter-spacing: -.02em; }
+.step p { color: var(--dim); font-size: 15px; margin: 8px 0 0; }
+
+/* вопросы */
+.faq { max-width: 780px; margin: 44px auto 0; }
+details { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; list-style: none; padding: 22px 0; font-weight: 700; font-size: 18px; display: flex; justify-content: space-between; gap: 20px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font-weight: 500; font-size: 24px; line-height: 1; color: var(--dim); transition: transform .3s var(--ease); }
+details[open] summary::after { transform: rotate(45deg); }
+details p { margin: 0 0 22px; color: var(--dim); font-size: 16px; }
+
+/* низ */
+.final { margin-top: 120px; padding: 90px 24px; border-radius: 36px; text-align: center; background: radial-gradient(120% 80% at 50% 0%, #1d1d24, #101014 65%); border: 1px solid var(--line); }
+.final h2 { font-size: clamp(34px, 5vw, 54px); }
+footer { padding: 48px 0 56px; color: var(--dim); font-size: 14px; display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
+footer a { text-decoration: none; } footer a:hover { color: var(--text); }
+footer .sp { margin-left: auto; }
+
+/* появление */
+.rv { opacity: 0; transform: translateY(24px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
+.rv.in { opacity: 1; transform: none; }
+html.swap [data-ru] { animation: fade .35s var(--ease); }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; transition: none; } .tilt { transform: none; } html { scroll-behavior: auto; } html.swap [data-ru] { animation: none; } }
+
+@media (max-width: 900px) {
+  .links { display: none; }
+  .nav { gap: 12px; } .nav .lang { margin-left: auto; }
+  .grid, .steps { grid-template-columns: 1fr; } .wide { grid-column: auto; }
+  .plans { grid-template-columns: 1fr; }
+  .tabs { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 0 16px; }
+  section { padding-top: 88px; }
+  .hero { padding-top: 64px; }
+  .nav .btn-sm { display: none; }
+  .tabs { grid-template-columns: repeat(4, 1fr); gap: 2px; }
+  .tabs img { width: 40px; height: 40px; }
+  .tabs b { font-size: 11px; }
+  .tilt { border-radius: 12px; }
+  .plan, .tile, .step { padding: 24px; border-radius: 22px; }
+  .cta .btn { width: 100%; }
+  br.d { display: none; }
+  .final { padding: 64px 20px; border-radius: 28px; margin-top: 88px; }
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="wrap nav">
+    <a class="brand" href="#top"><img src="img/logo-mark.png" alt="" width="30" height="30">KE Studio</a>
+    <nav class="links">
+      <a href="#clodexcut">ClodexCut</a>
+      <a href="#pricing" data-ru="Free и Pro">Free and Pro</a>
+      <a href="#faq" data-ru="Вопросы">FAQ</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-l="en" aria-pressed="true">EN</button>
+      <button type="button" data-l="ru" aria-pressed="false">RU</button>
+    </div>
+    <a class="btn btn-white btn-sm dl" href="#" download data-ru="Скачать">Download</a>
+  </div>
+</header>
+
+<main>
+<div class="hero">
+  <div class="wrap">
+    <img class="logo rv" src="img/logo-mark.png" alt="" width="76" height="76">
+    <h1 class="rv">KE Studio</h1>
+    <p class="lead rv" data-ru="Всё, что ускоряет мой монтаж, в одном приложении. Для Premiere Pro и After Effects.">Everything that speeds up my editing, in one app. For Premiere Pro and After Effects.</p>
+    <div class="cta rv">
+      <a class="btn btn-white dl" href="#" download><span data-ru="Скачать бесплатно">Download for free</span> <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg></a>
+      <a class="btn btn-gold" href="#pricing"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg><span data-ru="Что в Pro">What’s in Pro</span></a>
+    </div>
+    <p class="note rv"><span data-ru="Бесплатно ·">Free ·</span> <a class="win" href="#" download>Windows</a> <span data-ru="и">and</span> <a class="mac" href="#" download>Mac</a><span class="mob" hidden data-ru=" · Ставится на компьютер"> · Installs on a computer</span></p>
+
+    <div class="stage rv">
+      <div class="tilt" id="tilt"></div>
+    </div>
+    <p class="cap" id="cap" aria-live="polite"></p>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Products"></div>
+  </div>
+</div>
+
+<section id="clodexcut">
+  <div class="wrap">
+    <p class="eyebrow rv" data-ru="KE Studio Pro">KE Studio Pro</p>
+    <h2 class="rv" data-ru="ClodexCut забирает <br class='d'>большую часть монтажа">ClodexCut takes over <br class="d">most of the edit</h2>
+    <p class="lead rv" data-ru="Панель внутри Premiere Pro и After Effects. Работает на нейросети у тебя на компьютере (Claude Code или Codex) и на правилах монтажа, собранных на сотнях моих роликов.">A panel inside Premiere Pro and After Effects. It runs on an AI on your computer (Claude Code or Codex) and on editing rules built from hundreds of my videos.</p>
+    <div class="grid">
+      <div class="tile wide rv">
+        <p class="k">PREMIERE PRO</p>
+        <h3 data-ru="Отметь шаги, нажми «Запустить»: панель смонтирует сама">Pick the steps and a subtitle style, press Run: the panel edits the video for you</h3>
+        <p data-ru="Этот ролик или все открытые сразу. Стиль субтитров выбираешь ты: по нему панель делит текст на строки и ставит субтитры.">This video or every open one at once. You pick the subtitle style: the panel splits the text into lines and places the subtitles to match.</p>
+        <div class="chips"><i data-ru="Паузы">Pauses</i><i data-ru="Дубли">Takes</i><i data-ru="Субтитры">Subtitles</i><i data-ru="Зумы">Zooms</i><i data-ru="Музыка">Music</i></div>
+      </div>
+      <div class="tile rv">
+        <p class="k" data-ru="ПРОВЕРКА">CHECK</p>
+        <h3 data-ru="Найдёт ошибки до клиента">Finds mistakes before the client does</h3>
+        <p data-ru="Спорные резы, дыры между кусками и ошибки в субтитрах. Ты отмечаешь исправленные.">Questionable cuts, gaps between clips and subtitle mistakes. You mark the fixed ones.</p>
+      </div>
+      <div class="tile rv">
+        <p class="k" data-ru="ГОЛОСОМ">BY VOICE</p>
+        <h3 data-ru="Скажи, что поправить">Say what to fix</h3>
+        <p data-ru="Скажи голосом или напиши, что сделать или поправить: нейросеть сделает прямо в Premiere Pro или After Effects.">Say it or type what to do or fix: the AI does it right in Premiere Pro or After Effects.</p>
+      </div>
+      <div class="tile rv">
+        <p class="k">AFTER EFFECTS</p>
+        <h3 data-ru="Графика с референса">Graphics from a reference</h3>
+        <p data-ru="Перетащи кадр в панель и посмотри, как его графика оживает в After Effects.">Drop a frame into the panel. Watch its graphics come to life in After Effects.</p>
+      </div>
+      <div class="tile rv">
+        <p class="k">AFTER EFFECTS</p>
+        <h3 data-ru="Инструменты и субтитры">Tools and subtitles</h3>
+        <p data-ru="Шейк, плавность ключей, жидкое стекло, счётчик, баунс и субтитры прямо в After Effects.">Shake, keyframe easing, liquid glass, a counter, bounce and subtitles right in After Effects.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap center">
+    <p class="eyebrow rv" data-ru="Free и Pro">Free and Pro</p>
+    <h2 class="rv" data-ru="Полезные инструменты бесплатно.<br>Монтаж в Pro.">Useful tools for free.<br>Editing in Pro.</h2>
+  </div>
+  <div class="wrap plans">
+    <div class="plan rv">
+      <h3>KE Studio</h3>
+      <p class="sub" data-ru="Для всех, без ключа">For everyone, no key needed</p>
+      <p class="price" data-ru="Бесплатно">Free</p>
+      <ul>
+        <li><div>KE Glow<span data-ru="Мягкое свечение для текста и графики">Soft glow for text and graphics</span></div></li>
+        <li><div>KE Shadow<span data-ru="Длинная мягкая тень: направление, длина, мягкость">Long soft shadow: direction, length, softness</span></div></li>
+        <li><div>KE Vignette<span data-ru="Виньетка: форма, мягкий край, цвет и размытие краёв">Vignette: shape, soft edge, color and edge blur</span></div></li>
+        <li><div>KE Snitch<span data-ru="Запрещает выбранной программе выходить в интернет напрямую">Blocks a chosen program from going online directly</span></div></li>
+        <li><div>Glassload<span data-ru="Качает почти всё по ссылке, даже огромные исходники">Downloads almost anything from a link, even huge source files</span></div></li>
+      </ul>
+      <a class="btn btn-white dl" href="#" download data-ru="Скачать">Download</a>
+    </div>
+    <div class="plan p rv">
+      <h3>KE Studio Pro</h3>
+      <p class="sub" data-ru="Всё бесплатное, плюс">Everything in Free, plus</p>
+      <p class="price" data-ru="$20 <small>в месяц</small>">$20 <small>/ month</small></p>
+      <p class="sub" data-ru="Входит в подписку KE PRIVATE">Included with KE PRIVATE</p>
+      <ul>
+        <li><div data-ru="ClodexCut для Premiere Pro<span>Берёт на себя большую часть монтажа. Таймер работы, учёт денег, проверки и многое другое</span>">ClodexCut for Premiere Pro<span>Takes over most of the edit. A work timer, money tracking, checks and much more</span></div></li>
+        <li><div data-ru="ClodexCut для After Effects<span>Самые полезные инструменты, графика с референса и субтитры</span>">ClodexCut for After Effects<span>The most useful tools, graphics from a reference and subtitles</span></div></li>
+        <li><div data-ru="Мои навыки для нейросетей<span>Нейросеть опирается на мой опыт, а не работает наугад</span>">My skills for AI<span>The AI relies on my experience instead of guessing</span></div></li>
+        <li><div data-ru="Персонализация<span>Темы, значки и вид, как тебе удобно</span>">Personalization<span>Themes, icons and layout the way you like</span></div></li>
+      </ul>
+      <a class="btn btn-gold" href="https://t.me/tribute/app?startapp=s1dWR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg><span data-ru="Получить Pro">Get Pro</span></a>
+      <p class="fine" data-ru="KE PRIVATE: мой закрытый Telegram-канал. Оплата через Telegram, потом в KE Studio нажми «Получить Pro через Telegram»: ключ придёт сам. Pro работает, пока ты в KE PRIVATE.">KE PRIVATE is my private Telegram channel. Pay via Telegram, then press “Get Pro via Telegram” in KE Studio: the key comes in by itself. Pro stays on while you’re a member.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap center">
+    <p class="eyebrow rv" data-ru="Как получить Pro">How to get Pro</p>
+    <h2 class="rv" data-ru="Ключ приходит сам">The key arrives by itself</h2>
+  </div>
+  <div class="wrap steps">
+    <div class="step rv"><h3 data-ru="Скачай KE Studio">Download KE Studio</h3><p data-ru="Бесплатно, для Windows и Mac. Бесплатные инструменты работают сразу.">Free, for Windows and Mac. The free tools work right away.</p></div>
+    <div class="step rv"><h3 data-ru="«Получить Pro через Telegram»">“Get Pro via Telegram”</h3><p data-ru="Нажми в KE Studio. Ещё не в KE PRIVATE? Бот даст кнопку оплаты.">Press it in KE Studio. Not a member of KE PRIVATE yet? The bot gives you a payment button.</p></div>
+    <div class="step rv"><h3 data-ru="Pro включается">Pro turns on</h3><p data-ru="Бот присылает ключ, KE Studio подхватывает его сама. Ключ продлевается сам, пока ты подписан.">The bot sends your key and KE Studio picks it up on its own. It renews itself while you’re subscribed.</p></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2 class="center rv" data-ru="Вопросы">Questions</h2>
+    <div class="faq">
+      <details class="rv"><summary data-ru="Что нужно для ClodexCut?">What do I need for ClodexCut?</summary><p data-ru="Premiere Pro или After Effects и нейросеть на компьютере: Claude Code или Codex. KE Studio поможет поставить нейросеть на вкладке «Настройка».">Premiere Pro or After Effects, plus an AI on your computer: Claude Code or Codex. KE Studio helps you install either one on the Setup tab.</p></details>
+      <details class="rv"><summary data-ru="Это правда бесплатно?">Is it really free?</summary><p data-ru="Да. KE Studio, Glassload, KE Snitch и эффекты KE Glow, KE Shadow, KE Vignette работают без ключа. Ключ нужен только для Pro: ClodexCut и персонализация.">Yes. KE Studio, Glassload, KE Snitch and the KE Glow, KE Shadow and KE Vignette effects work without a key. You only need a key for Pro: ClodexCut and personalization.</p></details>
+      <details class="rv"><summary data-ru="Что будет, если отменить подписку?">What happens if I cancel?</summary><p data-ru="Ключ перестанет продлеваться, и Pro выключится сам. Всё бесплатное останется.">Your key stops renewing and Pro switches off by itself. Everything free stays.</p></details>
+      <details class="rv"><summary data-ru="Как обновлять?">How do I update?</summary><p data-ru="KE Studio обновляется сама: кнопка «Обновить» внизу окна, скачивать заново не нужно.">KE Studio updates itself: the Update button is at the bottom of the window, no need to download it again.</p></details>
+      <details class="rv"><summary data-ru="Mac не открывает приложение">My Mac won’t open the app</summary><p data-ru="При первом запуске: Настройки → Конфиденциальность и безопасность → «Всё равно открыть».">On first launch: Settings → Privacy &amp; Security → “Open Anyway”.</p></details>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="final rv">
+    <h2 data-ru="Каждым инструментом<br>пользуюсь сам">I use every one<br>of these tools myself</h2>
+    <p class="lead" data-ru="2000+ роликов смонтировано.">2000+ videos edited.</p>
+    <div class="cta">
+      <a class="btn btn-white dl" href="#" download><span data-ru="Скачать бесплатно">Download for free</span> <svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg></a>
+      <a class="btn btn-gold" href="https://t.me/tribute/app?startapp=s1dWR" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg><span data-ru="Получить Pro">Get Pro</span></a>
+    </div>
+  </div>
+  <footer>
+    <span>© 2026 Kirill Editor</span>
+    <a href="https://kirilleditor.pro" target="_blank" rel="noopener">kirilleditor.pro</a>
+    <a href="https://www.instagram.com/kirilleditor/" target="_blank" rel="noopener">Instagram</a>
+    <a href="https://t.me/kirilleditr" target="_blank" rel="noopener" data-ru="Написать в Telegram">Message me on Telegram</a>
+    <a class="sp" href="#top" data-ru="Наверх">Back to top</a>
+  </footer>
+</div>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  // установщики из облака KE Studio (те же, что на kirilleditor.pro)
+  var DL = 'https://github.com/kirilleditor/ke-studio/releases/download/cloud/', WIN = DL + 'KE-Studio-Setup.exe', MAC = DL + 'KE-Studio.dmg';
+  var ua = navigator.userAgent, mob = /Android|iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1), mac = !mob && /Mac/.test(ua);
+  [].forEach.call(document.querySelectorAll('a.dl'), function (a) { a.href = mac ? MAC : WIN; });
+  [].forEach.call(document.querySelectorAll('a.win'), function (a) { a.href = WIN; });
+  [].forEach.call(document.querySelectorAll('a.mac'), function (a) { a.href = MAC; });
+  if (mob) document.querySelector('.mob').hidden = false;
+
+  // продукты: подписи из KE Studio
+  var P = [
+    { id: 'pr', ic: 'i-pr-c3.png', n: 'ClodexCut', s: ['for Premiere Pro', 'для Premiere Pro'], d: ['Takes over most of the edit: pauses, takes, subtitles, zooms, music', 'Берёт на себя большую часть монтажа: паузы, дубли, субтитры, зумы, музыка'], pro: 1 },
+    { id: 'ae', ic: 'i-ae-c3.png', n: 'ClodexCut', s: ['for After Effects', 'для After Effects'], d: ['The most useful tools, graphics from a reference and subtitles', 'Самые полезные инструменты, графика с референса и субтитры'], pro: 1 },
+    { id: 'glow', ic: 'i-glow2.png', n: 'KE Glow', s: ['for After Effects', 'для After Effects'], d: ['Soft glow for text and graphics: radius and exposure', 'Мягкое свечение для текста и графики: радиус и экспозиция'] },
+    { id: 'shadow', ic: 'i-shadow2.png', n: 'KE Shadow', s: ['for After Effects', 'для After Effects'], d: ['Long soft shadow: direction, length, softness', 'Длинная мягкая тень: направление, длина, мягкость'] },
+    { id: 'vignette', ic: 'i-vignette2.png', n: 'KE Vignette', s: ['for After Effects', 'для After Effects'], d: ['Vignette: shape, soft edge, color and edge blur', 'Виньетка: форма, мягкий край, цвет и размытие краёв'] },
+    { id: 'snitch', ic: 'i-snitch.png', n: 'KE Snitch', s: ['network blocker', 'запрет сети'], d: ['Blocks a chosen program from going online directly', 'Запрещает выбранной программе выходить в интернет напрямую'] },
+    { id: 'glassload', ic: 'i-gl4.png', n: 'Glassload', s: ['downloader', 'загрузчик'], d: ['Downloads almost anything from a link, even huge source files', 'Качает почти всё по ссылке, даже огромные исходники'] }
+  ];
+  var tilt = document.getElementById('tilt'), tabs = document.getElementById('tabs'), cap = document.getElementById('cap'), cur = 'pr', lang = 'en', timer;
+  function L(x) { return x[lang === 'ru' ? 1 : 0]; }
+  function build() {
+    tilt.innerHTML = P.map(function (p, i) { return '<img class="shot' + (p.id === cur ? ' on' : '') + '" data-id="' + p.id + '" src="img/w-' + p.id + '-' + lang + '.webp" alt="' + (lang === 'ru' ? 'Окно KE Studio: ' : 'KE Studio window: ') + p.n + ' ' + L(p.s) + '" width="1590" height="1080"' + (i ? ' loading="lazy"' : '') + '>'; }).join('');
+    tabs.innerHTML = P.map(function (p) { return '<button type="button" role="tab" data-id="' + p.id + '" aria-selected="' + (p.id === cur) + '"' + (p.id === cur ? ' class="on"' : '') + '><img src="img/' + p.ic + '" alt="" width="48" height="48"><b>' + p.n + '</b><span' + (p.pro ? ' class="pro">Pro' : '>' + (lang === 'ru' ? 'Бесплатно' : 'Free')) + '</span></button>'; }).join('');
+    show(cur);
+  }
+  function show(id) {
+    cur = id; var p = P.filter(function (x) { return x.id === id; })[0];
+    [].forEach.call(tilt.children, function (im) { im.classList.toggle('on', im.dataset.id === id); });
+    [].forEach.call(tabs.children, function (b) { var on = b.dataset.id === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    cap.innerHTML = '<b>' + p.n + ' ' + L(p.s) + '.</b> ' + L(p.d);
+  }
+  tabs.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { clearInterval(timer); timer = null; show(b.dataset.id); } });
+  // сами листаются, пока посетитель не нажал
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(function () { var i = P.findIndex(function (p) { return p.id === cur; }); show(P[(i + 1) % P.length].id); }, 5000);
+
+  // язык: основной английский, русский по кнопке или ?lang=ru; выбор запоминается
+  var nodes = document.querySelectorAll('[data-ru]');
+  [].forEach.call(nodes, function (n) { n.dataset.en = n.innerHTML; });
+  function setLang(l, fx) {
+    lang = l; root.lang = l;
+    [].forEach.call(nodes, function (n) { n.innerHTML = n.dataset[l]; });
+    [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.setAttribute('aria-pressed', b.dataset.l === l); });
+    document.title = 'KE Studio';
+    build();
+    if (fx) { root.classList.remove('swap'); void root.offsetWidth; root.classList.add('swap'); }
+    try { localStorage.setItem('ke-lang', l); } catch (e) {}
+  }
+  var q = new URLSearchParams(location.search).get('lang'), saved = null;
+  try { saved = localStorage.getItem('ke-lang'); } catch (e) {}
+  setLang(q === 'ru' || q === 'en' ? q : saved === 'ru' ? 'ru' : 'en');
+  [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.addEventListener('click', function () { if (b.dataset.l !== lang) setLang(b.dataset.l, true); }); });
+
+  // окно выпрямляется при прокрутке; блоки проявляются
+  var hdr = document.querySelector('header'), tilted = document.getElementById('tilt');
+  function onScroll() {
+    hdr.classList.toggle('scrolled', scrollY > 8);
+    var r = tilted.getBoundingClientRect(), k = Math.min(1, Math.max(0, 1 - (r.top - innerHeight * .25) / (innerHeight * .6)));
+    tilted.style.setProperty('--rx', (14 * (1 - k)).toFixed(2) + 'deg'); tilted.style.setProperty('--sc', (.94 + .06 * k).toFixed(3));
+  }
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+  [].forEach.call(document.querySelectorAll('.rv'), function (el) { io.observe(el); });
+})();
+</script>
+</body>
+</html>
