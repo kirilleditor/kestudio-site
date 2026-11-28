@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- Сейф-зона Instagram Reels 1080x1920. PNG рисует safezone.py (Edge headless). Замер 18.10.2026 по двум скриншотам
+     Reels с iPhone (авг. 2025, kwebby.com / webtrickz.com, сошлись до ~5 px): меню под видео, бока срезаются ~49–54 px на iPhone, до ~65 на Android 20:9 (Meta: 6%) — берём 65,
+     шапка до y 240, колонка кнопок x≥900 (центр 960): сердце 1012, коммент 1189, репост 1365, отправить 1556, ⋯ 1723,
+     обложка звука 1839; ник 1750, подпись 1853. Обложка в сетке профиля 3:4 = y 240–1680. Иконки — пути из instagram.com. -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; background: transparent; }
+  svg { display: block; font-family: Inter, 'Segoe UI', sans-serif; }
+</style></head><body>
+<svg width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="ava"><circle cx="136" cy="1750" r="40"/></clipPath>
+    <clipPath id="aud"><rect x="928" y="1807" width="64" height="64" rx="14"/></clipPath>
+    <g id="i-like"><path d="M16.792 3.904A4.989 4.989 0 0 1 21.5 9.122c0 3.072-2.652 4.959-5.197 7.222-2.512 2.243-3.865 3.469-4.303 3.752-.477-.309-2.143-1.823-4.303-3.752C5.141 14.072 2.5 12.167 2.5 9.122a4.989 4.989 0 0 1 4.708-5.218 4.21 4.21 0 0 1 3.675 1.941c.84 1.175.98 1.763 1.12 1.763s.278-.588 1.11-1.766a4.17 4.17 0 0 1 3.679-1.938m0-2a6.04 6.04 0 0 0-4.797 2.127 6.052 6.052 0 0 0-4.787-2.127A6.985 6.985 0 0 0 .5 9.122c0 3.61 2.55 5.827 5.015 7.97.283.246.569.494.853.747l1.027.918a44.998 44.998 0 0 0 3.518 3.018 2 2 0 0 0 2.174 0 45.263 45.263 0 0 0 3.626-3.115l.922-.824c.293-.26.59-.519.885-.774 2.334-2.025 4.98-4.32 4.98-7.94a6.985 6.985 0 0 0-6.708-7.218Z" fill="#fff"/></g>
+    <g id="i-comment"><path d="M20.656 17.008a9.993 9.993 0 1 0-3.59 3.615L22 22Z" fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="2"/></g>
+    <g id="i-repost" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 10.5v4.2a4.3 4.3 0 0 1-4.3 4.3H8"/><path d="M11 16l-3 3 3 3"/>
+      <path d="M5 13.5V9.3A4.3 4.3 0 0 1 9.3 5H16"/><path d="M13 2l3 3-3 3"/></g>
+    <g id="i-send" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round">
+      <line x1="22" x2="9.218" y1="3" y2="10.083"/><polygon points="11.698 20.334 22 3.001 2 3.001 9.218 10.084 11.698 20.334"/></g>
+  </defs>
+
+  <!-- красное: что закроет интерфейс или срежет экран -->
+  <path fill="rgba(215,30,35,.41)" fill-rule="evenodd"
+        d="M65 0H1015V1920H65Z M65 240H1015V950H900V1680H65Z"/>
+  <!-- чуть другой красный: эти полосы телефон срезает совсем (кадр 9:16 растянут на высоту экрана) -->
+  <path fill="rgba(165,12,22,.55)" d="M0 0H65V1920H0Z M1015 0H1080V1920H1015Z"/>
+
+  <g fill="#fff">
+    <!-- статус-бар -->
+    <text x="214" y="70" font-size="42" font-weight="600" text-anchor="middle" dominant-baseline="central">10:00</text>
+    <g transform="translate(806 56)">
+      <rect x="0" y="18" width="7" height="10" rx="2"/><rect x="11" y="12" width="7" height="16" rx="2"/>
+      <rect x="22" y="6" width="7" height="22" rx="2"/><rect x="33" y="0" width="7" height="28" rx="2"/>
+    </g>
+    <g transform="translate(870 55)" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round">
+      <path d="M2 11a24 24 0 0 1 32 0"/><path d="M8 18a15 15 0 0 1 20 0"/><circle cx="18" cy="26" r="2.5" fill="#fff" stroke="none"/>
+    </g>
+    <g transform="translate(922 55)">
+      <rect x="0" y="0" width="54" height="29" rx="9" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="3"/>
+      <rect x="5" y="5" width="44" height="19" rx="5"/><rect x="57" y="10" width="4" height="10" rx="2" fill="rgba(255,255,255,.5)"/>
+    </g>
+    <!-- шапка -->
+    <text x="540" y="209" font-size="45" font-weight="700" text-anchor="middle" dominant-baseline="central">
+      <tspan>Reels</tspan><tspan dx="36" fill-opacity=".6">Friends</tspan></text>
+
+    <!-- колонка кнопок: иконки 24 → 66 px, центры по замеру -->
+    <use href="#i-like" transform="translate(927 979) scale(2.75)"/>
+    <use href="#i-comment" transform="translate(927 1156) scale(2.75)"/>
+    <use href="#i-repost" transform="translate(927 1332) scale(2.75)"/>
+    <use href="#i-send" transform="translate(927 1523) scale(2.75)"/>
+    <g font-size="29" font-weight="600" text-anchor="middle" dominant-baseline="central">
+      <text x="960" y="1074">4,778</text><text x="960" y="1251">64</text>
+      <text x="960" y="1427">21</text><text x="960" y="1618">132</text></g>
+    <circle cx="938" cy="1723" r="5"/><circle cx="960" cy="1723" r="5"/><circle cx="982" cy="1723" r="5"/>
+    <image href="avatar.jpg" x="928" y="1807" width="64" height="64" clip-path="url(#aud)" preserveAspectRatio="xMidYMid slice"/>
+    <rect x="928" y="1807" width="64" height="64" rx="14" fill="none" stroke="#fff" stroke-width="4"/>
+
+    <!-- низ: аватар, ник, Follow, подпись -->
+    <image href="avatar.jpg" x="96" y="1710" width="80" height="80" clip-path="url(#ava)" preserveAspectRatio="xMidYMid slice"/>
+    <text x="198" y="1750" font-size="35" font-weight="600" dominant-baseline="central">kirilleditor</text>
+    <rect x="412" y="1722" width="136" height="56" rx="16" fill="none" stroke="#fff" stroke-width="3"/>
+    <!-- текст в кнопке центрован по высоте заглавных (cap height Inter 0.727), не по строке -->
+    <text x="480" y="1761.1" font-size="30.5" font-weight="600" text-anchor="middle">Follow</text>
+    <text x="96" y="1853" font-size="35" dominant-baseline="central">Your caption here… <tspan fill-opacity=".6">more</tspan></text>
+  </g>
+</svg>
+</body></html>

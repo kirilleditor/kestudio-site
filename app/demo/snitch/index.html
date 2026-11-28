@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>KE Snitch</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; connect-src 'none'; form-action 'none'">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="snitch.css">
+<script src="demo-data.js"></script>
+<script src="demo-api.js"></script>
+<script src="i18n.js"></script>
+<script src="look.js"></script>
+</head>
+<body>
+  <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
+  <header class="bar">
+    <div class="brand"><span class="logo-n" aria-hidden="true"><img src="ic-grafit.png" alt=""></span><b>KE Snitch</b></div>
+    <nav class="seg" id="tabs"><button class="on" data-f="all">Все</button><button data-f="on">С запретом<span class="cnt" id="cnt"></span></button></nav>
+    <div class="win">
+      <button id="wLook" title="Вид" aria-label="Вид"><svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2"/><path d="M6 1.8v8.4"/><path d="M6 1.8a4.2 4.2 0 0 1 0 8.4z" class="fill"/></svg></button>
+      <button id="wMin" title="Свернуть" aria-label="Свернуть"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+      <button id="wClose" title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3 3 9"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tools">
+      <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="text" spellcheck="false" placeholder="Найти программу"></label>
+      <button class="ghost add" id="pick"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Выбрать .exe</button>
+    </div>
+    <div class="warn-line" id="fwWarn" hidden></div>
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty" hidden></div>
+  </main>
+
+  <footer>
+    <div class="foot-l"><span class="dot" id="fwDot"></span><span id="foot" title="Перезапусти программу, чтобы закрыть её старые соединения">Запрет действует до снятия переключателя. Программу, которая ходит в сеть через прокси, он не остановит.</span></div>
+    <div class="links"><button class="link" id="refresh">Обновить список</button></div>
+  </footer>
+
+  <div class="pop" id="look" hidden></div>
+  <script src="snitch.js"></script>
+</body>
+</html>

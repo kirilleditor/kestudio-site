@@ -1,0 +1,168 @@
+/* Подробности продукта справа от карточек (details.js). Его слова 15.11: «минимально текста, без нагрузок»; снимок целиком, без наездов. */
+.card { cursor: pointer; transition: border-color .2s, background .2s, transform .2s cubic-bezier(.2,.8,.2,1); }
+.card:hover { border-color: rgba(255,255,255,.22); }
+.card:active:not(:has([data-act]:active)) { transform: scale(.985); }
+.card.sel { border-color: rgba(255,255,255,.5); background: rgba(150,150,160,.24); }
+.card [data-act] { cursor: pointer; }
+
+body.has-info .pane[data-pane="apps"] { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 12px; height: 100%; }
+body.has-info .pane[data-pane="apps"][hidden] { display: none; }
+body.has-info main { overflow: hidden; }
+body.has-info #apps { overflow: auto; padding-right: 2px; scrollbar-width: none; }
+body.has-info .grid { grid-template-columns: 1fr; }
+body.has-info .sec + .sec { margin-top: 14px; }
+
+#info { display: flex; flex-direction: column; min-height: 0; padding: 14px 16px 12px; border-radius: 20px; background: rgba(20,20,24,.55); border: 1px solid var(--line);
+  backdrop-filter: blur(24px) saturate(1.6); box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 24px 60px -30px #000; animation: info-in .32s cubic-bezier(.2,.8,.2,1); }
+#info[hidden] { display: none; }
+@keyframes info-in { from { opacity: 0; transform: translateX(14px); } }
+#info header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#info .head { display: flex; align-items: center; gap: 10px; }
+#info .head .app-ic:not(:has(.fx-ic)), #info .head .app-ic img, #info .head .adobe { width: 34px; height: 34px; border-radius: 9px; }
+#info .head .adobe { font-size: 15px; }
+#info h3 { margin: 0; font-size: 14.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+#info .for { font: 500 12px/1.3 var(--sans); color: var(--muted); }
+#info .x { width: 28px; height: 28px; border-radius: 9px; border: 0; background: rgba(255,255,255,.06); display: grid; place-items: center; cursor: pointer; flex: none; }
+#info .x:hover { background: rgba(255,255,255,.14); }
+#info .x svg { width: 11px; height: 11px; stroke: var(--muted); stroke-width: 1.5; fill: none; stroke-linecap: round; }
+
+#info .stage { flex: 1; min-height: 0; display: grid; place-items: center; margin: 12px 0 10px; overflow: hidden; border-radius: 10px; }
+#info .shot { position: relative; overflow: hidden; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); transform-origin: 0 0; --k: 1;
+  transition: transform .5s cubic-bezier(.3,.7,.1,1); }
+#info .shot img { display: block; width: 100%; height: 100%; }
+/* зона: прозрачная кнопка поверх снимка. Под курсором светится рамкой, остальное слегка темнеет (тень наружу, обрезана рамкой снимка),
+   но остаётся читаемым. Без курсора снимок чистый: ничего само не подсвечивается и не двигается */
+#info .hot { position: absolute; padding: 0; border: 0; background: none; border-radius: 6px; cursor: default; outline: none;
+  transition: box-shadow .18s cubic-bezier(.2,.8,.2,1); }
+#info .hot { cursor: zoom-in; }
+#info .hot.go { cursor: pointer; }
+#info .hot.on { box-shadow: 0 0 0 calc(1.5px / var(--k)) rgba(255,255,255,.95), 0 0 0 2000px rgba(8,8,10,.38); z-index: 1; }
+
+#info .cap { min-height: 44px; text-align: center; }
+#info .cap b { display: block; font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.3; }
+#info .cap span { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { #info { animation: none; } #info .hot, #info .shot, .card { transition: none; } }
+
+/* слева при открытых подробностях короткий список: значок, имя, статус (описание уже справа) */
+body.has-info .card { padding: 12px 12px 10px; border-radius: 16px; }
+body.has-info .card p { display: none; }
+body.has-info .card .act { margin-top: 10px; padding-top: 8px; min-height: 0; }
+body.has-info .card .app-ic:not(:has(.fx-ic)), body.has-info .card .app-ic img, body.has-info .card .adobe { width: 38px; height: 38px; border-radius: 10px; }
+body.has-info .card .adobe { font-size: 16px; }
+body.has-info .card .state { white-space: nowrap; font-size: 12px; }
+body.has-info .card .btn { padding: 0 11px; }
+/* 17.11 его снимок: у Glassload «Обновить» вылезала за скруглённый угол карточки. В узкой колонке статус и кнопки переносятся
+   на две строки, кнопки прижаты вправо */
+body.has-info .card .act { flex-wrap: wrap; row-gap: 8px; }
+body.has-info .card .act .btns { margin-left: auto; }
+
+/* кнопка показа по порядку рядом с крестиком */
+#info .tools { display: flex; align-items: center; gap: 8px; flex: none; }
+#info .tour { height: 28px; padding: 0 11px 0 9px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.06); display: inline-flex; align-items: center; gap: 6px;
+  font: 600 12px var(--sans); color: var(--text); cursor: pointer; white-space: nowrap; }
+#info .tour:hover { background: rgba(255,255,255,.14); }
+#info .tour svg { width: 11px; height: 11px; fill: currentColor; }
+#info .tour .s, #info .tour.on .p { display: none; } #info .tour.on .s { display: block; }
+#info .tour.on { background: rgba(255,255,255,.92); color: #000; border-color: transparent; }
+
+/* ===== 17.11 живые предпоказы (live.js): настоящая панель в рамке и эффекты с ручками. Без затемнений и наездов ===== */
+/* 17.11 (правки.docx): тёмное окно показа обнимает панель или снимок с одинаковым полем со всех сторон (размер ставят live.js и details.js fit) */
+#info .stage .win { position: relative; display: grid; place-items: center; overflow: hidden; background: #0c0c0f; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); border-radius: 12px; }
+#info .stage .win > .shot { z-index: 0; }
+#info .stage.live { position: relative; }
+#info .stage.live .frame { position: absolute; left: 50%; top: 50%; transform-origin: 50% 50%; border-radius: 14px; overflow: hidden; }
+#info .stage.live iframe { width: 100%; height: 100%; border: 0; display: block; background: #121216; opacity: 0; transition: opacity .28s ease; }
+#info .stage.live .frame { box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 24px 60px -24px #000; background: #121216; }
+#info .stage.fx { background: none; }
+#info .stage.fx canvas { display: block; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 20px 50px -30px #000; }
+/* ручки эффекта: как строки Effect Controls, в две колонки */
+.fx-ctl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 22px; margin: 0 2px 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.fx-on { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 12.5px; cursor: pointer; margin-bottom: 2px; }
+.fx-on input { position: absolute; opacity: 0; pointer-events: none; }
+.fx-on i { width: 30px; height: 18px; border-radius: 9px; background: rgba(255,255,255,.16); position: relative; transition: background .2s; flex: none; }
+.fx-on i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+.fx-on input:checked + i { background: var(--ok); } .fx-on input:checked + i::after { transform: translateX(12px); }
+.fx-p { display: grid; grid-template-columns: 112px minmax(0, 1fr) 46px; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); height: 26px; }
+.fx-p b { color: var(--text); font-weight: 600; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.fx-p input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: none; cursor: pointer; margin: 0; --f: 50%; }
+.fx-p input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, rgba(255,255,255,.85) var(--f), rgba(255,255,255,.16) var(--f)); }
+.fx-p input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.fx-ctl.off .fx-p { opacity: .4; }
+#info .tour span { pointer-events: none; }
+
+/* ===== «Знакомство» (tour.js, 17.11). Его оценка: «грязно… тексту тесно… зона, которую она не подсвечивает, должна быть затемнена…
+   чтобы переход был плавный, равномерный». Затемнение с окном вокруг инструмента; карточка просторная, без лишних меток; окно подсветки
+   и карточка приходят вместе: одна длительность .52 с, одна кривая. Без свечения и неона ===== */
+#info { position: relative; }
+.kt { --ease: cubic-bezier(.32,.72,0,1); position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.kt-dim { position: absolute; overflow: hidden; border-radius: 12px; opacity: 0; transition: opacity .45s ease; }
+.kt.on .kt-dim { opacity: 1; }
+.kt-hole { position: absolute; border-radius: 12px; box-shadow: 0 0 0 4000px rgba(7,7,9,.62); border: 1.5px solid rgba(255,255,255,.85);
+  transition: left .52s var(--ease), top .52s var(--ease), width .52s var(--ease), height .52s var(--ease), border-color .3s ease, box-shadow .52s var(--ease); }
+/* 18.11 его слова (эффекты): «тут наоборот не надо на эффектах затемнять ничего»: тянешь ползунок и видишь кадр. Только светлая рамка */
+.kt.nodim .kt-hole { box-shadow: none; }
+.glide .stage.fx canvas { transition: width .52s cubic-bezier(.32,.72,0,1), height .52s cubic-bezier(.32,.72,0,1), margin .52s cubic-bezier(.32,.72,0,1); }
+.kt.light .kt-hole { box-shadow: 0 0 0 4000px rgba(7,7,9,.18); }   /* 18.11: шаг «Свой цвет панели», смену цвета должно быть видно */
+.kt.mid .kt-hole { border-color: transparent; }
+.kt-line { position: absolute; height: 1px; background: rgba(255,255,255,.5); transform-origin: 0 50%; opacity: 0; transition: opacity .15s ease; }
+.kt-line::after { content: ''; position: absolute; right: -3px; top: -2px; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+.kt.show .kt-line { opacity: 1; transition: opacity .3s ease .32s; }
+.kt-card { position: absolute; padding: 20px 22px 16px; border-radius: 18px; pointer-events: auto; background: rgba(30,30,34,.96); border: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 30px 70px -28px rgba(0,0,0,.9); opacity: 0; transform: translateY(8px) scale(.985); transition: opacity .2s ease, transform .2s ease; }
+.kt.show .kt-card { opacity: 1; transform: none; transition: opacity .52s var(--ease), transform .52s var(--ease), left .52s var(--ease), top .52s var(--ease); }   /* left/top: только refit(anim) на видимой карточке; на переходе шагов карточка двигается невидимой */
+.kt.still .kt-hole, .kt.still .kt-card { transition: none !important; }
+.kt.moving .kt-line { opacity: 0; transition: opacity .1s ease; }
+.kt-card b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+.kt-card p { margin: 8px 0 0; color: rgba(235,235,245,.66); font-size: 13px; line-height: 1.6; }
+.kt-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+.kt-dots { display: flex; gap: 6px; }
+.kt-dots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); transition: width .3s var(--ease), background .3s ease; }
+.kt-dots i.on { width: 16px; background: #fff; }
+.kt-nav { display: flex; gap: 6px; }
+.kt-nav button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.kt-nav button:hover { background: rgba(255,255,255,.14); }
+.kt-nav button:disabled { opacity: .3; cursor: default; background: rgba(255,255,255,.05); }
+.kt-nav svg { width: 11px; height: 11px; stroke: var(--text); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* 19.11 курсор показа: едет к вкладке и нажимает (tour.js curTap). Белая стрелка с тонкой тёмной обводкой, при нажатии чуть сжимается и от кончика расходится круг */
+.kt-cur { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; opacity: 0; pointer-events: none; }
+.kt-cur.on { opacity: 1; }
+/* 23.11 его слова: «движения курсора пропадают, сливаются с чем-то». Белая стрелка на белой «Запустить» исчезала: чёрный контур
+   как у системной стрелки и тонкая тень вплотную, видно и на белом, и на тёмной карточке */
+.kt-cur svg { position: absolute; left: -5px; top: -3px; width: 24px; height: 24px; fill: #fff; stroke: #0b0b0d; stroke-width: 1.35; stroke-linejoin: round; paint-order: stroke;
+  filter: drop-shadow(0 0 .6px rgba(0,0,0,.9)) drop-shadow(0 3px 6px rgba(0,0,0,.45)); transform-origin: 5px 3px; transition: transform .12s ease; }
+.kt-cur.press svg { transform: scale(.86); }
+.kt-cur i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.28); box-shadow: 0 0 0 1px rgba(0,0,0,.28); transform: scale(.2); opacity: 0; }
+.kt-cur.press i { animation: kt-tap .5s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes kt-tap { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kt-hole, .kt-card, .kt.show .kt-card { transition: opacity .2s ease !important; transform: none !important; } }
+
+/* Текст и навигация под примером, чтобы весь путь от референса до композиции оставался виден. */
+.kt.ref-dock .kt-card { padding: 14px 17px 12px; }
+.kt.ref-dock .kt-card p { line-height: 1.35; margin-top: 4px; }
+.kt.ref-dock .kt-foot { margin-top: 10px; }
+.kt.ref-compact .kt-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; }
+.kt.ref-compact .kt-body p, .kt.ref-compact .kt-dots { display: none; }
+.kt.ref-compact .kt-foot { margin: 0; }
+@media (max-width: 800px) {
+  body.has-info.ae-tour .pane[data-pane="apps"] { grid-template-columns: minmax(0,1fr); }
+  body.has-info.ae-tour #apps { display: none; }
+}
+
+.kt-cur[data-pose="grip"] svg { left: -12px; top: -12px; width: 26px; height: 26px; }
+.kt.ref-dock .kt-cur { pointer-events: none; }
+.kt.clear-panel .kt-dim, .kt.clear-panel .kt-line { visibility: hidden; }
+.kt.grid-dock .kt-card { padding: 8px 12px; display: flex; align-items: center; gap: 12px; }
+.kt.grid-dock .kt-foot { margin: 0 0 0 auto; }
+.kt.grid-dock .kt-dots { display: none; }
+.kt.grid-dock.ref-compact .kt-card { padding: 2px 6px; gap: 6px; }
+.kt.grid-dock.ref-compact .kt-card b { font-size: 14px; line-height: 1.15; }
+.kt.grid-dock.ref-compact .kt-nav button { width: 24px; height: 24px; }
+html.kt-driving, html.kt-driving * { cursor: none !important; }
+.kt:not(.guided):not(.on) .kt-cur { opacity: 0; }
+
+#info:has(.kt.caption-dock.on) .cap { visibility: hidden; }
+.kt.caption-dock .kt-card { display: flex; align-items: center; gap: 10px; padding: 5px 10px; }
+.kt.caption-dock .kt-card b { font-size: 14px; line-height: 1.15; }
+.kt.caption-dock .kt-body p { display: block; margin: 3px 0 0; font-size: 11px; line-height: 1.2; }
+.kt.caption-dock .kt-foot { margin: 0 0 0 auto; }
+.kt.caption-dock .kt-dots { display: none; }

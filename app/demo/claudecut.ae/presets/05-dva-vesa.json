@@ -1,0 +1,9 @@
+{
+  "name": "Два веса",
+  "tip": "Ключевое слово жирным",
+  "font": "TacticSansExd-Lgt", "keyFont": "TacticSansExd-Ult", "size": 56, "leading": 62, "upper": true, "fill": "#ffffff",
+  "intro": "blur", "introDur": 0.3, "introBlur": 12, "introScale": 96, "introRise": 8,
+  "word": "none", "soft": { "opacity": 45, "distance": 3, "blur": 14 },
+  "accent": "#ffd25e", "key": "#ffffff",
+  "maxWords": 7, "maxChars": 36, "lines": 2, "lineChars": 18, "boxW": 0.74, "y": 0.65
+}

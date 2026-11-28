@@ -1,0 +1,9 @@
+{
+  "name": "Слово загорается",
+  "tip": "Сказанное слово загорается",
+  "font": "TacticSansExd-Lgt", "size": 64, "leading": 70, "upper": true, "fill": "#ffffff",
+  "intro": "blur", "introDur": 0.26, "introBlur": 8, "introScale": 98,
+  "word": "glow", "dim": 40, "soft": { "opacity": 45, "distance": 3, "blur": 14 },
+  "accent": "#ffd25e", "key": "#ffffff",
+  "maxWords": 8, "maxChars": 40, "lines": 2, "lineChars": 20, "boxW": 0.8, "y": 0.65
+}

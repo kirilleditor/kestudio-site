@@ -1,0 +1,20 @@
+/* Запуск KE Studio (intro.js): знак собирается в центре и улетает в шапку, окно проявляется, карточки встают по очереди */
+#intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #0b0b0e; -webkit-app-region: drag; }
+#intro .i-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+#intro .i-tile { width: 108px; height: 108px; border-radius: 30px; background: linear-gradient(160deg, #fff, #d4d6dd); will-change: transform;
+  box-shadow: inset 0 1px 0 #fff, 0 30px 80px -20px rgba(255,255,255,.22), 0 0 0 1px rgba(255,255,255,.18); }
+#intro svg { display: block; width: 100%; height: 100%; }
+#intro .k { stroke-dasharray: 1; stroke-dashoffset: 1; }
+#intro .b { opacity: 0; }
+#intro .i-name { font: 800 22px/1 var(--sans); letter-spacing: -.02em; color: var(--text); opacity: 0; }
+
+/* пока идёт заставка, интерфейса не видно; настоящий знак в шапке прячется до приземления летящего */
+html.intro .bar, html.intro main, html.intro footer { opacity: 0; }
+html.intro-out .logo-t { animation: i-land .01s linear .6s both; }
+@keyframes i-land { from { visibility: hidden; } to { visibility: visible; } }
+html.intro-out .brand b, html.intro-out .seg, html.intro-out .win, html.intro-out footer { animation: i-up .5s cubic-bezier(.2,.8,.2,1) .34s both; }
+html.intro-out .card { animation: i-up .55s cubic-bezier(.2,.8,.2,1) both; }
+html.intro-out .card:nth-child(1) { animation-delay: .30s; } html.intro-out .card:nth-child(2) { animation-delay: .37s; }
+html.intro-out .card:nth-child(3) { animation-delay: .44s; } html.intro-out .card:nth-child(n+4) { animation-delay: .51s; }
+html.intro-out .row { animation: i-up .5s cubic-bezier(.2,.8,.2,1) .34s both; }
+@keyframes i-up { from { opacity: 0; transform: translateY(10px); } }

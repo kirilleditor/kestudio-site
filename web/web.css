@@ -1,0 +1,7 @@
+/* KE Studio на сайте (28.11): без логотипов Claude и OpenAI во вкладке «Настройка» (его правило до продажи Pro: названия текстом можно) */
+.s-brand img { display: none; }
+.s-brand::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; opacity: .55; }
+.s-brand { display: inline-grid; place-items: center; }
+/* окна программы нет: свернуть и закрыть не нужны */
+.bar .win { display: none; }
+#fbLink { display: none !important; }   /* «Написать автору» с сайта никуда не уходит */

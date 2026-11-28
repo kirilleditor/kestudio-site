@@ -1,0 +1,92 @@
+/* KE Snitch для Windows (20.11.2026): поверх app.css и look.css из KE Studio (их не правим, копии). Та же шапка, стекло строк, Manrope,
+   темы. Своё: значок NinjaK в шапке, поиск, строки программ с переключателем, окно «Вид». */
+.bar { height: 76px; padding: 4px 18px 0 28px; }
+main { padding: 4px 28px 12px; display: flex; flex-direction: column; }
+footer { padding: 14px 28px; }
+.brand { cursor: default; }
+.logo-n { width: 36px; height: 36px; flex: none; display: block; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); }
+.logo-n img { width: 36px; height: 36px; display: block; }
+.seg .cnt { margin-left: 6px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.seg .cnt:empty { display: none; }
+.win svg .fill { fill: var(--muted); stroke: none; }
+
+/* поиск и «Выбрать .exe» */
+.tools { display: flex; gap: 10px; margin-bottom: 12px; }
+.find { flex: 1; display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 13px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); cursor: text; }
+.find svg { width: 16px; height: 16px; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linecap: round; flex: none; }
+.find input { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: var(--text); font: 500 13.5px var(--sans); user-select: text; }
+.find input::placeholder { color: var(--soft); }
+.find:focus-within { border-color: rgba(255,255,255,.28); }
+html.lt .find:focus-within { border-color: rgba(0,0,0,.25); }
+.ghost.add { height: 38px; padding: 0 14px 0 11px; border-radius: 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
+.ghost.add svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* список: одна стеклянная плита, строки через тонкую черту (как список на Mac) */
+.list { flex: 1; min-height: 0; overflow: auto; gap: 0; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); box-shadow: inset 0 .5px 0 rgba(255,255,255,.1); }
+.list:empty { display: none; }
+.it { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 13px; align-items: center; padding: 10px 14px 10px 14px; position: relative; }
+.it + .it::before { content: ""; position: absolute; top: 0; left: 61px; right: 14px; border-top: 1px solid var(--line); }
+.it .ai { width: 34px; height: 34px; display: grid; place-items: center; }
+.it .ai img { width: 32px; height: 32px; }
+.it .ai i { width: 32px; height: 32px; border-radius: 9px; background: rgba(255,255,255,.08); display: grid; place-items: center; font: 700 13px var(--sans); font-style: normal; color: var(--muted); }
+html.lt .it .ai i { background: rgba(0,0,0,.06); }
+.it .tx { min-width: 0; }
+.it .tx b { display: block; font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.it .tx small { display: block; color: var(--soft); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }   /* длинный путь режется слева: имя файла видно */
+.it .tx small bdi { direction: ltr; unicode-bidi: isolate; }
+.it .tx .msg { display: block; font-size: 11.5px; color: var(--bad); }
+.it .tx .msg.mid { color: var(--warn); }
+.it.gone .tx b { color: var(--muted); }
+
+/* переключатель «Блокировать»: как у эффектов KE Studio, только включённый не зелёный, а цвета текста (один акцент, без светофора) */
+/* 24.11 его слова: «нажимаешь блокировать, кнопка чутка меняет своё место и потом возвращается»: строка «Подтверди в окне Windows» делала
+   строку выше, и значок с переключателем центрировались заново. Теперь они у верха строки, сообщение растёт вниз */
+.it .ai { align-self: start; }
+.it .tg { align-self: start; margin-top: 6px; }
+.tg { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.tg input { position: absolute; opacity: 0; pointer-events: none; }
+.tg i { width: 38px; height: 22px; border-radius: 11px; background: rgba(255,255,255,.14); position: relative; transition: background .25s; flex: none; }
+.tg i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .3s cubic-bezier(.2,.8,.2,1), background .25s; }
+html .tg input:checked + i { background: var(--text); }   /* html: сильнее, чем html.lt .tg i ниже */
+.tg input:checked + i::after { transform: translateX(16px); background: var(--bg); }
+.tg.on span { color: var(--text); }
+.tg input:focus-visible + i { box-shadow: 0 0 0 2px var(--soft); }
+html.lt .tg i { background: rgba(0,0,0,.14); }
+html.lt .tg i::after { box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.tg.busy { cursor: progress; }
+.tg.busy i::after { animation: knob 1s ease-in-out infinite alternate; }
+@keyframes knob { from { opacity: 1; } to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .tg i, .tg i::after { transition: none; } .tg.busy i::after { animation: none; } }
+
+.empty { margin: 40px 0; text-align: center; color: var(--soft); font-size: 13px; }
+.warn-line { margin: 0 0 10px; padding: 9px 13px; border-radius: 12px; background: rgba(245,196,81,.08); border: 1px solid rgba(245,196,81,.25); color: var(--warn); font-size: 12.5px; }
+.warn-line[hidden] { display: none; }
+.foot-l { min-width: 0; }
+#foot { overflow: hidden; text-overflow: ellipsis; }
+.dot.off { background: var(--warn); }
+
+/* «Вид»: окно под кнопкой, те же образцы, что «Настройка» → «Вид» в KE Studio (look.css .lk) */
+.pop { position: fixed; top: 64px; right: 18px; z-index: 40; width: 474px; padding: 16px 20px; border-radius: 18px; background: rgba(34,34,40,.92); border: 1px solid var(--line);
+  backdrop-filter: blur(24px); box-shadow: inset 0 .5px 0 rgba(255,255,255,.16), 0 30px 70px -30px #000; animation: paneIn .2s ease-out both; -webkit-app-region: no-drag; }
+.pop[hidden] { display: none; }
+html.lt .pop { background: rgba(250,250,252,.96); box-shadow: 0 30px 70px -30px rgba(0,0,0,.35); }
+.pop h4 { margin: 0 0 2px; font-size: 14px; font-weight: 800; letter-spacing: -.02em; }
+.pop .lk { grid-template-columns: 74px minmax(0, 1fr); margin-top: 12px; }
+.pop .lk-b .ln { background: none; box-shadow: none; } .pop .lk-b .ln img { width: 34px; height: 34px; }
+.pop .lk-b.on .ln { box-shadow: 0 0 0 2px var(--text); border-radius: 10px; }
+
+/* полоса прокрутки тонкая и тихая, как в панелях */
+.list::-webkit-scrollbar { width: 10px; }
+.list::-webkit-scrollbar-track { background: transparent; }
+.list::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 5px; border: 3px solid transparent; background-clip: padding-box; }
+.list::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.26); }
+html.lt .list::-webkit-scrollbar-thumb { background-color: rgba(0,0,0,.16); }
+
+
+/* Mac (20.11): кнопки окна системы слева сверху, шапка под ними, свои «свернуть» и «закрыть» не нужны, «Вид» остаётся */
+.os-mac .bar { height: 104px; padding-top: 38px; }
+.os-mac #wMin, .os-mac #wClose { display: none; }
+.os-mac .bar .win { visibility: visible; }   /* 24.11: app.css (общий с Glassload) прятал на Mac весь .win, и «Вид» пропадал */
+.os-mac .pop { top: 92px; }
+.warn-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.warn-line .ghost { flex: none; height: 28px; color: var(--text); }

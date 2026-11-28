@@ -1,0 +1,10 @@
+{
+  "name": "Tactic крупно",
+  "tip": "1–3 слова крупно, для хука",
+  "font": "TacticSansExd-Ult", "size": 84, "line2": { "font": "TacticSansExd-Reg", "scale": 0.62 }, "leading": 92, "upper": true, "fill": "#ffffff",
+  "intro": "blur", "introDur": 0.3, "introBlur": 18, "introScale": 94,
+  "word": "none", "gradient": ["#ffffff", "#c9ced8"], "glow": { "threshold": 60, "radius": 26, "intensity": 0.3 },
+  "soft": { "opacity": 50, "distance": 4, "blur": 16 },
+  "accent": "#ffd25e", "key": "#ffffff",
+  "maxWords": 3, "maxChars": 20, "lines": 2, "lineChars": 10, "boxW": 0.72, "boxH": 0.14, "y": 0.65
+}

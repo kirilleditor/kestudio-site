@@ -1,0 +1,84 @@
+/* Main menu and composer layout; no changes to montage actions. */
+#menuMain { display:flex; flex-direction:column; gap:4px; }
+#menuMain[hidden] { display:none; }
+#menuMain > .menu-item { border:1px solid rgba(var(--l-rgb),.13); background:rgba(var(--c-rgb),.24); padding:10px; transition:background .16s ease,border-color .16s ease; }
+#menuMain > .menu-item + .menu-item { border-top-color:rgba(var(--l-rgb),.23); }
+#menuMain > .menu-item:hover { border-color:var(--line-hover); background:var(--tint); }
+#menuMain > .menu-item:focus-visible { outline:1px solid var(--accent); outline-offset:-2px; }
+#log { flex:1 1 0; min-height:0; }
+body > footer { flex:none; padding:16px 14px 18px; }
+footer .row[hidden] { display:none; }
+.step-reordering { user-select:none; }
+.step-reordering .step { cursor:grabbing; }
+.step-drag-source { opacity:.28; border-style:dashed; }
+body > .step-drag-ghost { position:fixed; z-index:1000; pointer-events:none; margin:0; background:rgb(var(--c-rgb)); border-color:var(--accent); box-shadow:0 8px 24px rgba(0,0,0,.4); cursor:grabbing; transform:scale(1.015); }
+body button:not(.step) { transition:transform .16s ease-out; }
+body button:not(.step):active:not(:disabled) { transform:scale(.97); }
+
+/* 14.11 его слова: «поле ввода слишком высоко, снизу большой отступ». Поле ниже, отступы ровные; строка «стоп» только пока идёт работа */
+body > footer { padding:8px 12px 10px; }
+footer .row { margin-top:0; min-height:0; }
+footer .row > * { margin-top:6px; }
+footer #busy:empty, footer #stop:disabled { display:none; }
+footer .meter { margin-bottom:6px; }
+
+  /* 14.11 «Как программа»: синий подороже. Главная кнопка и «отправить» с мягким градиентом, бликом сверху и тихим свечением вместо плоской заливки */
+  :root.flat .run:not(:disabled), :root.flat .send:not(:disabled) { background: linear-gradient(180deg, #86b4ee 0%, #5d93dc 55%, #4a80cc 100%) !important; color: #0c1a2c !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(0,0,0,.18), 0 6px 18px -8px rgba(74,128,204,.65) !important; border: 0; }
+  :root.flat .run:hover:not(:disabled) { filter: brightness(1.06); }
+  :root.flat .logo .acc { background: linear-gradient(180deg, #a9cbf5, #5d93dc); -webkit-background-clip: text; color: transparent !important; }
+
+/* «ClodexCut» (фирменная с 14.11 вечера, была «Стекло iOS (проба)»): мягкий размытый фон, полупрозрачные стеклянные поверхности, без цвета.
+   14.11 его слова: «чутка яркости… в эти тёмные места» (нижняя часть, лента чата) и «лёгкое, еле заметное движение, как у других тем».
+   Фон на html, body прозрачный: иначе непрозрачный body закрывает плывущий слой body::before у .kit */
+:root.ios { background: radial-gradient(520px 380px at 18% 12%, rgba(120,130,150,.30), transparent 70%), radial-gradient(640px 460px at 50% 72%, rgba(118,124,140,.30), transparent 72%), radial-gradient(560px 420px at 88% 92%, rgba(105,110,125,.26), transparent 70%), #18181b !important;
+  --w1: rgba(160,168,186,.20); --w2: rgba(175,180,196,.17); --w3: rgba(140,146,162,.14); --w4: rgba(150,156,172,.14); }
+:root.ios body { background: transparent !important; }
+/* «Тёмная» (20.11). Его слова: «конкретно чёрную тему, но чтобы иконки было видно нормально… не уходили в полную черноту… не прям полная темнота».
+   Фон почти чёрный без серых пятен, кнопки и карточки чуть светлее чёрного с тонкой светлой каймой, текст и значки яркие */
+:root.kit.ios.tem { background: radial-gradient(520px 360px at 50% -10%, rgba(255,255,255,.035), transparent 70%), #0b0b0c !important;
+  --w1: rgba(235,238,245,.075); --w2: rgba(235,238,245,.05); --w3: rgba(0,0,0,.4); --w4: rgba(235,238,245,.045); }   /* 20.11 «чтобы на чёрном фоне что-то было… совсем слегка», как плывущие пятна других тем */
+:root.ios.tem .tl-card, :root.ios.tem .pset, :root.ios.tem .field, :root.ios.tem .seg, :root.ios.tem .opt, :root.ios.tem .icon-btn, :root.ios.tem .wt, :root.ios.tem #styleEd, :root.ios.tem .card, :root.ios.tem .step, :root.ios.tem .hbtn {
+  background: rgba(255,255,255,.065) !important; border-color: rgba(255,255,255,.13) !important; }
+:root.ios.tem .menu { background: rgba(20,20,22,.94) !important; border-color: rgba(255,255,255,.13) !important; }
+:root.ios.tem .icon-btn, :root.ios.tem .hbtn, :root.ios.tem .wt { color: #f2f2f4; }
+:root.ios.tem .seg button.on { background: rgba(255,255,255,.16) !important; }
+:root.ios .tl-card, :root.ios .pset, :root.ios .field, :root.ios .seg, :root.ios .opt, :root.ios .menu, :root.ios .icon-btn, :root.ios .wt, :root.ios #styleEd, :root.ios .card, :root.ios .step {
+  background: rgba(118,118,128,.18) !important; border-color: rgba(255,255,255,.1) !important; backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); }
+:root.ios .seg button.on { background: rgba(255,255,255,.2) !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.35), 0 2px 6px rgba(0,0,0,.25) !important; }
+:root.ios .run, :root.ios .send { background: rgba(255,255,255,.92) !important; color: #000 !important; box-shadow: inset 0 .5px 0 rgba(255,255,255,.8), 0 8px 24px -12px rgba(0,0,0,.8) !important; }
+
+/* 14.11 его слова: «переключатель… кнопочкой, как в iOS… не зелёный, в стиле, как и всё остальное». Галочка стала ползунком в цвет темы */
+.opt.toggle input[type=checkbox], #gfxMenu .gfx-mg input[type=checkbox] { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 30px; height: 18px; margin: 0 7px 0 0; border-radius: 9px; cursor: pointer; vertical-align: middle;
+  background: rgba(var(--l-rgb), .16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); transition: background .25s ease; }
+.opt.toggle input[type=checkbox]::before, #gfxMenu .gfx-mg input[type=checkbox]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .28s cubic-bezier(.3, .7, .4, 1); }
+.opt.toggle input[type=checkbox]:checked, #gfxMenu .gfx-mg input[type=checkbox]:checked { background: rgb(var(--g-rgb)); }
+.opt.toggle input[type=checkbox]:checked::before, #gfxMenu .gfx-mg input[type=checkbox]:checked::before { transform: translateX(12px); }
+:root.ios .opt.toggle input[type=checkbox]:checked, :root.ios #gfxMenu .gfx-mg input[type=checkbox]:checked { background: rgba(235,235,245,.42); }
+:root.flat .opt.toggle input[type=checkbox]:checked, :root.flat #gfxMenu .gfx-mg input[type=checkbox]:checked { background: rgb(var(--a-rgb)); }
+
+/* 14.11 поздно его выбор «вариант с Клодом супер… когда мозг на кодексе, там будет кодекс» (макет 2ot9EVFdK5jwY8hVKvVr7v, вариант 1):
+   в кружке переключателя мозга знак Claude или Codex; при включении кружок катится с поворотом и пружиной, темнеет, знак и свечение в цвет темы */
+.opt.toggle input[type=checkbox]::before, #gfxMenu .gfx-mg input[type=checkbox]::before { transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), background .35s, box-shadow .35s; }
+.opt.toggle input[type=checkbox]::after, #gfxMenu .gfx-mg input[type=checkbox]::after { content: ""; position: absolute; top: 4px; left: 4px; width: 10px; height: 10px; background: #1c1c1f;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22m4.7144%2015.9555%204.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608%201.5179.1032%202.2767.1578%201.6514.0972%202.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973%209.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686%201.9064%201.4754%202.4893%201.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335%206.6997%200l.9957.1336.419.3642.6192%201.4147%201.0018%202.2282%201.5543%203.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853%201.8517-.5586%202.9021-.3643%201.9429h.2125l.2429-.2429.9835-1.3053%201.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759%201.1293-.34%201.1657-1.0625%201.3478-.8804%201.1414-1.2628%201.7-.7893%201.36.0729.1093.1882-.0183%202.8535-.607%201.5421-.2794%201.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607%201.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929%201.0686%202.0035%201.8092%202.5075%202.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496%202.3436%203.5214.1214%201.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38%2017.959l-1.1414-1.9428-.1397.079-.674%207.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328%201.9672-2.1796%202.9446-1.7243%201.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889%202.386-3.0357%201.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385%204.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429%201.9064-1.3114Z%22/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), background .35s; }
+:root.codex .opt.toggle input[type=checkbox]::after, #gfxMenu .gfx-mg input[type=checkbox]::after { -webkit-mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M22.2819%209.8211a5.9847%205.9847%200%200%200-.5157-4.9108%206.0462%206.0462%200%200%200-6.5098-2.9A6.0651%206.0651%200%200%200%204.9807%204.1818a5.9847%205.9847%200%200%200-3.9977%202.9%206.0462%206.0462%200%200%200%20.7427%207.0966%205.98%205.98%200%200%200%20.511%204.9107%206.051%206.051%200%200%200%206.5146%202.9001A5.9847%205.9847%200%200%200%2013.2599%2024a6.0557%206.0557%200%200%200%205.7718-4.2058%205.9894%205.9894%200%200%200%203.9977-2.9001%206.0557%206.0557%200%200%200-.7475-7.0729zm-9.022%2012.6081a4.4755%204.4755%200%200%201-2.8764-1.0408l.1419-.0804%204.7783-2.7582a.7948.7948%200%200%200%20.3927-.6813v-6.7369l2.02%201.1686a.071.071%200%200%201%20.038.052v5.5826a4.504%204.504%200%200%201-4.4945%204.4944zm-9.6607-4.1254a4.4708%204.4708%200%200%201-.5346-3.0137l.142.0852%204.783%202.7582a.7712.7712%200%200%200%20.7806%200l5.8428-3.3685v2.3324a.0804.0804%200%200%201-.0332.0615L9.74%2019.9502a4.4992%204.4992%200%200%201-6.1408-1.6464zM2.3408%207.8956a4.485%204.485%200%200%201%202.3655-1.9728V11.6a.7664.7664%200%200%200%20.3879.6765l5.8144%203.3543-2.0201%201.1685a.0757.0757%200%200%201-.071%200l-4.8303-2.7865A4.504%204.504%200%200%201%202.3408%207.872zm16.5963%203.8558L13.1038%208.364%2015.1192%207.2a.0757.0757%200%200%201%20.071%200l4.8303%202.7913a4.4944%204.4944%200%200%201-.6765%208.1042v-5.6772a.79.79%200%200%200-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759%200%200%200-.7854%200L9.409%209.2297V6.8974a.0662.0662%200%200%201%20.0284-.0615l4.8303-2.7866a4.4992%204.4992%200%200%201%206.6802%204.66zM8.3065%2012.863l-2.02-1.1638a.0804.0804%200%200%201-.038-.0567V6.0742a4.4992%204.4992%200%200%201%207.3757-3.4537l-.142.0805L8.704%205.459a.7948.7948%200%200%200-.3927.6813zm1.0976-2.3654l2.602-1.4998%202.6069%201.4998v2.9994l-2.5974%201.4997-2.6067-1.4997Z%22/%3E%3C/svg%3E"); }
+.opt.toggle input[type=checkbox]:checked, #gfxMenu .gfx-mg input[type=checkbox]:checked { background: rgb(var(--a-rgb)) !important; }
+.opt.toggle input[type=checkbox]:checked::before, #gfxMenu .gfx-mg input[type=checkbox]:checked::before { transform: translateX(12px) rotate(180deg); background: #1c1c1f; box-shadow: 0 0 9px rgba(var(--a-rgb), .55), 0 1px 3px rgba(0,0,0,.4); }
+.opt.toggle input[type=checkbox]:checked::after, #gfxMenu .gfx-mg input[type=checkbox]:checked::after { transform: translateX(12px) rotate(180deg); background: rgb(var(--a-rgb)); }
+@media (prefers-reduced-motion: reduce) { .opt.toggle input[type=checkbox]::before, .opt.toggle input[type=checkbox]::after, #gfxMenu .gfx-mg input[type=checkbox]::after { transition-duration: .01s; } }
+
+/* 14.11 ночь его слова «вариант все-таки давай 4 сделаем. Вспышку» (макет 2ot9EVFdK5jwY8hVKvVr7v): искра в кружке.
+   Выключено: белый кружок слева с тёмной искрой. Включено: кружок справа, тёмный, искра поворачивается и горит цветом темы, кружок вспыхивает. Молния (вариант 5) убрана */
+.tl-check input[type=checkbox]::before { transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), background .35s, box-shadow .35s; }
+.tl-check input[type=checkbox]::after { content: ""; position: absolute; top: 4px; left: 4px; width: 10px; height: 10px; background: #1c1c1f;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%201.5c.7%205.6%202.9%208%2010.5%2010.5-7.6%202.5-9.8%204.9-10.5%2010.5-.7-5.6-2.9-8-10.5-10.5%207.6-2.5%209.8-4.9%2010.5-10.5z%22/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .5s cubic-bezier(.3, 1.35, .5, 1), background .35s; }
+.tl-check input[type=checkbox]:checked { background: rgb(var(--a-rgb)) !important; }
+.tl-check input[type=checkbox]:checked::before { transform: translateX(12px); background: #1c1c1f; box-shadow: 0 0 12px rgba(var(--a-rgb), .7), 0 1px 3px rgba(0,0,0,.4); animation: ccSpark .45s ease-out; }
+.tl-check input[type=checkbox]:checked::after { transform: translateX(12px) rotate(45deg) scale(1.15); background: rgb(var(--a-rgb)); }
+@keyframes ccSpark { 0% { box-shadow: 0 0 0 0 rgba(var(--a-rgb), .9); } 100% { box-shadow: 0 0 0 9px rgba(var(--a-rgb), 0), 0 0 12px rgba(var(--a-rgb), .7); } }
+@media (prefers-reduced-motion: reduce) { .tl-check input[type=checkbox]::before, .tl-check input[type=checkbox]::after { transition-duration: .01s; animation: none !important; } }
+/* 15.11 его слова: «включаешь… непонятно, включено или нет». Включено = полоса залита цветом темы целиком, как в iOS; выключено = тёмная полоса, белый кружок слева */
+.opt.toggle input[type=checkbox]:not(:checked), .tl-check input[type=checkbox]:not(:checked), #gfxMenu .gfx-mg input[type=checkbox]:not(:checked) { background: rgba(255, 255, 255, .12) !important; }
+.opt.toggle input[type=checkbox]:checked::before, .tl-check input[type=checkbox]:checked::before, #gfxMenu .gfx-mg input[type=checkbox]:checked::before { box-shadow: 0 1px 3px rgba(0,0,0,.45) !important; }

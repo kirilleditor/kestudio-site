@@ -1,0 +1,9 @@
+{
+  "name": "Из-под края",
+  "tip": "Строка выезжает снизу",
+  "font": "TacticSansExd-Bld", "size": 60, "upper": true, "fill": "#ffffff",
+  "intro": "rise", "introDur": 0.35,
+  "word": "none", "soft": { "opacity": 40, "distance": 3, "blur": 14 },
+  "accent": "#ffd25e", "key": "#ffffff",
+  "maxWords": 3, "maxChars": 16, "lines": 1, "boxW": 0.74, "y": 0.65
+}

@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src 'none'; form-action 'none'">
+<script>window.KE_DEMO = "pr";</script>
+<script src="demo-files.js"></script>
+<script src="../../demo-shim.js"></script>
+  <script>/* 15.11 его слова: «на секунду мелькает старый фиолетовый дизайн». Тема прошлого раза до первой отрисовки */try{var P=JSON.parse(localStorage.getItem('chk.look.paint')||'null');if(P){var R=document.documentElement;R.className=P.c||'';for(var k in P.v)R.style.setProperty(k,P.v[k]);}else document.documentElement.className='kit mid ios';}catch(e){}</script>
+<meta charset="utf-8">
+<title>ClodexCut</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="assets/broll.css">
+<link rel="stylesheet" href="assets/panel-ui.css">
+<link rel="stylesheet" href="assets/welcome.css">
+<style>
+  /* Палитра и формы — как на kirilleditor.pro */
+  :root {   /* 15.11: по умолчанию цвета фирменной ClodexCut; были от старой фиолетовой, она мелькала при загрузке */
+    --bg: #141416;
+    --text: #ffffff;
+    --muted: #a3a3ab;
+    --soft: #e3e3ea;
+    /* цвет панели — тройки RGB; меню → «Настройки стиля» подменяет их (js: THEMES) */
+    --a-rgb: 255, 255, 255;      /* акцент */
+    --g-rgb: 200, 205, 215;      /* свечение */
+    --l-rgb: 235, 235, 245;      /* линии */
+    --c-rgb: 58, 58, 64;         /* карточки */
+    --d-rgb: 44, 44, 48;          /* глубина карточек */
+    --f-rgb: 30, 30, 33;         /* поля */
+    --accent: rgb(var(--a-rgb));
+    --accent-ink: #000000;
+    --accent-glow: rgba(var(--g-rgb), 0.35);
+    --line: rgba(var(--l-rgb), 0.14);
+    --line-strong: rgba(var(--l-rgb), 0.3);
+    --line-hover: rgba(var(--l-rgb), 0.62);
+    --card: linear-gradient(125deg, rgba(var(--c-rgb), 0.88), rgba(var(--d-rgb), 0.84));
+    --field: rgba(var(--f-rgb), 0.92);
+    --tint: rgba(var(--a-rgb), 0.13);
+    --ok: #4ade80;
+    --bad: #ff7a8a;
+    --sans: Manrope, "Segoe UI", system-ui, sans-serif;
+    --mono: "DM Mono", "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background-color: var(--bg);
+    background-image: radial-gradient(120% 60% at 50% 0%, rgba(var(--g-rgb), 0.2), rgba(0, 0, 0, 0) 75%);
+    background-repeat: no-repeat;
+    color: var(--text);
+    font: 13px/1.5 var(--sans);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+
+  /* ---------- шапка ---------- */
+  .top { display: flex; align-items: center; gap: 10px; padding: 14px 14px 0; flex-wrap: wrap; row-gap: 8px; }   /* 20.11 его снимок: в узкой панели лого налезало на кнопки → лишнее уходит на вторую строку */
+  .brand { flex: 1 0 auto; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .logo { font-weight: 800; font-size: 19px; letter-spacing: -0.06em; white-space: nowrap; }
+  .logo .acc { color: var(--accent); }
+  .icon-btn {
+    width: 30px; height: 30px; flex: none; display: grid; place-items: center;
+    background: transparent; border: 1px solid var(--line); border-radius: 9px; color: var(--soft);
+    transition: border-color .15s, color .15s;
+  }
+  .icon-btn:hover:not(:disabled) { border-color: var(--line-hover); color: var(--text); }
+  .icon-btn svg { width: 14px; height: 14px; }
+
+  .icon-btn.open { border-color: var(--line-hover); color: var(--text); background: var(--tint); }
+
+  /* ---------- таймер работы (шапка) ---------- */
+  /* одна карточка: крупная ▶/⏸, время, тонкий разделитель, мелкие тихие ↺ и глаз; при наведении ничего не сдвигается */
+  .wt { display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 4px 0 3px; flex: none;
+    background: var(--field); border: 1px solid var(--line); border-radius: 10px; transition: opacity .2s, border-color .15s; }
+  .wt:hover { border-color: var(--line-strong); }
+  .wt .tb { flex: none; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--muted);
+    transition: color .12s, background .12s, transform .06s, box-shadow .06s; }
+  .wt .tb:active { transform: scale(.88); }
+  .wt .tb.sm { width: 20px; height: 20px; border-radius: 6px; opacity: .7; }
+  .wt .tb.sm:hover { opacity: 1; color: var(--text); background: var(--tint); }
+  .wt .tb.sm svg { width: 11px; height: 11px; }
+  .wt #tPlay { width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--accent); color: var(--accent);
+    box-shadow: 0 2px 0 rgba(0,0,0,.4); }
+  .wt #tPlay svg { width: 11px; height: 11px; }
+  .wt #tPlay:hover { background: rgba(var(--g-rgb), .18); }
+  .wt #tPlay:active { transform: translateY(2px) scale(.92); box-shadow: none; }
+  .wt.ticking #tPlay { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 10px var(--accent-glow), 0 2px 0 rgba(0,0,0,.4); }
+  .wt.ticking #tPlay:active { box-shadow: none; }
+  .wt #tTime { width: 58px; text-align: center; font: 12px var(--mono); letter-spacing: .02em; color: var(--muted); }
+  .wt.ticking #tTime { color: var(--text); }
+  .wt .tsep { width: 1px; height: 14px; background: var(--line-strong); margin: 0 3px 0 1px; flex: none; }
+  /* незаметный режим: время и сброс спрятаны, остаются старт/пауза и глаз (время — во всплывашке на старте) */
+  .wt.hush { opacity: .4; }
+  .wt.hush:hover { opacity: 1; }
+  .wt.hush { border-color: transparent; background: transparent; }
+  .wt.hush #tTime, .wt.hush #tReset, .wt.hush .tsep { display: none; }
+
+  /* ---------- «Проверить ролик / субтитры» (шапка): клик — выбор, что проверять ---------- */
+  .checks-bar { position: relative; display: flex; gap: 6px; flex: none; }
+  .hbtn { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 10px;
+    border: 1px solid rgba(var(--a-rgb), .45); background: transparent; color: var(--accent); font-size: 12px; font-weight: 700;
+    white-space: nowrap; transition: border-color .15s, background .15s, transform .06s; }
+  .hbtn b { font-weight: inherit; }
+  .hbtn svg { width: 14px; height: 14px; flex: none; }
+  .hbtn:hover:not(:disabled), .hbtn.open { border-color: var(--accent); background: rgba(var(--g-rgb), .12); }
+  .hbtn:active:not(:disabled) { transform: translateY(1px) scale(.97); }
+  .hbtn:disabled { opacity: .4; }
+  @media (max-width: 620px) { .hbtn b { display: none; } }
+  #checkMenu { left: 0; right: auto; width: 270px; max-height: 60vh; overflow-y: auto; }
+  #checkMenu { width: 300px; }
+  #checkMenu .cm-head { display: flex; gap: 10px; align-items: center; padding: 8px 10px 10px; margin-bottom: 4px;
+    border-bottom: 1px solid var(--line); color: var(--accent); }
+  #checkMenu .cm-head svg { width: 18px; height: 18px; flex: none; }
+  #checkMenu .cm-head b { display: block; font-size: 13px; }
+  #checkMenu .cm-head span { display: block; font: 10px var(--mono); color: var(--muted); }
+  #checkMenu .menu-item { display: flex; gap: 8px; align-items: center; }
+  #checkMenu .menu-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #checkMenu .menu-item .nm small { display: block; font: 10px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  #checkMenu .menu-item .pr { flex: none; font: 10.5px var(--mono); color: var(--muted); }
+  #checkMenu .menu-item.cur .pr { color: var(--accent); }
+  #checkMenu .menu-item.fix .nm { color: var(--accent); font-weight: 700; }
+  #checkMenu .sep { height: 1px; background: var(--line); margin: 4px 6px; }
+  /* переключатель «Ролик · Субтитры» в меню проверки (20.11) */
+  #checkMenu .cm-seg { display: flex; gap: 2px; padding: 2px; margin: 2px 4px 8px; border-radius: 9px; background: rgba(var(--g-rgb), .08); border: 1px solid var(--line); }
+  #checkMenu .cm-seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12px; }
+  #checkMenu .cm-seg button svg { width: 14px; height: 14px; }
+  #checkMenu .cm-seg button.on { background: var(--card, rgba(255,255,255,.1)); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+
+  /* ---------- меню (кнопка справа в шапке) ---------- */
+  .menu-wrap { position: relative; }
+  .menu {
+    position: absolute; top: 38px; right: 0; z-index: 20; width: 240px; padding: 6px;
+    background: rgba(var(--f-rgb), 0.98); border: 1px solid var(--line-strong); border-radius: 13px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(var(--g-rgb), 0.12);
+  }
+  .menu[hidden], .menu [hidden] { display: none; }
+  .sp-own { display: flex; gap: 6px; padding: 6px 8px 4px; align-items: center; }
+  .sp-own input { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line-strong);
+    background: var(--field); color: var(--text); font: 12px 'DM Mono', monospace; outline: none; }
+  .sp-own input:focus { border-color: var(--accent); }
+  .sp-own button { height: 26px; padding: 0 10px; border-radius: 7px; border: 0; background: var(--accent); color: var(--accent-ink);
+    font: 600 12px Manrope, sans-serif; cursor: pointer; }
+  .sp-own button:disabled { opacity: .5; cursor: default; }
+  .menu-item {
+    display: block; width: 100%; text-align: left; padding: 9px 10px; border: 0; border-radius: 8px;
+    background: transparent; color: var(--text); font-size: 13px;
+  }
+  .menu-item:hover { background: var(--tint); }
+  .menu-item.back { color: var(--soft); font-size: 12px; }
+  /* ---------- цена ролика (кнопка ₽ в шапке) ---------- */
+  #priceBtn { font-weight: 700; font-size: 14px; }
+  #szBtn.on { border-color: #e5484d; color: #e5484d; background: rgba(229, 72, 77, .14); }   /* сейф-зона на таймлайне */
+  /* вотермарка на таймлайне: акцентом, не красным (это не ошибка, а режим превью) */
+  #wmBtn.on { border-color: var(--accent); color: var(--accent); background: var(--tint); }
+  #wmBtn.busy svg { animation: gfxSpin 1.2s linear infinite; }
+  #wmMenu { width: 270px; }
+  #wmMenu .menu-sec { padding: 6px 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wmMenu .menu-item b { display: block; font-weight: 600; }
+  #wmMenu .menu-item small { display: block; font-size: 11px; color: var(--muted); }
+  #wmMenu .menu-item.on b { color: var(--accent); }
+  #wmMenu .menu-item.on b::after { content: ' · стоит'; font-weight: 400; color: var(--muted); }
+  #wmMenu .gfx-status { margin: 6px 4px 0; }
+  /* замок в углу шага «Музыка»: закрыт — дорожки с музыкой запираются (резы видео их не задевают) */
+  .mlock { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center;
+    color: var(--soft); border: 1px solid transparent; cursor: pointer; transition: color .2s, background .2s, border-color .2s, transform .15s; }
+  .mlock svg { width: 13px; height: 13px; overflow: visible; }
+  .mlock .shackle { transform-origin: 10.8px 7.2px; transform: translateY(-1.6px) rotate(28deg);
+    transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+  .mlock .keyhole { opacity: .45; transition: opacity .2s; }
+  .mlock.on { color: var(--accent); background: rgba(var(--a-rgb), 0.14); border-color: rgba(var(--a-rgb), 0.35); }
+  .mlock.on .shackle { transform: none; }
+  .mlock.on .keyhole { opacity: 1; }
+  .mlock:hover { color: var(--text); border-color: var(--line-hover); }
+  .mlock:active { transform: scale(.88); }
+  #style.no-styles { color: var(--muted); }   /* 23.11: подсказка «Стилей нет · привяжи папку…» серой строкой */
+  .mlock.flash svg { animation: mlock-pop .35s ease; }
+  @keyframes mlock-pop { 40% { transform: scale(1.22); } }
+  .step:disabled .mlock { pointer-events: none; }
+
+  /* карточка шага «Музыка»: три трека, точка — цвет дорожки на таймлайне */
+  .msg.music { white-space: normal; display: flex; flex-direction: column; gap: 9px; }
+  .mus-head { font-weight: 700; }
+  .mus-about { color: var(--soft); font-size: 11.5px; margin-top: -4px; }
+  /* трек — своя плашка внутри карточки, ♡ справа (монтажёр, 16.10.2026) */
+  .mus-row { display: flex; gap: 9px; align-items: center; padding: 8px 8px 8px 10px; border-radius: 10px;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.035); transition: border-color .15s, background .15s; }
+  .mus-row:hover { border-color: rgba(var(--l-rgb), 0.28); background: rgba(255, 255, 255, 0.055); }
+  .mus-row > div { flex: 1; min-width: 0; }
+  .mus-dot { flex: none; align-self: flex-start; width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05); }
+  .mus-name { font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .mus-tr { font: 10px var(--mono); color: var(--accent); }
+  .mus-off { font: 9.5px var(--mono); color: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+  .mus-fav { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+    color: var(--soft); border: 1px solid var(--line); background: transparent; user-select: none; transition: color .15s, border-color .15s, background .15s; }
+  .mus-fav svg { width: 15px; height: 15px; }
+  .mus-fav:hover { color: #e0607e; border-color: rgba(224, 96, 126, 0.45); }
+  .mus-fav:active { transform: scale(.88); }
+  .mus-fav.on { color: #e0607e; border-color: rgba(224, 96, 126, 0.45); background: rgba(224, 96, 126, 0.14); cursor: default; }
+  .mus-fav.on svg { fill: currentColor; animation: mlock-pop .35s ease; }
+  .mus-why { margin-top: 2px; }
+  .mus-meta { margin-top: 2px; font: 10px var(--mono); color: var(--soft); }
+  #priceBtn.set { border-color: var(--accent); color: var(--accent); }   /* у открытой секвенции цена уже записана */
+  #priceMenu { width: 320px; padding: 6px 12px 10px; max-height: calc(100vh - 64px); overflow-y: auto; }
+  #priceMenu .pk + .pk { padding-top: 10px; border-top: 1px solid var(--line); }
+  /* варианты времени и цены — шесть равных ячеек в ряд */
+  .pk > .pcs { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .pk > .pcs .pc { padding: 5px 0; text-align: center; font-size: 11.5px; }
+  .pk-timer { padding: 2px 8px; font: 11px var(--mono); }
+  .pk-top .pk-step:first-of-type { margin-left: auto; }
+  /* «что сделал»: строка = галочка, название, тихая подпись */
+  #priceDone { display: flex; flex-direction: column; gap: 4px; }
+  .pd { display: grid; grid-template-columns: 12px 1fr; column-gap: 9px; align-items: center; width: 100%; padding: 5px 9px 6px; text-align: left;
+    border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--soft); line-height: 1.3; }
+  .pd:hover { border-color: var(--line-hover); color: var(--text); }
+  .pd b { font-size: 12.5px; font-weight: 600; }
+  .pd small { grid-column: 2; font-size: 10.5px; color: var(--muted); }
+  .pd .tick { grid-row: 1 / span 2; display: grid; place-items: center; width: 12px; height: 12px; border-radius: 4px; border: 1px solid var(--line-strong); }
+  /* ИИ-картинки | ИИ-видео — две такие же карточки, по половине ряда */
+  .pd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .pd-row .pd { min-width: 0; }
+  .pd-row .pd small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pd.on { border-color: var(--accent); background: rgba(var(--g-rgb), .14); color: var(--text); }
+  .pd.on .tick { background: var(--accent); border-color: var(--accent); }
+  .pd.on .tick::after { content: ""; width: 5px; height: 3px; margin-top: -1px; border: solid var(--accent-ink); border-width: 0 0 1.5px 1.5px; transform: rotate(-45deg); }
+  #priceMenu .menu-sec { padding: 6px 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* «Графика» (27.10): форма + 4 превью входа */
+  #gfxMenu { width: 330px; padding: 6px 12px 10px; max-height: calc(100vh - 64px); overflow-y: auto; }
+  #gfxMenu .menu-sec { padding: 6px 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #gfxMenu textarea, #gfxMenu input { width: 100%; box-sizing: border-box; padding: 6px 8px; background: var(--field); border: 1px solid var(--line); border-radius: 8px; outline: none; color: var(--text); font: 13px/1.4 var(--sans); resize: vertical; }
+  #gfxMenu #gfxCounter, #gfxMenu #gfxLogo { margin-top: 6px; }
+  .gfx-mg { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--soft); cursor: pointer; }
+  #gfxMenu .gfx-mg input { width: auto; margin: 0; }
+  .gfx-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pk-top .gfx-row { margin-left: auto; }
+  .gfx-sw { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+  .gfx-sw.on { border-color: var(--text); }
+  .gfx-vars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+  .gfx-vars:empty { display: none; }
+  .gfx-var { padding: 0; border: 2px solid var(--line); border-radius: 8px; background: #000; overflow: hidden; color: var(--soft); font-size: 10.5px; }
+  .gfx-var.on { border-color: var(--accent); color: var(--accent); }
+  .gfx-var { position: relative; }
+  .gfx-var video { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; object-position: 50% 60%; transform: scale(1.6); transform-origin: 50% 45%; }
+  .gfx-var span { position: relative; background: #000; }
+  .gfx-var span { display: block; padding: 3px 0; }
+  .gfx-status { font-size: 11.5px; color: var(--muted); min-height: 0; margin-bottom: 6px; }
+  .gfx-status:empty { display: none; }
+  .gfx-status.err { color: #ff8a8a; }
+  #gfxBtn.busy svg { animation: gfxSpin 1.2s linear infinite; }
+  #syncBtn.busy, #voiceBtn.busy { color: var(--accent); animation: syncPulse 1s ease-in-out infinite alternate; }
+  @keyframes syncPulse { to { opacity: .35; } }
+  @keyframes gfxSpin { to { transform: rotate(360deg); } }
+  .pk { margin-bottom: 10px; }
+  .pk-top { display: flex; align-items: center; gap: 6px; height: 28px; margin-bottom: 6px; }
+  /* валюта в строке «Цена» (20.11) */
+  .pk-cur { display: inline-flex; gap: 1px; padding: 2px; border-radius: 8px; border: 1px solid var(--line); }
+  .pk-cur button { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: 600 11.5px var(--sans); }
+  .pk-cur button:hover { color: var(--text); }
+  .pk-cur button.on { background: rgba(var(--a-rgb), .18); color: var(--accent); }
+  .pk-lab { flex: none; font: 10px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .pk-step { width: 26px; height: 26px; flex: none; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: transparent;
+    color: var(--soft); font-size: 15px; line-height: 1; }
+  .pk-step:hover { border-color: var(--line-hover); color: var(--text); }
+  .pk-step:active, .pc:active { transform: scale(.94); }
+  #priceMenu input { box-sizing: border-box; padding: 5px 8px; background: var(--field); border: 1px solid var(--line); border-radius: 8px;
+    outline: none; color: var(--text); font: 13px/1.4 var(--sans); }
+  #priceMenu input:focus { border-color: var(--line-hover); }
+  .pk-top input { width: 70px; text-align: center; font-family: var(--mono) !important; }
+  /* сырой материал: сколько минут сняли — от этого монтажёр считает цену; ниже — цены роликов с похожим исходником */
+  #rawVal { margin-left: auto; font: 700 15px var(--mono); color: var(--text); }
+  #rawVal.wait { color: var(--muted); font-weight: 400; }
+  #rawSub { margin-top: -2px; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #rawLike:not(:empty) { margin-top: 7px; }
+  #rawLike .pc small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+  #priceNotes { display: block; width: 100%; margin-top: 4px; height: 30px; }
+  .pcs { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pc { padding: 4px 9px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--soft); font-size: 12px; white-space: nowrap; }
+  .pc:hover { border-color: var(--line-hover); color: var(--text); }
+  .pc.on { border-color: var(--accent); background: rgba(var(--g-rgb), .18); color: var(--accent); font-weight: 700; }
+  .pf-row { display: flex; gap: 8px; align-items: center; }
+  .pf-row .menu-item { padding: 7px 8px; font-size: 12px; color: var(--soft); }
+  .pf-save { flex: none; padding: 7px 14px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 12px; }
+  .menu-sec { font: 10px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; padding: 8px 10px 6px; }
+  .swatches { display: flex; gap: 8px; padding: 0 10px 6px; flex-wrap: wrap; }
+  .swatch {
+    width: 26px; height: 26px; border-radius: 50%; padding: 0; border: 2px solid transparent;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15); transition: transform .12s;
+  }
+  .swatch:hover { transform: scale(1.08); }
+  .swatch.on { border-color: var(--text); }
+  .swatches { align-items: center; }
+  /* квадрат той же площади, что круг 26px, — на глаз одного размера */
+  .swatch.pr {   /* 14.11: значок программы в кружке того же размера, что остальные (Pr и Ae одинаковые) */
+    width: 26px; height: 26px; border-radius: 50%; background: #00005b; color: #9999ff;
+    font: 800 10.5px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: -0.02em; display: grid; place-items: center;
+  }
+  .swatch.pr.host { background: #232323; color: #4b9cf5; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }   /* «Как программа»: серый интерфейс, синий акцент */
+
+  /* стиль «Premiere Pro»: плоский, как родные панели Premiere — без свечения и градиентов, углы меньше, шрифт Adobe Clean */
+  :root.flat body { background-image: none; font-family: "Adobe Clean", "Segoe UI", system-ui, sans-serif; }
+  :root.flat *, :root.flat *::before { box-shadow: none !important; }
+  :root.flat .step.on, :root.flat .msg.ai, :root.flat .card { background: rgb(var(--c-rgb)); }
+  :root.flat .step, :root.flat .opt, :root.flat .run, :root.flat .field, :root.flat .msg, :root.flat .seg { border-radius: 4px; }
+  :root.flat .seg button, :root.flat .sizes button, :root.flat .menu-item, :root.flat .send, :root.flat .mic, :root.flat .icon-btn { border-radius: 3px; }
+  :root.flat .menu { border-radius: 5px; border-color: rgba(0, 0, 0, 0.6); background: rgb(var(--d-rgb)); }
+  :root.flat .pill { background: transparent; padding-left: 2px; }
+  :root.flat .run { font-weight: 700; }
+  :root.flat .run:hover:not(:disabled) { filter: brightness(1.1); }
+  :root.flat .run.running, :root.flat .card.running .ico { animation: none; }
+  :root.flat .logo .acc { color: var(--accent); }   /* 14.11 его слова: «Cut фиолетовым, а нужно таким же цветом, как иконка» */
+  .sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 10px 8px; }
+  .sizes button {
+    height: 28px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--soft); font-weight: 700;
+  }
+  .sizes button:hover { border-color: var(--line-hover); }
+  .sizes button.on { background: var(--tint); border-color: var(--line-hover); color: var(--text); }
+  /* «о панели» — без своей подложки: текст, разделитель и пункты меню начинаются от одной линии (10px от края) */
+  .about { margin: 6px 10px 0; padding: 10px 0 6px; border-top: 1px solid var(--line); }
+  .about .logo { font-size: 15px; letter-spacing: -0.04em; }
+  .about-sub { font-weight: 800; font-size: 12px; letter-spacing: -0.04em; color: var(--muted); margin-top: 2px; }
+
+  .status { padding: 10px 14px 0; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(var(--g-rgb), 0.15); box-shadow: inset 0 0 0 1px var(--accent-glow);
+    font: 10.5px var(--mono); color: var(--soft);
+  }
+  .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px rgba(74, 222, 128, 0.7); }
+  .dot.bad { background: var(--bad); box-shadow: 0 0 8px rgba(255, 122, 138, 0.6); }
+
+  /* ---------- действия (с 08.10.2026: переключатель + галочки + настройки + одна кнопка) ---------- */
+  .actions { padding: 12px 14px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+
+  /* где делать: этот ролик / все открытые проекты */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; gap: 3px;
+    background: var(--field); border: 1px solid var(--line); border-radius: 11px; }
+  .seg button { height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted);
+    font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background .15s, color .15s; min-width: 0; }
+  .seg button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seg button.on { background: var(--tint); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-hover); }
+  .seg button:disabled { opacity: .5; }
+  .seg .n { font: 10px var(--mono); color: var(--accent); font-style: normal; }
+  /* «Все открытые» ⇄ «Выбрать» (26.10.2026): тянешь влево — уходит с блюром, из блюра проявляется «Выбрать», как свайп виджета Todoist */
+  .seg button.swipe { position: relative; overflow: hidden; touch-action: none; }
+  .swipe .lay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+    will-change: transform, filter, opacity; pointer-events: none; }
+  #layPick { opacity: 0; filter: blur(6px); transform: translateX(14px) scale(1.04); }
+  .swipe-hint { position: absolute; left: 8px; font-weight: 400; color: var(--accent); opacity: 0;
+    transition: opacity .3s ease-in-out, transform .3s ease-in-out; }
+  .swipe:hover .swipe-hint { opacity: .7; transform: translateX(-2px); }
+  .pick-wrap { height: 0; overflow: hidden; margin-top: -10px; transition: height .38s cubic-bezier(.65, 0, .35, 1), margin-top .38s cubic-bezier(.65, 0, .35, 1); }
+  .pick-wrap.open { margin-top: 0; }
+  .pick-list { border: 1px solid var(--line); border-radius: 11px; padding: 6px 8px; background: var(--field);
+    transition: opacity .38s ease-in-out, filter .38s ease-in-out, transform .38s ease-in-out; }
+  .pick-list.off { opacity: 0; filter: blur(6px); transform: scale(1.03); }
+  /* без полосы прокрутки (монтажёру не нравится): что список продолжается — видно по мягко тающему краю */
+  #pickRows { max-height: 230px; overflow-y: auto; scrollbar-width: none; }
+  #pickRows::-webkit-scrollbar { display: none; }
+  #pickRows.fade-b { -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); }
+  #pickRows.fade-t { -webkit-mask-image: linear-gradient(to top, #000 78%, transparent); }
+  #pickRows.fade-t.fade-b { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent); }
+  .pick-ctl { display: flex; gap: 12px; font-size: 11px; margin: 2px 2px 4px; }
+  .pick-ctl a { color: var(--accent); cursor: pointer; }
+  .pick-row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; cursor: pointer; color: var(--soft); font-size: 12px; }
+  .pick-row .t { width: 13px; height: 13px; border-radius: 4px; border: 1px solid var(--line-strong); flex: none;
+    display: grid; place-items: center; font-size: 9px; color: var(--accent-ink); transition: background .2s, border-color .2s; }
+  .pick-row.on { color: var(--text); }
+  .pick-row.on .t { background: var(--accent); border-color: var(--accent); }
+  .pick-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick-row .d { margin-left: auto; font: 10px var(--mono); color: var(--muted); flex: none; }
+
+  /* что делать: галочки */
+  .step[hidden] { display: none; }
+  .steps.exp6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .exp-item, .eng-item { display: flex; gap: 8px; align-items: center; }
+  .exp-item .nm, .eng-item .nm { flex: 1; }
+  .exp-item .pr, .eng-item .pr { font: 10.5px var(--mono); color: var(--muted); }
+  .eng-item.on .pr { color: var(--accent); }
+  .exp-item.on .pr { color: var(--accent); }
+  .exp-note { padding: 2px 10px 8px; font-size: 11px; color: var(--muted); }
+  .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  @media (max-width: 420px) { .step { font-size: 10.5px; } }
+  #steps .step, #steps .step * { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }   /* 23.11 Mac: удержание не уходит в выделение и родной перенос */
+  .step { position: relative; padding: 9px 4px 8px; border-radius: 11px; background: transparent;
+    border: 1px solid var(--line); color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 5px;
+    font-weight: 700; font-size: 11.5px; min-width: 0; transition: border-color .15s, background .15s, color .15s; }
+  .step svg { width: 15px; height: 15px; }
+  .step:hover:not(:disabled) { border-color: var(--line-hover); }
+  .step.on { background: var(--card); border-color: rgba(var(--a-rgb), 0.55); color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+  .step.on svg { color: var(--accent); }
+  .step:disabled { opacity: .5; }
+  .step .tick { position: absolute; top: 5px; right: 5px; width: 12px; height: 12px; border-radius: 4px;
+    border: 1px solid var(--line-strong); display: grid; place-items: center; }
+  .step.on .tick { background: var(--accent); border-color: var(--accent); }
+  .step.on .tick::after { content: ""; width: 5px; height: 3px; border: solid var(--accent-ink); border-width: 0 0 1.5px 1.5px;
+    transform: rotate(-45deg) translate(0.5px, -0.5px); }
+
+  /* постоянные настройки: стиль субтитров и масштаб зума */
+  .opts { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .opt { height: 30px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--field);
+    display: flex; align-items: center; gap: 7px; font: 11px var(--mono); color: var(--soft); min-width: 0; transition: opacity .15s; }
+  .opt label { color: var(--muted); flex: none; }
+  .opt select { appearance: none; -webkit-appearance: none; background: transparent; border: 0; color: var(--text);
+    font: 11px var(--mono); outline: none; cursor: pointer; min-width: 0; flex: 1; padding-right: 12px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+    background-position: right 4px center, right 0 center; background-size: 4px 4px; background-repeat: no-repeat; }
+  .opt select option { background: rgb(var(--f-rgb)); }
+  .opt.off { opacity: .35; }
+
+  .run { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--accent); background: var(--accent);
+    color: var(--accent-ink); font-weight: 800; font-size: 13px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 1px; box-shadow: 0 8px 26px rgba(var(--g-rgb), 0.16); transition: box-shadow .15s, filter .15s; }
+  .run small { font: 10px var(--mono); opacity: .75; font-weight: 400; }
+  .run:hover:not(:disabled) { box-shadow: 0 8px 30px rgba(var(--g-rgb), 0.42); filter: brightness(1.05); }
+  .run:disabled { opacity: .4; }
+  .run.running { opacity: 1; animation: glow 1.4s ease-in-out infinite; }
+
+  .actions .status { padding: 0; margin-top: -4px; }
+
+  @keyframes pulse { 50% { box-shadow: 0 0 14px rgba(var(--a-rgb), 0.65); } }
+  @keyframes glow { 50% { box-shadow: 0 8px 34px rgba(var(--g-rgb), 0.6); } }
+
+  /* ---------- чат ---------- */
+  #log { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  #log > * { flex-shrink: 0; }   /* иначе при длинном журнале секции «Проверить» сплющиваются в полоски */
+  #log::-webkit-scrollbar { width: 6px; }
+  #log::-webkit-scrollbar-thumb { background: rgba(var(--l-rgb), 0.18); border-radius: 3px; }
+  .msg { padding: 8px 11px; border-radius: 11px; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.me { align-self: flex-end; max-width: 88%; background: var(--tint); border: 1px solid var(--line-strong); }
+  .msg.ai { background: var(--card); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+  .msg.done { border-color: rgba(var(--a-rgb), 0.45); }
+  .msg.err { background: rgba(255, 122, 138, 0.08); border: 1px solid rgba(255, 122, 138, 0.35); color: #ffc9cf; }
+  .msg b { color: var(--accent); font-weight: 700; }
+  .picker .pick-title { font: 10.5px var(--mono); color: var(--muted); margin-bottom: 7px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    height: 26px; padding: 0 10px; border-radius: 999px; background: transparent;
+    border: 1px solid var(--line-strong); color: var(--text); font: 11px var(--mono); white-space: nowrap;
+    transition: border-color .15s, background .15s;
+  }
+  .chip.last { border-color: var(--line-hover); }
+  .chip:hover:not(:disabled) { border-color: var(--line-hover); background: var(--tint); }
+  .chip:disabled { opacity: .4; }
+  .chip.on { opacity: 1; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  /* «Проверить:» — последним после готового ролика: таймкод таймлайна, что там, что слушать; прослушанные гаснут */
+  /* Секция на секвенцию: шапка сворачивает, счётчик «осталось N из M»; строка: тип (цвет) · таймкод · что · ✓ исправил */
+  .msg.checks { border-color: rgba(var(--a-rgb), 0.45); white-space: normal; padding: 0; overflow: hidden; }
+  .msg.checks.all-done { border-color: var(--line); }
+  .checks-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 11px; border: 0; background: transparent;
+    color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .checks-head:hover { background: var(--tint); }
+  .checks-head .chev { width: 10px; height: 10px; flex: none; color: var(--muted); transition: transform .15s; }
+  .msg.checks.collapsed .chev { transform: rotate(-90deg); }
+  .checks-title { flex: 1; min-width: 0; font-weight: 700; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg.checks.all-done .checks-title { color: var(--soft); }
+  .checks-count { flex: none; font: 10.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
+  .msg.checks.all-done .checks-count { color: var(--accent); border-color: rgba(var(--a-rgb), .45); }
+  .checks-body { padding: 0 6px 8px; }
+  .msg.checks.collapsed .checks-body { display: none; }
+  .check-list { display: flex; flex-direction: column; gap: 4px; }
+  /* строки слегка подсвечены — на фоне панели не сливаются (монтажёр, 09.10.2026) */
+  .check-item { display: flex; align-items: stretch; border-radius: 7px; background: rgba(var(--a-rgb), .07);
+    border: 1px solid rgba(var(--a-rgb), .12); }
+  .check-item.k-timing { background: rgba(255, 196, 107, .06); border-color: rgba(255, 196, 107, .14); }
+  .check-item.k-cut { background: rgba(127, 214, 255, .06); border-color: rgba(127, 214, 255, .14); }
+  .check-item.done { background: transparent; border-color: var(--line); }
+  .check-row .why s { color: var(--muted); }
+  .check-row .why b { color: var(--text); font-weight: 500; }
+  .check-row {
+    flex: 1; min-width: 0; display: grid; grid-template-columns: 6px auto 1fr; column-gap: 8px; text-align: left;
+    padding: 6px 5px; border: 0; border-radius: 6px; background: transparent;
+    color: var(--text); font: inherit; cursor: pointer; transition: background .15s;
+  }
+  .check-row:hover { background: var(--tint); }
+  .check-row .kind { grid-row: span 2; width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; background: var(--accent); }
+  .check-item.k-timing .kind { background: #ffc46b; }
+  .check-item.k-cut .kind { background: #7fd6ff; }
+  .check-row .tc { grid-row: span 2; font: 11px var(--mono); color: var(--accent); padding-top: 1px; min-width: 50px; }
+  .check-row .what { font-size: 12px; }
+  .check-row .why { font: 10.5px var(--mono); color: var(--muted); }
+  .check-item.seen .check-row { opacity: .6; }
+  .check-item.gone .what { text-decoration: line-through; }
+  .check-done { flex: none; width: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px;
+    background: transparent; color: var(--muted); opacity: .55; cursor: pointer; transition: opacity .12s, color .12s, background .12s, transform .06s; }
+  .check-done:hover { opacity: 1; color: var(--text); background: var(--tint); }
+  .check-done:active { transform: scale(.85); }
+  .check-done svg { width: 12px; height: 12px; }
+  .check-item.done .check-done { opacity: 1; color: var(--accent); }
+  .check-fix { flex: none; align-self: center; margin: 0 2px; padding: 3px 9px; border-radius: 6px; cursor: pointer;
+    border: 1px solid rgba(var(--a-rgb), .35); background: rgba(var(--a-rgb), .1); color: var(--text); font-size: 11px;
+    transition: background .12s, transform .06s; }
+  .check-fix:hover { background: rgba(var(--a-rgb), .22); }
+  .check-fix:active { transform: scale(.94); }
+  .check-item.done .check-fix { display: none; }
+  .check-sel { flex: none; display: grid; place-items: center; width: 24px; cursor: pointer; }
+  .check-sel input { width: 13px; height: 13px; margin: 0; cursor: pointer; accent-color: rgb(var(--a-rgb)); }
+  .check-item.done .check-sel { visibility: hidden; }
+  .cap-bar { display: flex; justify-content: flex-end; gap: 6px; flex-shrink: 0; }
+  .cap-bar[hidden] { display: none; }
+  .cap-bar button { padding: 5px 12px; border-radius: 7px; cursor: pointer; font-size: 11.5px; color: var(--text);
+    border: 1px solid var(--line); background: transparent; transition: background .12s, opacity .12s; }
+  .cap-bar button:hover { background: var(--tint); }
+  .cap-bar .cap-go { border-color: rgba(var(--a-rgb), .45); background: rgba(var(--a-rgb), .16); }
+  .cap-bar .cap-go:hover { background: rgba(var(--a-rgb), .28); }
+  .cap-bar .cap-go:disabled { opacity: .4; cursor: default; background: transparent; }
+  .check-item.done .check-row { opacity: .35; }
+  .check-item.done .what { text-decoration: line-through; }
+  .check-note { font: 10.5px var(--mono); color: var(--muted); margin-top: 7px; padding: 0 5px; white-space: normal; }
+  .check-legend { display: flex; gap: 10px; flex-wrap: wrap; }
+  .check-legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--accent); }
+  .check-legend .lt i { background: #ffc46b; }
+  .check-legend .lc i { background: #7fd6ff; }
+
+  /* «Проверить субтитры» — рядом с «Запустить», тише её */
+  .run-row { display: flex; gap: 8px; }
+  .run-row .run { flex: 1; width: auto; }
+  .run2 { flex: none; width: 92px; min-height: 44px; border-radius: 12px; border: 1px solid rgba(var(--a-rgb), .55);
+    background: transparent; color: var(--accent); font-weight: 700; font-size: 11.5px; line-height: 1.2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    transition: border-color .15s, background .15s, transform .06s; }
+  .run2 svg { width: 14px; height: 14px; }
+  .run2 small { font: 9px var(--mono); font-weight: 400; color: var(--muted); }
+  .run2:hover:not(:disabled) { border-color: var(--accent); background: rgba(var(--g-rgb), .12); }
+  .run2:active:not(:disabled) { transform: translateY(1px) scale(.97); }
+  .run2:disabled { opacity: .4; }
+  .tool { font: 10.5px var(--mono); color: var(--muted); padding-left: 4px; }
+  .tool::before { content: "→ "; color: var(--accent); }
+  .hint { font: 10.5px var(--mono); color: var(--muted); text-align: center; padding: 4px 0; }
+  code { font: 11px var(--mono); background: rgba(0, 0, 0, 0.35); padding: 1px 5px; border-radius: 5px; }
+
+  /* ---------- ввод ---------- */
+  footer { padding: 10px 14px 14px; border-top: 1px solid var(--line); }
+  /* индикатор контекста (как мод context-meter): тихий, в цвете стиля панели, к заполнению краснеет */
+  .meter { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font: 9.5px var(--mono); color: var(--muted); opacity: .75; }
+  .meter[hidden] { display: none; }
+  .meter-track { flex: 1; height: 2px; border-radius: 1px; background: rgba(var(--l-rgb), 0.08); overflow: hidden; }
+  .meter-fill { display: block; height: 100%; width: 0; border-radius: 1px; background: rgb(var(--m, var(--a-rgb))); opacity: .8; transition: width .4s, background .4s; }
+  .meter-num { min-width: 28px; text-align: right; }
+  .meter-new {
+    height: 18px; padding: 0 7px; border-radius: 999px; border: 1px solid rgba(var(--m, var(--a-rgb)), 0.6); background: transparent;
+    color: var(--soft); font: 9.5px var(--mono);
+  }
+  .meter-new:hover { color: var(--text); background: rgba(var(--m, var(--a-rgb)), 0.12); }
+  .field {
+    display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 11px;
+    background: var(--field); border: 1px solid var(--line); border-radius: 12px; transition: border-color .15s;
+  }
+  .field:focus-within { border-color: var(--line-hover); box-shadow: 0 0 20px rgba(var(--g-rgb), 0.18); }
+  textarea {
+    flex: 1; min-height: 22px; max-height: 140px; resize: none; padding: 5px 0;
+    background: transparent; border: 0; outline: none; color: var(--text); font: 13px/1.45 var(--sans);
+  }
+  textarea::placeholder { color: rgba(170, 155, 184, 0.7); }
+  .send {
+    width: 30px; height: 30px; flex: none; display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 9px;
+    box-shadow: 0 6px 18px rgba(var(--g-rgb), 0.25);
+  }
+  .send:disabled { opacity: .35; box-shadow: none; }
+  .mic {
+    width: 30px; height: 30px; flex: none; display: grid; place-items: center;
+    background: transparent; color: var(--soft); border: 1px solid var(--line); border-radius: 9px;
+    transition: border-color .15s, color .15s;
+  }
+  .mic svg { width: 14px; height: 14px; }
+  .mic:hover:not(:disabled) { border-color: var(--line-hover); color: var(--text); }
+  .mic:disabled { opacity: .35; }
+  .mic.rec { color: var(--accent-ink); background: var(--bad); border-color: var(--bad); animation: recpulse 1.1s ease-in-out infinite; }
+  @keyframes recpulse { 50% { box-shadow: 0 0 0 5px rgba(255, 122, 138, 0.25); } }
+
+  .send svg { width: 14px; height: 14px; }
+  .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 22px; }
+  #busy { flex: 1; font: 10.5px var(--mono); color: var(--soft); }
+  #busy:not(:empty)::before {
+    content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%;
+    background: var(--accent); vertical-align: middle; animation: blink 1s ease-in-out infinite;
+  }
+  @keyframes blink { 50% { opacity: .25; } }
+  .ghost {
+    height: 24px; padding: 0 10px; border-radius: 999px; background: transparent;
+    border: 1px solid var(--line); color: var(--soft); font: 10.5px var(--mono);
+  }
+  .ghost:hover:not(:disabled) { border-color: var(--line-hover); color: var(--text); }
+  .ghost:disabled { opacity: 0; }
+
+  /* ---------- режимы панели: вкладки под шапкой (js/tasks.js) ---------- */
+  [data-task][hidden] { display: none !important; }
+  /* выбор режима: логотип — кнопка, по клику список (js/tasks.js). Отдельной строки под шапкой нет */
+  .brand { position: relative; }
+  .mode-btn { position: relative; display: flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; }
+  /* знак мозга (монтажёр, 23.10.2026): Claude — звёздочка Anthropic, Codex — знак OpenAI, цвет — акцент стиля.
+     Настройки стиля → «Логотип»: стеклянная плитка слева или чип с моделью справа */
+  .mk { display: block; fill: var(--accent); animation: markIn .6s ease-in-out; }
+  :root.codex .mk-claude, :root:not(.codex) .mk-codex { display: none; }
+  /* пропорции от названия (19px, заглавные ~13,5px): плитка и чип одной высоты 22px, знак 13px; по центру букв ставит js alignMarks */
+  .brand-tile, .brand-chip { height: 22px; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(var(--a-rgb), .38); background: linear-gradient(145deg, rgba(var(--a-rgb), .24), rgba(var(--a-rgb), .06));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 0 14px rgba(var(--g-rgb), .3); }
+  .brand-tile { width: 22px; border-radius: 7px; margin-right: 3px; }
+  .brand-tile .mk { width: 13px; height: 13px; }
+  .brand-chip { gap: 5px; margin-left: 4px; padding: 0 9px 0 7px; border-radius: 11px;
+    font: 700 12px/1 var(--sans); letter-spacing: -0.01em; color: var(--accent); }
+  .brand-chip .mk { width: 12px; height: 12px; }
+  :root.mark-chip .brand-tile, :root:not(.mark-chip) .brand-chip { display: none; }
+  :root.flat .brand-tile { border-radius: 4px; box-shadow: none; }
+  .sizes.marks { grid-template-columns: repeat(2, 1fr); }
+  @keyframes markIn { from { opacity: 0; filter: blur(4px); transform: scale(1.04); } }
+  .mode-btn > svg { width: 10px; height: 10px; color: var(--muted); transition: color .15s; }
+  .mode-btn:hover:not(:disabled) > svg { color: var(--accent); }
+  .mode-btn:disabled { opacity: .6; cursor: default; }
+  #modeMenu { left: 0; right: auto; width: 250px; }
+  .mode-item { display: flex; align-items: center; gap: 10px; }
+  .mode-item svg { width: 15px; height: 15px; flex: none; color: var(--muted); }
+  .mode-item b { display: block; font-weight: 700; }
+  .mode-item small { display: block; margin-top: 1px; font: 10px/1.35 var(--mono); color: var(--muted); }
+  .mode-item.on { background: var(--tint); }
+  .mode-item.on svg { color: var(--accent); }
+
+  .src { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 11px; border: 1px solid var(--line); background: var(--field); }
+  .src > svg { width: 16px; height: 16px; flex: none; color: var(--accent); }
+  .src .nm { flex: 1; min-width: 0; }
+  .src .nm b { display: block; font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src .nm small { display: block; font: 10px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .src .pick { flex: none; padding: 3px 9px; border-radius: 7px; border: 1px solid var(--line-strong); background: transparent; font-size: 11px; color: var(--soft); }
+  .src .pick:hover:not(:disabled) { border-color: var(--line-hover); color: var(--text); }
+  .src .pick.x { padding: 3px 7px; }
+  .src.empty { border-style: dashed; }
+  .src.empty > svg, .src.empty .nm b { color: var(--muted); }
+  .src.empty .pick { border-color: var(--accent); color: var(--accent); }
+  /* путь: три шага подряд, а не галочки — шаги идут строго по очереди */
+  .path { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+  .path div { padding: 6px 4px 7px; text-align: center; font-weight: 700; font-size: 11.5px; color: var(--muted); border-top: 2px solid var(--line-strong); }
+  .path div small { display: block; font: 9.5px var(--mono); font-weight: 400; color: var(--muted); min-height: 14px; }
+  .path .ok { color: var(--soft); border-top-color: rgba(var(--a-rgb), .55); }
+  .path .ok::before { content: "✓ "; color: var(--accent); }
+  .path .now { color: var(--text); border-top-color: var(--accent); }
+  .run.quiet { flex: none; width: auto; padding: 0 12px; background: transparent; color: var(--accent); border-color: rgba(var(--a-rgb), .55);
+    box-shadow: none; font-weight: 700; font-size: 12px; }
+  .run.quiet[hidden] { display: none; }
+  /* таблица «сцена → клипы» в журнале */
+  .msg.scenes { border-color: rgba(var(--a-rgb), .45); white-space: normal; padding: 0 0 6px; overflow: hidden; }
+  .scenes-head { display: flex; align-items: center; gap: 8px; padding: 8px 11px; }
+  .scenes-head b { flex: 1; color: var(--accent); }
+  .scenes-head span { font: 10.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
+  .sc { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; margin: 0 6px 4px; padding: 6px 7px; border-radius: 7px;
+    background: rgba(var(--a-rgb), .07); border: 1px solid rgba(var(--a-rgb), .12); }
+  .sc .n { grid-row: span 3; font: 11px var(--mono); color: var(--accent); padding-top: 1px; }
+  .sc .t { font-size: 12px; }
+  .sc .cl { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; align-items: center; }
+  .sc .clip { font: 10.5px var(--mono); padding: 1px 7px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
+  .sc .clip.alt { background: transparent; color: var(--soft); border: 1px solid var(--line-strong); }
+  .sc .tag { font: 10px var(--mono); padding: 1px 6px; border-radius: 6px; color: #7fd6ff; border: 1px solid rgba(127, 214, 255, .35); }
+  .sc .miss { grid-column: 2; margin-top: 4px; font: 10.5px var(--mono); color: #ff9aa6; }
+  .sc.bad { background: rgba(255, 122, 138, .07); border-color: rgba(255, 122, 138, .3); }
+  .sc.bad .n { color: #ff9aa6; }
+  .scenes-note { font: 10.5px var(--mono); color: var(--muted); padding: 4px 13px 4px; }
+  .scenes-note i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 4px; }
+  .sb-story { padding: 0 13px 8px; color: var(--soft); font-size: 12px; line-height: 1.5; }
+  .sb-ask { margin: 0 11px 8px; padding: 7px 10px; border-radius: 8px; background: rgba(var(--a-rgb), .08); color: var(--soft); font-size: 11.5px; }
+  .sb-ask b { color: var(--accent); font-weight: 600; }
+  .sb-ask ol { margin: 4px 0 0; padding-left: 18px; }
+  /* ---------- темы «Сайт» (09.11.2026): приёмы kirilleditor.pro 08.11 ----------
+     общее (:root.kit): плывущие световые волны фона, мягкие тени вместо свечения, «Запустить» капсулой с бликом сверху,
+     меню и кнопки чуть приподняты. Тёмные волны — из цвета темы, светлая (:root.kit.light) — как в GlassLoad. Цвета в THEMES (main.js). */
+  :root.kit { --sh: 0 1px 2px rgba(0, 0, 0, .35), 0 12px 30px -8px rgba(0, 0, 0, .55);
+    --sh-sm: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px -2px rgba(0, 0, 0, .4);
+    --w1: rgba(var(--g-rgb), .16); --w2: rgba(var(--l-rgb), .07); --w3: rgba(0, 0, 0, .45); --w4: rgba(var(--g-rgb), .1);
+    --card: linear-gradient(160deg, rgba(var(--c-rgb), .9), rgba(var(--d-rgb), .86)); background: var(--bg); }
+  :root.kit body { background: transparent; }
+  :root.kit body::before { content: ''; position: fixed; inset: -20% -30%; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(closest-side, var(--w1), transparent) 0 8% / 95% 30% no-repeat,
+      radial-gradient(closest-side, var(--w2), transparent) 90% 62% / 90% 34% no-repeat,
+      radial-gradient(closest-side, var(--w3), transparent) 20% 38% / 80% 26% no-repeat,
+      radial-gradient(closest-side, var(--w4), transparent) 80% 0 / 70% 36% no-repeat;
+    animation: site-wave 16s cubic-bezier(.45, 0, .55, 1) infinite alternate; will-change: transform; }
+  @keyframes site-wave { 0% { transform: translate(0, 0) rotate(-4deg) scale(1); } 50% { transform: translate(6%, 5%) rotate(2deg) scale(1.08, .92); }
+    100% { transform: translate(-5%, -4%) rotate(5deg) scale(.95, 1.1); } }
+  @media (prefers-reduced-motion: reduce) { :root.kit body::before { animation: none; } }
+  :root.kit .menu { border-radius: 14px; box-shadow: var(--sh); }
+  :root.kit .icon-btn, :root.kit .wt, :root.kit .hbtn { box-shadow: var(--sh-sm); }
+  :root.kit .wt #tPlay { box-shadow: var(--sh-sm); }
+  :root.kit .wt.ticking #tPlay { box-shadow: 0 4px 12px -2px rgba(var(--g-rgb), .5); }
+  :root.kit .sp-own button { border-radius: 999px; }
+  /* главная кнопка капсулой, как на сайте: заливка сверху светлее, тонкий блик по верхнему краю, мягкая цветная тень */
+  :root.kit .run { border-radius: 999px; border-color: transparent;
+    background: linear-gradient(180deg, rgb(var(--a-rgb)) 0%, rgb(var(--g-rgb)) 150%);   /* без color-mix: в CEP его нет, с var() фон пропадал */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 22px -8px rgba(var(--g-rgb), .6);
+    transition: transform .3s cubic-bezier(.34, 1.4, .64, 1), box-shadow .3s ease; }
+  :root.kit .run:hover:not(:disabled) { transform: translateY(-1px); filter: none;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 12px 28px -8px rgba(var(--g-rgb), .7); }
+  :root.kit .run.quiet { background: transparent; box-shadow: none; border-color: rgba(var(--a-rgb), .55); }
+  /* светлая: фон холодный серо-белый, волны белые и серые, тени тонкие */
+  :root.kit.light { --accent-glow: rgba(52, 123, 206, .22);
+    --sh: 0 1px 2px rgba(8, 15, 22, .07), 0 10px 28px -6px rgba(8, 15, 22, .12);
+    --sh-sm: 0 1px 2px rgba(8, 15, 22, .07), 0 4px 12px -2px rgba(8, 15, 22, .1);
+    --w1: rgba(255, 255, 255, .95); --w2: rgba(255, 255, 255, .9); --w3: rgba(140, 152, 175, .3); --w4: rgba(150, 162, 185, .24);
+    --card: linear-gradient(160deg, rgba(255, 255, 255, .92), rgba(246, 249, 253, .86)); }
+  :root.kit.light .menu { background: rgba(255, 255, 255, .97); }
+  :root.kit.light .icon-btn, :root.kit.light .wt, :root.kit.light .hbtn { background: rgba(255, 255, 255, .7); }
+  :root.kit.light .icon-btn.open, :root.kit.light .hbtn.open { background: #fff; }
+  :root.kit.light textarea, :root.kit.light input[type="text"] { box-shadow: inset 0 1px 2px rgba(8, 15, 22, .06); }
+  /* темы 14.11 (kit + mid): фон не чёрный, волны заметнее, тёмная волна слабее; Codex панель не красит */
+  :root.kit.mid { --w1: rgba(var(--g-rgb), .26); --w2: rgba(var(--l-rgb), .13); --w3: rgba(0, 0, 0, .22); --w4: rgba(var(--l-rgb), .1);
+    --line: rgba(var(--l-rgb), .17); --line-strong: rgba(var(--l-rgb), .32);
+    --sh: 0 1px 2px rgba(0, 0, 0, .25), 0 12px 30px -8px rgba(0, 0, 0, .4);
+    --sh-sm: 0 1px 2px rgba(0, 0, 0, .22), 0 4px 12px -2px rgba(0, 0, 0, .3); }
+  :root.kit.mid .run { color: var(--accent-ink); }
+  :root.kit.light .run { background: rgb(var(--a-rgb)); box-shadow: 0 6px 18px -6px rgba(52, 123, 206, .55); }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mk-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol><symbol id="mk-codex" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol></svg>
+      <button class="logo mode-btn" id="modeBtn"><span class="brand-tile" aria-hidden="true"><svg class="mk mk-claude"><use href="#mk-claude"/></svg><svg class="mk mk-codex"><use href="#mk-codex"/></svg></span><span><span class="eng-name-fixed">Clodex</span><span class="acc">Cut</span></span><span class="brand-chip"><svg class="mk mk-claude"><use href="#mk-claude"/></svg><svg class="mk mk-codex"><use href="#mk-codex"/></svg><span class="eng-model">Opus</span></span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
+      <div id="modeMenu" class="menu" hidden></div>
+    </div>
+    <div class="checks-bar" id="checksBar" data-task="reels">
+      <!-- 20.11 его слова: «запихнуть в одну кнопку… проверка, и потом бы вылазило, проверка чего, субтитров либо ролика» -->
+      <button class="hbtn" data-check="pick" title="Проверка: ролик или субтитры">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/><path d="M5.1 7.1l1.3 1.3 2.5-2.6"/></svg>
+        <span>Проверка</span></button>
+      <div id="checkMenu" class="menu" hidden></div>
+    </div>
+    <div class="wt" id="timer">
+      <button class="tb" id="tPlay" title="Таймер работы: старт / пауза"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.2v9.6l8-4.8z"/></svg></button>
+      <span id="tTime">0:00:00</span>
+      <i class="tsep"></i>
+      <button class="tb sm" id="tReset" title="Сбросить таймер"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8a4.5 4.5 0 1 0 1.3-3.2"/><path d="M3.5 2.8v2.6h2.6"/></svg></button>
+      <button class="tb sm" id="tQuiet" title="Спрятать время / показать"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.8"/></svg></button>
+    </div>
+    <button id="szBtn" class="icon-btn" title="Сейф-зона Reels"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="4" y="1.5" width="8" height="13" rx="1.8"/><path d="M4 4.2h8M4 11.2h8M10 6v4" stroke-linecap="round"/></svg></button>
+    <div class="menu-wrap">
+      <button id="wmBtn" class="icon-btn" title="Вотермарка для превью клиенту"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="1.8" y="1.8" width="12.4" height="12.4" rx="2.4"/><path d="M8.2 1.8l6 6M10.8 1.8l3.4 3.4" stroke-linecap="round"/><circle cx="5" cy="9" r=".7" fill="currentColor" stroke="none"/><circle cx="8" cy="12" r=".7" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r=".7" fill="currentColor" stroke="none"/></svg></button>
+      <div id="wmMenu" class="menu" hidden>
+        <div class="menu-sec" id="wmSeq"></div>
+        <button class="menu-item" data-wm="A3"><b>Стекло + монограмма</b><small>основная · лента в углах, мелкие K по кадру</small></button>
+        <button class="menu-item" data-wm="A4"><b>Стекло + слова</b><small>лента в углах, мелкое kirilleditor по кадру</small></button>
+        <button class="menu-item back" data-wm="off" id="wmOff">Убрать вотермарку</button>
+        <div class="gfx-status" id="wmStatus"></div>
+      </div>
+    </div>
+    <div class="menu-wrap">
+      <button id="spBtn" class="icon-btn" title="Ускорить ролик без робота в голосе"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4l4.5 4-4.5 4M8.5 4l4.5 4-4.5 4"/></svg></button>
+      <div id="spMenu" class="menu" hidden>
+        <div class="menu-sec" id="spSeq"></div>
+        <button class="menu-item" data-sp="1.1"><b>×1.1</b><small>чуть живее</small></button>
+        <button class="menu-item" data-sp="1.15"><b>×1.15</b><small>заметно быстрее</small></button>
+        <button class="menu-item" data-sp="2"><b>×2</b><small>в два раза</small></button>
+        <div class="sp-own"><input id="spOwn" type="text" inputmode="decimal" placeholder="своё: 1.07, 1.3, 0.9" title="Своя скорость от 0.5 до 10 (меньше 1 = замедлить)"><button id="spGo">Ускорить</button></div>
+        <div class="gfx-status" id="spStatus"></div>
+      </div>
+    </div>
+    <button id="syncBtn" class="icon-btn" title="Синхрон видео и голоса по звуку"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.8 5h1.4M4.6 3v4M7.4 1.8v6.4M10.2 3.6v2.8M13 4.4v1.2M1.8 11h1.4M4.6 9v4M7.4 7.8v6.4M10.2 9.6v2.8M13 10.4v1.2"/></svg></button>
+    <button id="voiceBtn" class="icon-btn" title="Студийный голос из выделенного клипа"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.6" y="1.6" width="4.8" height="8" rx="2.4"/><path d="M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2v2.2"/></svg></button>
+    <div class="menu-wrap">
+      <button id="gfxBtn" class="icon-btn" title="Графика: слова, счётчик, логотип"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M8 1.8l1.5 4.2 4.2 1.5-4.2 1.5L8 13.2 6.5 9 2.3 7.5 6.5 6z"/></svg></button>
+      <div id="gfxMenu" class="menu" hidden>
+        <div class="menu-sec" id="gfxSeq"></div>
+        <div class="pk"><div class="pcs gfx-row" id="gfxKinds"><button class="pc on" data-k="words">Слова</button><button class="pc" data-k="counter">Счётчик</button><button class="pc" data-k="logo">Логотип</button></div></div>
+        <div class="pk"><div class="pk-top"><span class="pk-lab" id="gfxTextLab">Текст · строка с * — цветная</span></div>
+          <textarea id="gfxText" rows="2" placeholder="не только работу&#10;*но и жизнь"></textarea>
+          <label class="gfx-mg" id="gfxMogrtRow" title="Шаблон MOGRT без рендера"><input type="checkbox" id="gfxMogrt"> Править в Premiere (MOGRT)</label>
+          <div id="gfxCounter" hidden><input id="gfxValue" placeholder="Число, напр. 300" autocomplete="off"></div>
+          <div id="gfxLogo" hidden><button class="pc" id="gfxLogoBtn">Картинка…</button> <small id="gfxLogoName"></small></div></div>
+        <div class="pk"><div class="pk-top"><span class="pk-lab">Цвет</span><span class="pcs gfx-row" id="gfxColors"></span></div>
+          <div class="pk-top"><span class="pk-lab">Секунд</span><span class="pcs gfx-row" id="gfxSecs"></span></div></div>
+        <div class="gfx-vars" id="gfxVars"></div>
+        <div class="gfx-status" id="gfxStatus"></div>
+        <div class="pf-row"><button class="menu-item" id="gfxPreview">Варианты входа</button><button class="pf-save" id="gfxGo">Вставить</button></div>
+      </div>
+    </div>
+    <div class="menu-wrap">
+      <button id="priceBtn" class="icon-btn" title="Цена ролика в таблицу">₽</button>
+      <div id="priceMenu" class="menu" hidden>
+        <div class="menu-sec" id="priceSeq"></div>
+        <div class="pk" id="pkRaw" hidden>
+          <div class="pk-top"><span class="pk-lab" title="Сколько снято под ролик">Исходник</span><b id="rawVal"></b></div>
+          <div id="rawSub"></div>
+          <div class="pcs" id="rawLike"></div>
+        </div>
+        <div class="pk" id="pkTime"></div>
+        <div class="pk" id="pkPrice"></div>
+        <div class="pk">
+          <div class="pk-top"><span class="pk-lab">Что сделал</span></div>
+          <div class="pcs" id="priceDone"></div>
+          <input id="priceNotes" placeholder="Ещё что-то (необязательно)" autocomplete="off">
+        </div>
+        <div class="pf-row">
+          <button class="menu-item" id="priceOpen">Открыть таблицу</button>
+          <button class="pf-save" id="priceSave">Сохранить</button>
+        </div>
+      </div>
+    </div>
+    <div class="menu-wrap">
+      <button id="menuBtn" class="icon-btn" title="Меню">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h10"/></svg>
+      </button>
+      <div id="menu" class="menu" hidden>
+        <div id="menuMain">
+          <button class="menu-item" id="newChat">Новый разговор</button>
+          <button class="menu-item" id="collectBtn" title="Собрать проекты с исходниками в папку">Собрать проекты</button>
+          <button class="menu-item" id="openLook">Настройки стиля</button>
+          <button class="menu-item" id="openDirs">Мои папки</button>
+          <button class="menu-item" id="openExp">Экспериментальное</button>
+          <button class="menu-item eng-item" id="engineBtn" title="Кто думает в панели. Codex — когда кончились лимиты Claude"><span class="nm">Мозг</span><span class="pr">Claude</span></button>
+        </div>
+        <div id="menuExp" hidden>
+          <button class="menu-item back" id="expBack">← Экспериментальное</button>
+          <div class="exp-note">Включённые функции появляются среди шагов.</div>
+          <button class="menu-item exp-item" data-exp="sfx"><span class="nm">SFX — звуки на акценты</span><span class="pr">выкл</span></button>
+          <button class="menu-item exp-item" data-exp="broll"><span class="nm">B-roll — перебивки</span><span class="pr">выкл</span></button>
+        </div>
+        <div id="menuDirs" hidden></div>
+        <div id="menuLook" hidden>
+          <button class="menu-item back" id="lookBack">← Настройки стиля</button>
+          <div class="menu-sec">Цвет</div>
+          <div class="swatches" id="themes"></div>
+          <div class="menu-sec">Масштаб</div>
+          <div class="sizes" id="sizes"></div>
+          <div class="menu-sec">Логотип</div>
+          <div class="sizes marks" id="marks"></div>
+        </div>
+        <div class="about">
+          <div class="logo"><span class="eng-name-fixed">Clodex</span><span class="acc">Cut</span></div>
+          <div class="about-sub">Made by kirilleditor</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- режим «Сборка»: из папки исходников (и сценария, если он есть) — секвенция по сценам + секвенция остатков -->
+  <section class="actions" data-task="reels">
+    <div class="seg" id="mode">
+      <button class="on" data-mode="one" title="Только открытая на таймлайне секвенция"><span>Этот ролик</span></button>
+      <button data-mode="all" id="modeR" class="swipe" title="Все секвенции открытых проектов">
+        <span class="lay" id="layPick">Выбрать <i class="n" id="pickCount"></i></span>
+        <span class="lay" id="layAll"><b class="swipe-hint">‹</b>Все открытые <i class="n" id="allCount"></i></span>
+      </button>
+    </div>
+    <div class="pick-wrap" id="pickWrap"><div class="pick-list off" id="pickList">
+      <div class="pick-ctl"><a id="pickAll">все</a><a id="pickNone">снять</a></div>
+      <div id="pickRows"></div>
+    </div></div>
+    <div class="status">
+      <span class="pill"><i id="bridgeDot" class="dot"></i><span id="target">Подключаюсь к Premiere…</span></span>
+    </div>
+
+    <div class="steps" id="steps">
+      <button class="step" data-step="pauses" title="Режет тишину, вдохи и «э-э»"><i class="tick"></i>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6v4M4.5 4v8M7 6.5v3M11 5v6M13.5 7v2"/></svg>Паузы</button>
+      <button class="step" data-step="takes" title="Убирает неудачные дубли"><i class="tick"></i>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="4" cy="4.5" r="2"/><circle cx="4" cy="11.5" r="2"/><path d="M5.7 5.6 14 12M5.7 10.4 14 4"/></svg>Дубли</button>
+      <button class="step" data-step="subs" title="Субтитры в две строки"><i class="tick"></i>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="1.8" y="3" width="12.4" height="10" rx="2.2"/><path d="M4.5 7.5h4M10 7.5h1.5M4.5 10h2M8 10h3.5"/></svg>Субтитры</button>
+      <button class="step" data-step="zooms" title="Зум на каждом втором клипе"><i class="tick"></i>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2 14 14M5.2 7h3.6M7 5.2v3.6"/></svg>Зумы</button>
+      <button class="step" data-step="music" title="3 трека под ролик из твоей папки"><i class="tick"></i>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12V3.5l7-1.5v8.5"/><circle cx="4.2" cy="12" r="1.8"/><circle cx="11.2" cy="10.5" r="1.8"/></svg>Музыка
+        <span class="mlock" id="musicLock" role="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path class="shackle" d="M5.2 7.2V5.4a2.8 2.8 0 0 1 5.6 0v1.8"/><rect x="3.4" y="7.2" width="9.2" height="6.6" rx="1.8"/><path class="keyhole" d="M8 9.8v1.4"/></svg></span></button>
+      <button class="step" data-step="sfx" hidden title="Звуки на акценты из твоей папки"><i class="tick"></i>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2v3.6h2.4L8.5 13V3L4.9 6.2z"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M13 3.8a6 6 0 0 1 0 8.4"/></svg>SFX</button>
+      <button class="step" data-step="broll" hidden title="Картинки по речи ролика"><i class="tick"></i>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><circle cx="10.5" cy="6" r="1"/><path d="m3 12 3.5-4 3 3 2-2 2 3"/></svg>B-roll
+        <span class="mlock" id="brollSettings" role="button" tabindex="0" aria-label="Настройки B-roll" title="Настройки B-roll"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 3v10M8 3v10M13 3v10"/><path d="M1.5 6h3M6.5 10h3M11.5 5h3"/></svg></span></button>
+    </div>
+
+    <div class="opts">
+      <div class="opt" id="optStyle" title="Стиль субтитров">
+        <label for="style">Стиль</label><select id="style"></select></div>
+      <div class="opt" id="optZoom" title="Масштаб Transform на корректирующих слоях">
+        <label for="zoom">Зум</label><select id="zoom"><option value="130">130%</option><option value="135">135%</option><option value="140">140%</option><option value="145">145%</option><option value="150">150%</option></select></div>
+    </div>
+
+    <div class="run-row">
+      <button class="run" id="run">▶ Запустить<small id="runSum"></small></button>
+    </div>
+  </section>
+
+  <section id="brollPanel" hidden aria-label="Настройки B-roll">
+    <div class="br-nav"><button id="brollClose" class="ghost" aria-label="Вернуться в основное меню">← Основное меню</button><b>B-roll</b></div>
+    <div class="br-settings-body">
+      <div class="br-screen-heading"><h2>Настройки перебивок</h2><p id="brollContext"></p></div>
+      <div class="br-settings-grid">
+        <div class="br-setting-group"><label for="brollRules">Твои правила <small>необязательно</small></label>
+          <textarea id="brollRules" rows="4" placeholder="Что показывать, чего избегать. Например: без игл, только крупные планы кожи…"></textarea></div>
+        <div class="br-setting-group"><label for="brollStyle">Визуальный стиль</label>
+          <textarea id="brollStyle" rows="4" placeholder="Например: светлая клиника, мягкий дневной свет, нейтральные цвета…"></textarea></div>
+        <div class="br-setting-group"><label for="brollCount">Количество изображений</label>
+          <div class="br-actions"><select id="brollCount" aria-label="Число изображений"><option value="1">1 кадр</option><option value="3" selected>До 3 кадров</option><option value="5">До 5 кадров</option></select></div>
+          <p>Максимум на ролик. Кадры выбираются по смыслу речи.</p></div>
+        <div class="br-setting-group"><label>Звук при появлении</label>
+          <button id="brollSound" class="br-switch" role="switch" aria-checked="false" aria-label="Звук при появлении B-roll"><span class="br-switch-track" aria-hidden="true"></span><span id="brollSoundText">Выключен</span></button>
+          <p>Вуш, затвор камеры, клик — по кругу, на каждое появление картинки. Своя дорожка в копии.</p></div>
+        <div class="br-setting-group"><label>Откуда кадры</label>
+          <button id="brollUseLibrary" class="br-switch" role="switch" aria-checked="true" aria-label="Сначала искать в моей библиотеке"><span class="br-switch-track" aria-hidden="true"></span><span id="brollUseLibraryText">Сначала мои картинки</span></button>
+          <p>Ищет похожее в CI - B-rolls и Избранных. Не нашёл подходящего — генерирует.</p></div>
+        <div class="br-setting-group br-library-group"><label for="brollLibrary">Библиотека B-roll</label>
+          <div class="br-actions"><input id="brollLibrary" readonly aria-label="Папка библиотеки B-roll"><button id="brollFolder" class="ghost">Папка…</button></div>
+          <p>Все кадры → Созданные. Понравившиеся по ♡ → Избранные.</p></div>
+      </div>
+      <details class="br-defaults"><summary>Базовые правила генерации</summary><p>Натуральная фотография, светлокожая европейская внешность, пол по контексту. Главное действие крупно и понятно. Связанные кадры сохраняют героев, кабинет и свет. Готовая транскрибация используется повторно; вставка в копию секвенции строго по границам клипов.</p></details>
+      <p class="br-save-note">Настройки этого ролика сохраняются автоматически. Запуск B-roll — в основном меню.</p>
+    </div>
+  </section>
+  <div id="log"></div>
+
+  <footer>
+    <div class="meter" id="meter" hidden title="Память разговора: больше = дороже">
+      <span>Контекст</span>
+      <span class="meter-track"><span class="meter-fill" id="meterFill"></span></span>
+      <span class="meter-num" id="meterNum"></span>
+      <button class="meter-new" id="meterNew" hidden>новый →</button>
+    </div>
+    <div class="field">
+      <textarea id="input" rows="1" placeholder="Дай задачу Claude…"></textarea>
+      <button id="clearLog" class="mic" title="Очистить чат"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6.2 4.5V3h3.6v1.5M4.4 4.5l.6 8.5h6l.6-8.5"/></svg></button>
+      <button id="mic" class="mic" title="Голосом (правый клик — выбрать микрофон)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5.6" y="1.8" width="4.8" height="8" rx="2.4"/><path d="M3.3 7.6a4.7 4.7 0 0 0 9.4 0M8 12.3v2"/></svg>
+      </button>
+      <button id="send" class="send" title="Отправить (Enter)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>
+      </button>
+    </div>
+    <div class="row" hidden>
+      <span id="busy"></span>
+      <button id="stop" class="ghost" disabled>стоп</button>
+    </div>
+  </footer>
+  <script src="js/pointer-shim.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/currency.js"></script>
+  <script src="js/main.js"></script>
+<script src="js/look-x.js"></script>
+<script src="js/colorpick.js"></script>
+  <script src="js/tasks.js"></script>
+  <script src="js/broll-ui.js"></script>
+  <script src="js/gfx-ui.js"></script>
+  <script src="js/wm-ui.js"></script>
+  <script src="js/speed-ui.js"></script>
+  <script src="js/sync-ui.js"></script>
+  <script src="js/folders.js"></script>
+  <script src="js/step-order.js"></script>
+  <script src="js/welcome.js"></script>
+  <script src="js/license.js"></script>
+</body>
+</html>

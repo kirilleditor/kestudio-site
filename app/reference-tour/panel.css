@@ -1,0 +1,79 @@
+/* Keep the preset row the same width as its scrollable editor opens and closes. */
+.actions:has(.pane[data-pane=subs]:not([hidden])) { scrollbar-gutter: stable; }
+.pset .gear.tour-gear { opacity: 1; }
+.ref-tour-stage { position: fixed; z-index: 25; pointer-events: none; font-family: var(--sans), sans-serif; }
+html.kt-driving, html.kt-driving * { cursor: none !important; }
+.ref-tour-file { position: absolute; left: 0; top: 0; width: 88px; opacity: 0; transform-origin: 0 0; will-change: transform; }
+.ref-tour-stage.has-file .ref-tour-file { opacity: 1; }
+.ref-tour-stage.absorbed .ref-tour-print { opacity: 0; }
+.ref-tour-print { padding: 3px; border: 1px solid #929295; background: #333436; border-radius: 7px; box-shadow: 0 5px 16px #0007; transform-origin: 50% 45%; }
+.ref-tour-print img { display: block; width: 100%; border-radius: 4px; }
+html.ref-tour-active #thumbs { display: none; }
+html.ref-tour-active #refMode button, html.ref-tour-active #runRef { transition: scale .12s ease, background-color .22s ease; }
+.ref-tour-pressed { scale: .974; }
+html.ref-tour-working #log > .hint, html.ref-tour-showing #log > .hint { display: none; }
+.ref-tour-message { align-self: flex-start; animation: ref-tour-in .32s ease-out; }
+.ref-tour-message::after { content: '…'; margin-left: 4px; color: var(--muted); }
+html.ref-tour-showing #log, html.ref-tour-showing #refMode, html.ref-tour-showing #refAnim, html.ref-tour-showing .pane[data-pane=ref] .run-row { opacity: 0; transition: opacity .28s ease; }
+::view-transition-old(root) { animation: ref-tour-out .42s ease-in-out both; }
+::view-transition-new(root) { animation: ref-tour-in .42s ease-in-out both; }
+@keyframes ref-tour-out { to { opacity: 0; } }
+@keyframes ref-tour-in { from { opacity: 0; } }
+.ref-tour-result { position: absolute; inset: calc(var(--tray-height) + 8px) 0 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 10px; background: #191a1d; border: 1px solid #424348; border-radius: 14px; overflow: hidden; opacity: 0; transition: opacity .48s cubic-bezier(.33,0,.2,1); }
+.ref-tour-stage.show-result .ref-tour-result { opacity: 1; transform: none; }
+.ref-tour-source, .ref-tour-comp { display: grid; grid-template-rows: 31px minmax(0,1fr); min-height: 0; min-width: 0; }
+.ref-tour-bar { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; color: #e5e5e7; font-size: 16px; line-height: 1; }
+.ref-tour-bar time { margin-left: auto; color: #b1b1b9; font: 13px monospace; }
+.ref-tour-ready { display: none; margin-left: auto; color: #e5e5e7; font-size: 14px; }
+.ref-tour-stage[data-phase=ready] .ref-tour-ready { display: inline; }
+.ref-tour-stage[data-phase=ready] time { display: none; }
+.ref-tour-ae { display: grid; place-items: center; width: 24px; height: 21px; border-radius: 4px; background: #00005b; color: #b1adff; font: 700 15px/1 sans-serif; }
+.ref-tour-view { overflow: hidden; min-height: 0; background: #111214; border: 1px solid #36373b; border-radius: 4px; }
+.ref-tour-view > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 72%; transform: scale(var(--focus-scale,1)); }
+@media (prefers-reduced-motion: reduce) { .ref-tour-message { animation: none; } .ref-tour-result, .ref-tour-view > * { transition: none; } }
+
+/* 23.11 его слова: «как показывается… не притягивает, не наглядно». Виды результата на выбор: data-look a (два окна, как было), b, c */
+.ref-tour-result { container-type: size; }
+.ref-tour-arrow, .ref-tour-scan { display: none; }
+
+/* b: композиция крупно в родном 9:16, референс наклонённой карточкой слева, стрелка между ними */
+.ref-tour-stage[data-look=b] .ref-tour-result { grid-template-columns: auto auto auto; justify-content: center; align-items: center; gap: 22px; padding: 12px 18px; }
+.ref-tour-stage[data-look=b] .ref-tour-source { grid-template-rows: auto auto; justify-items: center; opacity: 0; transform: translateX(-18px) rotate(-4deg);
+  transition: opacity .5s ease .1s, transform .8s cubic-bezier(.32,.72,0,1) .1s; }
+.ref-tour-stage[data-look=b] .ref-tour-source .ref-tour-bar { order: 2; padding: 9px 0 0; font-size: 13px; color: #a9a9b0; }
+.ref-tour-stage[data-look=b] .ref-tour-source .ref-tour-view { height: 50cqh; aspect-ratio: 9/16; border-radius: 8px; box-shadow: 0 12px 30px #000a; }
+.ref-tour-stage[data-look=b] .ref-tour-comp { grid-template-rows: 30px auto; justify-items: center; opacity: 0; transform: scale(.965);
+  transition: opacity .6s ease .32s, transform .9s cubic-bezier(.32,.72,0,1) .32s; }
+.ref-tour-stage[data-look=b] .ref-tour-comp .ref-tour-bar { font-size: 13px; white-space: nowrap; }
+.ref-tour-stage[data-look=b] .ref-tour-comp .ref-tour-view { height: calc(100cqh - 30px); aspect-ratio: 9/16; border-radius: 8px; box-shadow: 0 16px 40px #000b; }
+.ref-tour-stage[data-look=b] .ref-tour-view > :is(img, video), .ref-tour-stage[data-look=c] .ref-tour-view > :is(img, video) { object-fit: cover; transform: none; }
+.ref-tour-stage[data-look=b] .ref-tour-arrow { display: block; opacity: 0; transform: translateX(-10px); transition: opacity .45s ease .25s, transform .7s cubic-bezier(.32,.72,0,1) .25s; }
+.ref-tour-arrow svg { display: block; width: 44px; height: 12px; fill: none; stroke: #e5e5e7; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ref-tour-stage[data-look=b].show-result .ref-tour-source { opacity: 1; transform: rotate(-3deg); }
+.ref-tour-stage[data-look=b].show-result .ref-tour-comp { opacity: 1; transform: none; }
+.ref-tour-stage[data-look=b].show-result .ref-tour-arrow { opacity: .75; transform: none; }
+
+/* c: превращение на месте. Кадр в центре, по нему скан («разбираю»), на его месте проявляется композиция, референс уезжает в уголок */
+.ref-tour-stage[data-look=c] .ref-tour-result { grid-template-columns: auto; place-content: center; padding: 12px 12px 42px; }
+.ref-tour-stage[data-look=c] .ref-tour-source, .ref-tour-stage[data-look=c] .ref-tour-comp { grid-area: 1 / 1; display: block; position: relative; }
+.ref-tour-stage[data-look=c] .ref-tour-view { position: relative; height: 100cqh; aspect-ratio: 9/16; border-radius: 10px; }
+.ref-tour-stage[data-look=c] .ref-tour-source .ref-tour-bar { display: none; }
+.ref-tour-stage[data-look=c] .ref-tour-comp .ref-tour-bar { position: absolute; top: calc(100% + 10px); left: 50%; translate: -50% 0; padding: 0; font-size: 13px; white-space: nowrap; }
+.ref-tour-stage[data-look=c] .ref-tour-source { z-index: 2; transform-origin: 0 0; transition: transform 1s cubic-bezier(.32,.72,0,1); }
+.ref-tour-stage[data-look=c] .ref-tour-source .ref-tour-view { transition: box-shadow 1s ease, border-color 1s ease; }
+.ref-tour-stage[data-look=c] .ref-tour-source::after { content: attr(data-busy); position: absolute; left: 50%; bottom: 14px; translate: -50% 0; padding: 6px 12px; border-radius: 99px;
+  background: #000a; color: #f2f2f4; font-size: 13px; white-space: nowrap; backdrop-filter: blur(8px); transition: opacity .3s ease; }
+.ref-tour-stage[data-look=c] .ref-tour-scan { position: absolute; left: 0; right: 0; top: -34%; height: 34%; border-bottom: 1.5px solid #fffc;
+  background: linear-gradient(180deg, #fff0, #ffffff26); box-shadow: 0 6px 18px #fff3; }
+.ref-tour-stage[data-look=c][data-phase=loading] .ref-tour-scan { display: block; animation: ref-tour-scan 1.25s cubic-bezier(.45,0,.25,1) infinite; }
+.ref-tour-stage[data-look=c][data-phase=loading] .ref-tour-source img { filter: brightness(.8) saturate(.7); transition: filter .4s ease; }
+@keyframes ref-tour-scan { to { top: 100%; } }
+.ref-tour-stage[data-look=c] .ref-tour-comp { opacity: 0; transform: scale(.97); filter: blur(8px);
+  transition: opacity .7s ease .15s, transform 1s cubic-bezier(.32,.72,0,1) .15s, filter .7s ease .15s; }
+.ref-tour-stage[data-look=c]:is([data-phase=ready],[data-phase=result],[data-phase=hold]) .ref-tour-comp { opacity: 1; transform: none; filter: none; }
+.ref-tour-stage[data-look=c]:is([data-phase=ready],[data-phase=result],[data-phase=hold]) .ref-tour-source { transform: translate(10px, 10px) scale(.3); }
+.ref-tour-stage[data-look=c]:is([data-phase=ready],[data-phase=result],[data-phase=hold]) .ref-tour-source .ref-tour-view { border: 3px solid #fffd; box-shadow: 0 20px 50px #000c; }
+.ref-tour-stage[data-look=c]:is([data-phase=ready],[data-phase=result],[data-phase=hold]) .ref-tour-source::after { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ref-tour-stage .ref-tour-source, .ref-tour-stage .ref-tour-comp, .ref-tour-arrow { transition: none !important; } .ref-tour-scan { animation: none !important; } }
+/* b, c: зона броска своё отработала, результат занимает и её место: кадр крупнее вдвое */
+.ref-tour-stage:is([data-look=b],[data-look=c]) .ref-tour-result { inset: 0; }

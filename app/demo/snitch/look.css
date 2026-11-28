@@ -1,0 +1,167 @@
+/* Вид KE Studio Pro (18.11.2026). Его слова: «чтобы человек чувствовал, что это реально про-версия… позаметнее» (выбрал «Титан 4,
+   графитовый значок»), потом: «сменить тему, допустим, с полностью тёмной на более светлую… 4 темы… и возможность сменить значок
+   KE Studio… 4 вариации… это всё на версии Pro. На обычной такого нельзя».
+   html[data-theme]: temnaya (обычная, без атрибута) | grafit | sinyaya | svetlaya | rozovaya; html.lt у светлых (svetlaya, rozovaya). html[data-icon]: svetlaya (обычный белый, без атрибута) | temnaya | grafit (Pro по умолчанию) | sinyaya | rozovaya.
+   html.pro: активный ключ. Ставит look.js до первой отрисовки, выбор в «Настройке» → «Вид» (app.js). Живые панели в предпоказе свои,
+   их тема не меняется: в светлой теме окно показа остаётся тёмным экраном. */
+
+/* ---------- «Pro» в шапке и на заставке: титан ---------- */
+:root { --pro-metal: linear-gradient(180deg, #ffffff 0%, #c4c9d1 45%, #7d848f 100%); }
+.brand .pro, #intro .pro { opacity: 1; font-weight: 800; background: var(--pro-metal); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- значки (плитка в шапке и на заставке; значок окна рисует look.js тем же видом) ---------- */
+/* 18.11 его слова: «вариацию иконки тоже под стиль… 5 вариаций иконок в соответствии с темами». Светлая = обычный белый значок */
+html[data-icon=temnaya] .logo-t, html[data-icon=temnaya] #intro .i-tile { background: linear-gradient(160deg, #1f2024, #060607);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 8px 22px -8px rgba(0,0,0,.9); }
+html[data-icon=grafit] .logo-t, html[data-icon=grafit] #intro .i-tile { background: linear-gradient(160deg, #3c434d, #14181d);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 8px 22px -8px rgba(0,0,0,.9); }
+html[data-icon=sinyaya] .logo-t, html[data-icon=sinyaya] #intro .i-tile { background: linear-gradient(160deg, #3d5fa8, #0e1a3a);
+  box-shadow: inset 0 0 0 1px rgba(190,205,235,.24), 0 8px 22px -8px rgba(0,0,0,.9); }
+html[data-icon=rozovaya] .logo-t, html[data-icon=rozovaya] #intro .i-tile { background: linear-gradient(160deg, #fbecf0, #dcaebb);
+  box-shadow: inset 0 .5px 0 #fff, 0 8px 22px -8px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.2); }
+html[data-icon=temnaya] .logo-t img, html[data-icon=grafit] .logo-t img, html[data-icon=sinyaya] .logo-t img { filter: none; }   /* знак белый на тёмных плитках */
+html[data-icon=rozovaya] .logo-t img { filter: invert(1) sepia(.5) hue-rotate(290deg) saturate(1.6) brightness(.32); }   /* тёмно-сливовый знак */
+html[data-icon=temnaya] #intro .k, html[data-icon=grafit] #intro .k, html[data-icon=sinyaya] #intro .k { stroke: rgba(255,255,255,.95); }
+html[data-icon=temnaya] #intro .b, html[data-icon=grafit] #intro .b, html[data-icon=sinyaya] #intro .b { stroke: rgba(255,255,255,.5); }
+html[data-icon=rozovaya] #intro .k { stroke: rgba(61,34,48,.92); } html[data-icon=rozovaya] #intro .b { stroke: rgba(61,34,48,.48); }
+
+/* ---------- темы: тёмные меняют только фон и стекло ---------- */
+/* «Синяя» = «Сапфир» (19.11, его выбор из трёх: «поставил бы сапфир на место синий»; просил «поярче… чтобы так же дорого»): глубокий насыщенный синий.
+   Было 18.11 «Midnight» (#0c1018, «не синюю-синюю, а дорогого синего»): заменено, ему стало мало цвета */
+html[data-theme=sinyaya] { --bg: #0a1226; --glass: rgba(96,130,210,.16); --line: rgba(170,195,245,.12); }
+html[data-theme=sinyaya] body { background: radial-gradient(520px 380px at 18% 12%, rgba(70,115,220,.36), transparent 70%),
+  radial-gradient(640px 460px at 50% 78%, rgba(50,90,190,.26), transparent 72%), radial-gradient(560px 420px at 92% 96%, rgba(60,100,200,.24), transparent 70%), var(--bg); }
+html[data-theme=sinyaya] .waves i { background: rgba(80,125,230,.22); }
+html[data-theme=sinyaya] #intro { background: #0a1226; }
+html[data-theme=sinyaya] #info { background: rgba(10,18,38,.55); }
+
+/* «Графит» = «Сталь» (19.11, его выбор из трёх: «почти ничем не отличается от тёмной темы» → «2 · Сталь»): холодный серо-голубой графит.
+   Было 18.11 #1b1c20 нейтральный («чуть светлее Тёмной, но не так светло»): заменено, не отличался от «Тёмной» */
+html[data-theme=grafit] { --bg: #1f2226; --glass: rgba(140,150,165,.17); --line: rgba(210,225,245,.12); }
+html[data-theme=grafit] body { background: radial-gradient(520px 380px at 18% 12%, rgba(150,170,195,.26), transparent 70%),
+  radial-gradient(640px 460px at 50% 78%, rgba(120,140,165,.17), transparent 72%), radial-gradient(560px 420px at 92% 96%, rgba(120,140,165,.17), transparent 70%), var(--bg); }
+html[data-theme=grafit] .waves i { background: rgba(120,140,165,.17); }
+html[data-theme=grafit] #intro { background: #1f2226; }
+html[data-theme=grafit] #info { background: rgba(28,31,36,.5); }
+
+/* ---------- светлые: «Светлая» и «Розовая» (общие правила html.lt, свои цвета ниже) ---------- */
+html.lt { --bg: #e8e9ed; --text: #17171b; --muted: rgba(23,23,27,.62); --soft: rgba(23,23,27,.45); --glass: rgba(255,255,255,.6);
+  --line: rgba(0,0,0,.09); --ok: #18a04a; --warn: #b7791f; --bad: #d63a55; color-scheme: light;
+  --pro-metal: linear-gradient(180deg, #6b717b 0%, #3c4048 55%, #1d1f23 100%); }
+html.lt body { background: radial-gradient(520px 380px at 18% 12%, rgba(255,255,255,.9), transparent 70%),
+  radial-gradient(640px 460px at 50% 78%, rgba(255,255,255,.6), transparent 72%), radial-gradient(560px 420px at 92% 96%, rgba(210,214,224,.7), transparent 70%), var(--bg); }
+html.lt .waves i { opacity: .5; background: rgba(255,255,255,.7); }
+html.lt #intro { background: #e8e9ed; }
+html.lt .row, html.lt .card { box-shadow: inset 0 .5px 0 rgba(255,255,255,.9), 0 1px 2px rgba(0,0,0,.04); }
+html.lt .ic, html.lt .pill, html.lt .kb-code b { background: rgba(0,0,0,.05); }
+html.lt .ghost, html.lt .way, html.lt .icon-x, html.lt #info .x, html.lt #info .tour { background: rgba(0,0,0,.04); }
+html.lt .ghost:hover, html.lt .way:hover, html.lt .icon-x:hover, html.lt .win button:hover,
+  html.lt #info .x:hover, html.lt #info .tour:hover { background: rgba(0,0,0,.08); }
+html.lt .seg button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+/* главные кнопки: в светлой теме тёмные с белым текстом (в тёмных белые с чёрным) */
+html.lt .main, html.lt .btn, html.lt #info .tour.on { background: var(--ink, #17171b); color: #fff; box-shadow: 0 8px 20px -12px rgba(0,0,0,.45); }
+html.lt .main:hover, html.lt .btn:hover { background: #000; }
+html.lt .main.busy::after, html.lt .btn.busy::after { border-color: rgba(255,255,255,.25); border-top-color: #fff; }
+html.lt .card p { color: rgba(23,23,27,.72); }
+html.lt .card .act, html.lt footer, html.lt .t-it { border-color: rgba(0,0,0,.08); }
+html.lt .setup-msg { background: rgba(255,255,255,.55); }
+html.lt .keybox textarea, html.lt .man-c pre { background: rgba(255,255,255,.75); }
+html.lt .keybox textarea:focus { border-color: rgba(0,0,0,.3); }
+html.lt #refresh.checking::before { border-color: rgba(0,0,0,.18); border-top-color: currentColor; }
+html.lt .row.key-on { background: linear-gradient(100deg, rgba(232,180,80,.16), rgba(255,255,255,.6) 42%); border-color: rgba(190,140,50,.38); }
+html.lt .news { background: rgba(225,226,232,.5); }
+html.lt .news-card { background: rgba(250,250,252,.94); box-shadow: 0 40px 90px -30px rgba(0,0,0,.35); }
+html.lt .nw li { color: rgba(23,23,27,.86); border-top-color: rgba(0,0,0,.07); }
+/* подробности продукта */
+html.lt .card:hover { border-color: rgba(0,0,0,.18); }
+html.lt .card.sel { border-color: rgba(0,0,0,.32); background: rgba(255,255,255,.85); }
+html.lt #info { background: rgba(255,255,255,.5); box-shadow: inset 0 .5px 0 #fff, 0 24px 60px -34px rgba(0,0,0,.3); }
+html.lt .fx-ctl { background: rgba(255,255,255,.6); }
+html.lt .fx-on input:not(:checked) + i { background: rgba(0,0,0,.15); }   /* включённый остаётся зелёным (details.css) */
+html.lt .fx-p input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, rgba(23,23,27,.8) var(--f), rgba(0,0,0,.12) var(--f)); }
+/* знакомство: рамка видна и на тёмном экране панели, и на светлом фоне (белая с тонкой тёмной обводкой) */
+html.lt .kt-hole { outline: 1px solid rgba(23,23,27,.5); outline-offset: 0; }
+html.lt .kt-line { box-shadow: 0 0 0 .5px rgba(23,23,27,.45); }
+
+/* ---------- «Настройка» → «Вид» ---------- */
+.row.look { row-gap: 0; }
+.lk { grid-column: 2 / -1; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px 12px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lk-n { font-weight: 600; font-size: 12.5px; color: var(--muted); }
+.lk-o { display: grid; grid-template-columns: repeat(5, 60px); gap: 8px; }   /* 18.11 его слова: «значок тёмной иконки идеально под тёмной темой… должно быть равномерно»: одна сетка у тем и значков */
+.lk-b { width: 60px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--muted); font: 600 11.5px var(--sans); cursor: pointer; }
+.lk-b:hover, .lk-b.on { color: var(--text); }
+.lk-b .sw { width: 46px; height: 30px; border-radius: 9px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); transition: box-shadow .2s; }
+.lk-b.on .sw { box-shadow: 0 0 0 2px var(--text), inset 0 0 0 1px rgba(255,255,255,.16); }
+.sw-temnaya { background: linear-gradient(160deg, #1d1e23, #0e0e11); }
+.sw-sinyaya { background: linear-gradient(160deg, #1c3263, #0a1226); }
+.sw-grafit { background: linear-gradient(160deg, #343a43, #1f2226); }
+.sw-svetlaya { background: linear-gradient(160deg, #f6f7f9, #dcdee4); }
+.lk-b .li { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; transition: box-shadow .2s; }
+.lk-b .li img { width: 34px; height: 34px; }
+.lk-b.on .li { box-shadow: 0 0 0 2px var(--text); }
+.li-temnaya { background: linear-gradient(160deg, #1f2024, #060607); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.li-grafit { background: linear-gradient(160deg, #3c434d, #14181d); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+.li-sinyaya { background: linear-gradient(160deg, #3d5fa8, #0e1a3a); box-shadow: inset 0 0 0 1px rgba(190,205,235,.24); }
+.li-svetlaya { background: linear-gradient(160deg, #fff, #d4d6dd); } .li-svetlaya img { filter: invert(1); }
+.li-rozovaya { background: linear-gradient(160deg, #fbecf0, #dcaebb); } .li-rozovaya img { filter: invert(1) sepia(.5) hue-rotate(290deg) saturate(1.6) brightness(.32); }
+.lk-b.on .li-temnaya, .lk-b.on .li-grafit, .lk-b.on .li-sinyaya { box-shadow: 0 0 0 2px var(--text), inset 0 0 0 1px rgba(255,255,255,.22); }
+.lk-lock { color: var(--soft); font-size: 12px; }
+/* значок строки «Вид»: четыре темы квадратиками */
+.s-look { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 8px; background: radial-gradient(circle at 30% 20%, #2b3140 0%, #15161c 75%); }
+.s-look i { border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.s-look i:nth-child(1) { background: #1d1e23; } .s-look i:nth-child(2) { background: #16203a; } .s-look i:nth-child(3) { background: #e8e9ed; } .s-look i:nth-child(4) { background: #ecd0d8; }
+
+/* «Розовая» (его слова 18.11: «такого розоватого оттенка, ну, как бы для девочек»): светлая, тёплый розовый, без неона; Pro розовым золотом */
+html[data-theme=rozovaya] { --bg: #f1e3e7; --text: #2b1c22; --muted: rgba(43,28,34,.62); --soft: rgba(43,28,34,.45); --glass: rgba(255,255,255,.56);
+  --line: rgba(90,30,50,.1); --ink: #3d2230; --pro-metal: linear-gradient(180deg, #c98a9a 0%, #9c5468 55%, #6e3446 100%); }
+html[data-theme=rozovaya] body { background: radial-gradient(520px 380px at 18% 12%, rgba(255,255,255,.85), transparent 70%),
+  radial-gradient(640px 460px at 50% 78%, rgba(246,205,216,.7), transparent 72%), radial-gradient(560px 420px at 92% 96%, rgba(236,190,204,.7), transparent 70%), var(--bg); }
+html[data-theme=rozovaya] .waves i { background: rgba(255,225,233,.8); }
+html[data-theme=rozovaya] #intro { background: #f1e3e7; }
+html[data-theme=rozovaya] .card p { color: rgba(43,28,34,.72); }
+html[data-theme=rozovaya] .nw li { color: rgba(43,28,34,.86); }
+html[data-theme=rozovaya] .row.key-on { background: linear-gradient(100deg, rgba(232,160,120,.16), rgba(255,255,255,.56) 42%); }
+.sw-rozovaya { background: linear-gradient(160deg, #fbf0f3, #e6c7d0); }
+/* карточка знакомства в светлых темах светлая: тёмная карточка с тёмным заголовком не читалась (снимок 18.11) */
+html.lt .kt-card { background: rgba(255,255,255,.97); border-color: rgba(0,0,0,.08); box-shadow: 0 30px 70px -30px rgba(0,0,0,.35); }
+html.lt .kt-card p { color: var(--muted); }
+html.lt .kt-dots i { background: rgba(0,0,0,.16); } html.lt .kt-dots i.on { background: var(--text); }
+html.lt .kt-nav button { border-color: rgba(0,0,0,.1); background: rgba(0,0,0,.04); } html.lt .kt-nav button:hover { background: rgba(0,0,0,.09); }
+html.lt .kt-nav svg { stroke: var(--text); }
+html.lt .kt-line { background: rgba(23,23,27,.45); } html.lt .kt-line::after { background: var(--text); }
+/* светлые темы: белые плитки (значки продуктов, обычный знак) с тонкой обводкой, иначе сливаются с фоном */
+html.lt .app-ic, html.lt .fx-ic, html.lt .adobe, html.lt .tile, html:not([data-icon]).lt .logo-t, html:not([data-icon]).lt #intro .i-tile { box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 8px 20px -12px rgba(0,0,0,.35); }
+html.lt .app-ic:has(.fx-ic), html.lt .app-ic:has(.adobe) { box-shadow: none; }
+html.lt .brand:focus-visible .logo-t { box-shadow: 0 0 0 2px rgba(23,23,27,.5); }
+/* светлые темы: светлые образцы («Светлая», «Светлый») с тонкой обводкой, иначе сливаются с фоном (его снимок 18.11, розовая тема) */
+html.lt .lk-b .sw, html.lt .li-svetlaya, html.lt .li-rozovaya { box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+html.lt .lk-b.on .sw, html.lt .lk-b.on .li { box-shadow: 0 0 0 2px var(--text), inset 0 0 0 1px rgba(0,0,0,.1); }
+
+/* ---------- надпись Pro (18.11, его выбор «как на макете»): Титан (обычная) · Золото · Тихая · Метка · Без; свой текст вместо «Pro» ---------- */
+.brand .pro, #intro .pro { margin-left: .26em; }
+html[data-pro=zoloto] { --pro-metal: linear-gradient(180deg, #fff3d6 0%, #e6c27a 50%, #a8782f 100%); }
+html.lt[data-pro=zoloto] { --pro-metal: linear-gradient(180deg, #d1a24c 0%, #a87a2a 55%, #6f4c14 100%); }
+html[data-pro=tihaya] .brand .pro, html[data-pro=tihaya] #intro .pro { background: none; color: var(--soft); font-weight: 500; }
+html[data-pro=metka] .brand .pro, html[data-pro=metka] #intro .pro { display: inline-block; background: rgba(255,255,255,.07); -webkit-background-clip: border-box; background-clip: border-box;
+  color: var(--text); font-size: .58em; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; padding: .48em .72em .4em; border-radius: .6em;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); margin-left: .55em; vertical-align: .22em; line-height: 1; }
+html.lt[data-pro=metka] .brand .pro, html.lt[data-pro=metka] #intro .pro { background: rgba(0,0,0,.04); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+html[data-pro=net] .brand .pro, html[data-pro=net] #intro .pro { display: none !important; }
+/* образцы в строке «Надпись» */
+.lk-b .sw.pv { display: grid; place-items: center; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+html.lt .lk-b .sw.pv { background: rgba(255,255,255,.7); box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+.lk-b.on .sw.pv { box-shadow: 0 0 0 2px var(--text), inset 0 0 0 1px rgba(255,255,255,.14); }
+.pv span { font: 800 13px/1 var(--sans); max-width: 42px; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.pv-titan span, .pv-zoloto span { background: linear-gradient(180deg, #ffffff 0%, #c4c9d1 45%, #7d848f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }   /* образец всегда свой цвет, не текущий */
+.pv-zoloto span { background-image: linear-gradient(180deg, #fff3d6 0%, #e6c27a 50%, #a8782f 100%); }
+html.lt .pv-zoloto span { background-image: linear-gradient(180deg, #d1a24c 0%, #a87a2a 55%, #6f4c14 100%); }
+html.lt .pv-titan span { background-image: linear-gradient(180deg, #6b717b 0%, #3c4048 55%, #1d1f23 100%); }
+.pv-tihaya span { color: var(--soft); font-weight: 500; }
+.pv-metka span { font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; padding: 3px 5px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); color: var(--text); max-width: 46px; }
+html.lt .pv-metka span { box-shadow: inset 0 0 0 1px rgba(0,0,0,.3); }
+.pv-net span { color: var(--soft); font-weight: 500; }
+.lk-t { display: flex; align-items: center; gap: 10px; }
+.lk-t input { width: 150px; height: 32px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--text); font: 600 13px var(--sans); outline: none; user-select: text; }
+.lk-t input:focus { border-color: rgba(255,255,255,.35); }
+html.lt .lk-t input { background: rgba(255,255,255,.75); } html.lt .lk-t input:focus { border-color: rgba(0,0,0,.3); }
+.lk-t small { color: var(--soft); font-size: 12px; }
