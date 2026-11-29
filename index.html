@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KE Studio</title>
-<meta name="description" content="KE Studio: everything that speeds up my editing, in one app. ClodexCut for Premiere Pro and After Effects, free effects and tools.">
+<meta name="description" content="KE Studio: editing tools in one app. The ClodexCut AI panel for Premiere Pro and After Effects, free effects and utilities.">
 <link rel="icon" href="img/logo-tile.png">
 <link rel="canonical" href="https://kestudio.pro/">
 <meta property="og:title" content="KE Studio">
-<meta property="og:description" content="Everything that speeds up my editing, in one app. For Premiere Pro and After Effects.">
-<meta property="og:image" content="https://kestudio.pro/img/w-pr-en.webp">
+<meta property="og:description" content="Editing tools in one app. For Premiere Pro and After Effects.">
+<meta property="og:image" content="https://kestudio.pro/img/w-home-en.webp">
 <meta property="og:url" content="https://kestudio.pro/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -89,15 +89,18 @@ header.solid { background: rgba(11,11,14,.72); -webkit-backdrop-filter: saturate
 .card.ready .poster { opacity: 0; }
 .under { position: absolute; left: 0; right: 0; bottom: max(24px, 3.5vh); display: grid; justify-items: center; gap: 16px; padding: 0 var(--m); will-change: opacity, transform; }
 .row { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
-.pick { display: flex; gap: 4px; background: var(--s1); padding: 4px; border-radius: 999px; }
-.pick button { all: unset; cursor: pointer; padding: 10px 18px; border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--dim); transition: background .3s, color .3s; white-space: nowrap; }
-.pick button[aria-selected="true"] { background: var(--s3); color: var(--ink); }
-.pick button:focus-visible { outline: 2px solid var(--gold); }
+/* круг 13: окна выбираются значками продуктов (его слова: «значком K, а слева и справа иконки ClodexCut… в уголке Premiere, After Effects») */
+.pick { display: flex; gap: 12px; }
+.pick button { all: unset; cursor: pointer; border-radius: 14px; opacity: .38; transform: scale(.86); transition: opacity .3s, transform .45s var(--ease); }
+.pick button:hover { opacity: .7; }
+.pick button[aria-selected="true"] { opacity: 1; transform: none; }
+.pick img { display: block; width: 52px; height: 52px; }
+.pick button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.under .row { gap: 22px; }
 .cap { font-size: 15px; color: var(--dim); max-width: 60ch; min-height: 24px; }
 .cap b { color: var(--ink); font-weight: 700; }
 .arr { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--s1); transition: background .2s; }
 .arr:hover { background: var(--s2); }
-#watch.on { background: var(--s3); }
 /* круг 12: на телефоне окна листаются свайпом, живое окно трогается на весь экран (п. 84, 86) */
 .fs { position: fixed; inset: 0; z-index: 200; background: var(--bg); }
 .fs[hidden] { display: none; }
@@ -134,6 +137,17 @@ html.fs-open { overflow: hidden; }
 .again { position: absolute; right: 16px; bottom: 16px; opacity: 0; pointer-events: none; transition: opacity .4s var(--ease); }
 .rec.ended .again { opacity: 1; pointer-events: auto; }
 
+/* круг 13 (его слова: «нет разделения… всё в каше»): глава ClodexCut (Run и возможности) на своей подложке, открывается значками панели */
+.band { margin: 200px 24px 0; padding-bottom: 150px; border-radius: 40px; background: var(--s1); }
+.chap { display: flex; align-items: center; gap: 20px; padding-top: 88px; padding-bottom: 72px; }
+.chap .ic { display: flex; flex: none; }
+.chap img { width: 64px; height: 64px; }
+.chap .ic { gap: 8px; }
+.chap b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.chap p span { display: block; margin-top: 4px; font-size: 15px; color: var(--dim); }
+.band .run { padding-top: 0; }
+.band .cx { padding-top: 160px; }
+.band .cx-list .clip { background: var(--s3); }
 /* ---------- ClodexCut: строки загораются по одной, полоса под строкой растёт как клип на дорожке ---------- */
 .cx { padding-top: 200px; }
 .cx-grid { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; }
@@ -194,10 +208,11 @@ details p { padding: 0 28px 26px; font-size: 18px; }
 
 /* ---------- конец: имя во всю ширину ---------- */
 .end { padding-top: 140px; text-align: center; }
-.end .lead { margin: 24px auto 0; max-width: 30ch; }
+.end .lead { margin: 24px auto 0; max-width: 36ch; }
+.who { display: flex; gap: 24px; justify-content: center; margin-top: 18px; font-size: 15px; font-weight: 700; }
+.who a { color: var(--dim); text-underline-offset: 4px; } .who a:hover { color: var(--ink); }
 .end .cta { margin-top: 40px; }
-.word { font-size: 23.2vw; font-weight: 800; letter-spacing: -.07em; line-height: .78; text-align: center; margin: 160px 0 0; white-space: nowrap; color: var(--s2); user-select: none; }
-footer { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; padding: 40px 0 48px; font-size: 15px; color: var(--dim); }
+footer { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; margin-top: 160px; padding: 32px 0 40px; font-size: 15px; color: var(--dim); }
 footer a { text-decoration: none; } footer a:hover { color: var(--ink); }
 footer .sp { margin-left: auto; }
 
@@ -233,9 +248,10 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
 }
 
 /* планшет и телефон: герой без закрепа, окна сразу веером; своя раскладка */
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) and (orientation: landscape) {
   :root { --m: 20px; }
   .links { display: none; } .nav { gap: 12px; } .nav .lang { margin-left: auto; }
+  .nav .brand { display: none; }   /* круг 13: знак и имя уже в центре героя, в шапке был повтор («как каша») */
   header { position: absolute; } header.solid { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }   /* круг 12: шапка уезжает вместе со страницей, знак героя не срезается */
   .hero { height: auto; }
   .pin { position: relative; height: auto; overflow: hidden; padding-bottom: 40px; }
@@ -260,19 +276,45 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   .plan { padding: 30px; }
   .card { box-shadow: none; }
   .card iframe, .card.on.ready iframe { pointer-events: none; }   /* на телефоне окно листается свайпом, нажатие открывает на весь экран */
-  .word { margin-top: 110px; }
+  .band { margin: 120px 8px 0; padding-bottom: 88px; border-radius: 28px; }
+  .chap { padding-top: 48px; padding-bottom: 40px; gap: 16px; }
+  .chap img { width: 52px; height: 52px; }
+  .chap b { font-size: 24px; }
+  .band .cx { padding-top: 96px; }
+  footer { margin-top: 110px; }
+}
+/* п. 98: телефон лёг набок: всё по высоте экрана, ничего не выше экрана */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hcopy { padding-top: 56px; }
+  .hcopy .logo { width: 56px; height: 56px; margin-bottom: 14px; }
+  .hcopy h1 { font-size: 64px; }
+  .hcopy .lead { margin-top: 14px; font-size: 17px; max-width: 44ch; }
+  .cta { margin-top: 20px; }
+  .stage { margin-top: 32px; }
+  .under { margin-top: 16px; gap: 10px; }
+  .run-grid { grid-template-columns: 5fr 7fr; gap: 24px; }
+  .rec { width: min(100%, calc((100vh - 48px) * 4 / 3)); }
+  .plans { grid-template-columns: 5fr 7fr; } .plan li span { display: none; } .plan .num { font-size: 56px; margin-top: 14px; } .plan ul { margin: 18px 0 22px; gap: 8px; }
 }
 @media (max-width: 560px) {
   .nav .btn-sm { display: none; }
   .cta .btn { width: 100%; }
-  .pick button { padding: 9px 11px; font-size: 13px; }
-  .pick .lg { display: none; }
-  .under .row:first-child { flex-wrap: nowrap; gap: 8px; } .arr { width: 36px; height: 36px; flex: none; }
+  .hcopy h1 { font-size: min(76px, 19.5vw); white-space: nowrap; }
   .free-list li { padding: 26px 0; }
   .card { border-radius: 12px; }
 
   .cx-list li { padding: 26px 0 28px; }
   summary { font-size: 18px; padding: 20px 22px; } details p { padding: 0 22px 22px; font-size: 17px; }
+  .cx-list h3 { font-size: 26px; } .cx-list p { font-size: 16px; }
+  .plans { gap: 10px; margin-top: 32px; }
+  .plan { padding: 24px; border-radius: 22px; }
+  .plan:not(.p) { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 16px; }
+  .plan:not(.p) .num { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 48px; }
+  .plan:not(.p) .sub { grid-column: 1; margin-top: 6px; }
+  .plan:not(.p) ul, .plan:not(.p) .btn { display: none; }
+  .plan.p .num { font-size: 56px; margin-top: 14px; }
+  .plan.p ul { margin: 20px 0 24px; gap: 10px; } .plan.p li { font-size: 16px; } .plan.p li span { display: none; }
+  .plan .fine { font-size: 13px; }
 }
 </style>
 <script>
@@ -312,7 +354,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   });
 })();
 </script>
-<script src="web/tame.js?v=12"></script>
+<script src="web/tame.js?v=13"></script>
 </head>
 <body>
 <header id="top">
@@ -338,12 +380,11 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     <div class="hcopy" id="hcopy">
       <img class="logo" src="img/logo-tile.png" alt="" width="84" height="84">
       <h1>KE Studio</h1>
-      <p class="lead" data-ru="Всё, что ускоряет мой монтаж, в одном приложении. Для Premiere&nbsp;Pro и After&nbsp;Effects.">Everything that speeds up my editing, in one app. For Premiere&nbsp;Pro and After&nbsp;Effects.</p>
+      <p class="lead" data-ru="Инструменты для монтажа в&nbsp;одном приложении: нейропанель для Premiere&nbsp;Pro и After&nbsp;Effects, эффекты и программы.">Editing tools in one app: an AI panel for Premiere&nbsp;Pro and After&nbsp;Effects, effects and utilities.</p>
       <div class="cta">
-        <a class="btn btn-w dl" href="#" download><span data-ru="Скачать бесплатно">Download for free</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg></a>
-        <a class="btn btn-d" href="#pricing" data-ru="Pro за $20 в месяц">Pro for $20 a month</a>
+        <a class="btn btn-w dl" href="#" download data-ru="Скачать бесплатно">Download for free</a>
       </div>
-      <p class="note"><span data-ru="Бесплатно ·">Free ·</span> <a class="win" href="#" download>Windows</a> <span data-ru="и">and</span> <a class="mac" href="#" download>Mac</a><span class="mob" hidden data-ru=" · ставится на компьютер"> · installs on a computer</span></p>
+      <p class="note"><a class="win" href="#" download>Windows</a> <span data-ru="и">and</span> <a class="mac" href="#" download>Mac</a><span class="mob" hidden data-ru=" · ставится на компьютер"> · installs on a computer</span></p>
     </div>
 
     <div class="stage" id="stage" aria-roledescription="carousel" aria-label="KE Studio, ClodexCut for Premiere Pro, ClodexCut for After Effects">
@@ -354,23 +395,20 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
 
     <div class="under" id="under">
       <div class="row">
-        <button type="button" class="arr" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <div class="pick" role="tablist" id="pick">
-          <button type="button" role="tab" data-k="pr"><span class="lg">ClodexCut · </span>Premiere</button>
-          <button type="button" role="tab" data-k="ks">KE Studio</button>
-          <button type="button" role="tab" data-k="ae"><span class="lg">ClodexCut · </span>After&nbsp;Effects</button>
+        <div class="pick" role="tablist" id="pick" aria-label="Windows">
+          <button type="button" role="tab" data-k="pr" aria-label="ClodexCut for Premiere Pro" title="ClodexCut · Premiere Pro"><img src="img/i-pr-c3.png" alt="" width="52" height="52"></button>
+          <button type="button" role="tab" data-k="ks" aria-label="KE Studio" title="KE Studio"><img src="img/logo-tile.png" alt="" width="52" height="52"></button>
+          <button type="button" role="tab" data-k="ae" aria-label="ClodexCut for After Effects" title="ClodexCut · After Effects"><img src="img/i-ae-c3.png" alt="" width="52" height="52"></button>
         </div>
-        <button type="button" class="arr" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button type="button" class="arr" id="fsGo" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
-      <div class="row">
-        <button type="button" class="btn btn-sm btn-d" id="fsGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span data-ru="На весь экран">Full screen</span></button>
-        <button type="button" class="btn btn-sm btn-d" id="watch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg><span data-ru="Смотреть знакомство">Watch the tour</span></button>
-        <p class="cap" id="cap" aria-live="polite"></p>
-      </div>
+      <p class="cap" id="cap" aria-live="polite"></p>
     </div>
   </div>
 </section>
 
+<div class="band" id="clodexcut">
+<div class="wrap chap rv"><span class="ic"><img src="img/i-pr-c3.png" alt="" width="64" height="64"><img src="img/i-ae-c3.png" alt="" width="64" height="64"></span><p><b>ClodexCut</b><span data-ru="Нейропанель для Premiere&nbsp;Pro и After&nbsp;Effects. Входит в&nbsp;Pro.">AI panel for Premiere&nbsp;Pro and After&nbsp;Effects. Part of Pro.</span></p></div>
 <section class="run" id="run" aria-labelledby="run-h">
   <div class="run-pin">
     <div class="wrap run-grid">
@@ -395,11 +433,11 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   </div>
 </section>
 
-<section class="cx wrap" id="clodexcut">
+<section class="cx wrap" aria-label="ClodexCut">
   <div class="cx-grid">
     <div class="cx-head">
       <h2 class="rv" data-ru="Монтаж в&nbsp;одной панели">The edit in one panel</h2>
-      <p class="lead rv" style="--i:1" data-ru="Внутри Premiere&nbsp;Pro и After&nbsp;Effects. Нейросеть на твоём компьютере и мои правила монтажа.">Inside Premiere&nbsp;Pro and After&nbsp;Effects. An AI on your computer and my editing rules.</p>
+      <p class="lead rv" style="--i:1" data-ru="Нейросеть на твоём компьютере монтирует по правилам из реальных роликов, а&nbsp;не наугад.">An AI on your computer edits by rules taken from real videos, not by guesswork.</p>
       <p class="cx-need rv" style="--i:2" data-ru="Нужен Claude Code или Codex, KE Studio поможет поставить.">Needs Claude Code or Codex. KE Studio helps install it.</p>
     </div>
     <ol class="cx-list">
@@ -413,11 +451,12 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     </ol>
   </div>
 </section>
+</div>
 
 <section class="free wrap" id="free">
   <div class="free-top">
     <h2 class="rv" data-ru="Бесплатно для&nbsp;всех">Free for everyone</h2>
-    <p class="lead rv" style="--i:1" data-ru="Эффекты и программы, которыми я пользуюсь сам. Без ключа, без срока.">Effects and apps I use myself. No key, no time limit.</p>
+    <p class="lead rv" style="--i:1" data-ru="Эффекты и программы без ключа и&nbsp;без срока.">Effects and apps. No key, no time limit.</p>
   </div>
   <div class="free-body" id="freeBody">
   <ul class="free-list">
@@ -452,7 +491,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
       <ul>
         <li data-ru="ClodexCut для Premiere&nbsp;Pro<span>Паузы, дубли, субтитры, зумы, музыка, проверка, таймер работы и учёт денег</span>">ClodexCut for Premiere&nbsp;Pro<span>Pauses, takes, subtitles, zooms, music, checks, a work timer and money tracking</span></li>
         <li data-ru="ClodexCut для After&nbsp;Effects<span>Графика с референса, субтитры и инструменты</span>">ClodexCut for After&nbsp;Effects<span>Graphics from a reference, subtitles and tools</span></li>
-        <li data-ru="Мои навыки для нейросетей<span>Нейросеть опирается на мой опыт, а не работает наугад</span>">My skills for AI<span>The AI works from my experience instead of guessing</span></li>
+        <li data-ru="Навыки монтажа для нейросети<span>Нейросеть опирается на реальный опыт монтажа, а не работает наугад</span>">Editing skills for the AI<span>The AI works from real editing experience instead of guessing</span></li>
         <li data-ru="Персонализация<span>Темы, значки и вид под тебя</span>">Personalization<span>Themes, icons and layout made yours</span></li>
       </ul>
       <a class="btn" href="#pricing" data-pay data-ru="Получить Pro">Get Pro</a>
@@ -473,21 +512,18 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
 </section>
 
 <section class="end wrap" aria-labelledby="end-h">
-  <h2 id="end-h" class="rv" data-ru="Всем пользуюсь сам">I use it all myself</h2>
-  <p class="lead rv dim" style="--i:1" data-ru="2000+ роликов смонтировано.">2000+ videos edited.</p>
-  <div class="cta rv" style="--i:2">
-    <a class="btn btn-w dl" href="#" download><span data-ru="Скачать бесплатно">Download for free</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg></a>
+  <h2 id="end-h" class="rv" data-ru="Сделано монтажёром">Made by an editor</h2>
+  <p class="lead rv" style="--i:1" data-ru="Kirill Editor, видеомонтажёр и моушн-дизайнер, 2000+ роликов. KE&nbsp;Studio собрана из инструментов, которыми он монтирует сам.">Kirill Editor, video editor and motion designer, 2000+ videos. KE&nbsp;Studio is built from the tools he edits with himself.</p>
+  <p class="who rv" style="--i:2"><a href="https://kirilleditor.pro" target="_blank" rel="noopener">kirilleditor.pro</a><a href="https://www.instagram.com/kirilleditor/" target="_blank" rel="noopener">Instagram</a></p>
+  <div class="cta rv" style="--i:3">
+    <a class="btn btn-w dl" href="#" download data-ru="Скачать бесплатно">Download for free</a>
     <a class="btn btn-g" href="#pricing" data-ru="Получить Pro">Get Pro</a>
   </div>
 </section>
-<p class="word" aria-hidden="true">KE Studio</p>
 <div class="wrap">
   <footer>
-    <span>© 2026 Kirill Editor</span>
-    <a href="https://kirilleditor.pro" target="_blank" rel="noopener">kirilleditor.pro</a>
-    <a href="https://www.instagram.com/kirilleditor/" target="_blank" rel="noopener">Instagram</a>
-    <a href="https://t.me/kirilleditr" target="_blank" rel="noopener" data-ru="Написать в Telegram">Message me on Telegram</a>
-    <a class="sp" href="#top" data-ru="Наверх">Back to top</a>
+    <span>© 2026 KE Studio</span>
+    <a class="sp" href="https://t.me/kirilleditr" target="_blank" rel="noopener" data-ru="Поддержка в&nbsp;Telegram">Support on Telegram</a>
   </footer>
 </div>
 </main>
@@ -515,14 +551,14 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     ks: { w: 1060, h: 720, src: function () { return 'app/index.html?nointro=1&lang=' + lang; }, d: ['KE Studio.', 'Every product in one window.', 'KE Studio.', 'Все продукты в одном окне.'] },
     ae: { w: 1160, h: 830, src: function () { return 'app/demo/claudecut.ae/index.html'; }, d: ['ClodexCut for After&nbsp;Effects.', 'Tools, graphics, subtitles.', 'ClodexCut для After&nbsp;Effects.', 'Инструменты, графика, субтитры.'] } };
   var y0 = 0, ORDER = ['pr', 'ks', 'ae'], at = 1, fan = RM ? 1 : 0, small = false, dragging = false, drag = 0;
-  var stage = document.getElementById('stage'), cards = {}, pick = document.getElementById('pick'), cap = document.getElementById('cap'), watch = document.getElementById('watch');
+  var stage = document.getElementById('stage'), cards = {}, pick = document.getElementById('pick'), cap = document.getElementById('cap'), fsGo = document.getElementById('fsGo');
   [].forEach.call(stage.querySelectorAll('.card'), function (c) { cards[c.dataset.k] = c; });
   var hcopy = document.getElementById('hcopy'), under = document.getElementById('under'), hero = document.querySelector('.hero');
   var cw = 820, ch = 557;
   function size() {
     if (!innerWidth || !innerHeight) return;   // скрытая вкладка: размеров нет, посчитаем на resize
-    small = innerWidth <= 900 || RM;
-    var maxW = small ? innerWidth * .8 : Math.min(980, innerWidth * .6), maxH = small ? 9999 : innerHeight - 260;
+    small = innerWidth <= 900 || innerHeight <= 500 || RM;
+    var maxW = small ? innerWidth * .8 : Math.min(980, innerWidth * .6), maxH = small ? innerHeight * .72 : innerHeight - 260;
     cw = Math.round(Math.min(maxW, maxH * 1060 / 720)); ch = Math.round(cw * 720 / 1060);
     stage.style.setProperty('--cw', cw + 'px'); stage.style.setProperty('--ch', ch + 'px');
     ORDER.forEach(function (k) { var f = cards[k].querySelector('.fit'), s = Math.min(cw / K[k].w, ch / K[k].h);
@@ -567,8 +603,6 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   stage.addEventListener('click', function (e) { if (justDragged) return; var c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('on')) select(ORDER.indexOf(c.dataset.k)); else if (small) openFs(); });
   pick.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) select(ORDER.indexOf(b.dataset.k)); });
   pick.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { select(at + (e.key === 'ArrowRight' ? 1 : -1)); pick.querySelector('[aria-selected="true"]').focus(); } });
-  document.getElementById('prev').onclick = function () { select(at - 1); };
-  document.getElementById('next').onclick = function () { select(at + 1); };
   // свайп (круг 12): на телефоне по всему окну, на компе по боковым окнам и полям (жесты живого центрального окна остаются ему); окна едут за пальцем
   var sx = 0, sy = 0, sid = null;
   stage.addEventListener('pointerdown', function (e) { if (!small && e.target.closest('.card.on.ready')) return; sx = e.clientX; sy = e.clientY; sid = e.pointerId; dragging = false; });
@@ -585,13 +619,17 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   stage.addEventListener('pointerup', function (e) { endDrag(e, true); });
   stage.addEventListener('pointercancel', function (e) { endDrag(e, false); });
 
-  // ---------- на весь экран (круг 12): живое окно во весь экран; телефон стоит вертикально = окно повёрнуто по длинной стороне ----------
+  // ---------- на весь экран: живое окно во весь экран ----------
+  // круг 13 (его слова: «всё переводится в горизонтальный вид… отпугивает»): без поворота. На телефоне окно перестраивается под экран, как само приложение
+  // на узком окне: KE Studio и панели от 440 px встают в одну колонку (замер 29.11; карточки KE Studio во всю ширину через web/tame.js). На компе окно своего размера, вписано в экран
+  var MINW = { pr: 440, ks: 440, ae: 440 };
   var fs = document.getElementById('fs'), fsBox = document.getElementById('fsBox'), fsF = document.getElementById('fsF'), fsK = null;
   function fsFit() {
-    if (!fsK) return; var w = K[fsK].w, h = K[fsK].h, W = innerWidth - 24, H = innerHeight - 88, rot = innerHeight > innerWidth && innerWidth < 700;
-    var sc = rot ? Math.min(H / w, W / h) : Math.min(W / w, H / h);
+    if (!fsK) return; var w = K[fsK].w, h = K[fsK].h, W = innerWidth - 24, H = innerHeight - 76, sc;
+    if (innerWidth <= 900 || innerHeight <= 600) { sc = Math.min(1, W / MINW[fsK], H / 420); w = W / sc; h = H / sc; }
+    else sc = Math.min(W / w, H / h);
     fsBox.style.width = w + 'px'; fsBox.style.height = h + 'px';
-    fsBox.style.transform = 'translate(-50%,-50%) translateY(28px) ' + (rot ? 'rotate(90deg) ' : '') + 'scale(' + sc + ')';
+    fsBox.style.transform = 'translate(-50%,-50%) translateY(26px) scale(' + sc + ')';
   }
   function openFs() {
     fsK = ORDER[at]; if (playing) post({ stop: 1 });
@@ -603,6 +641,8 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   document.getElementById('fsGo').onclick = openFs; document.getElementById('fsX').onclick = closeFs;
   addEventListener('keydown', function (e) { if (e.key === 'Escape') closeFs(); });
   addEventListener('resize', fsFit);
+  // п. 98: повернул телефон = всё пересчитать заново (iOS шлёт resize раньше, чем меняются размеры)
+  addEventListener('orientationchange', function () { setTimeout(function () { size(); onScroll(); fsFit(); }, 300); });
 
   // ---------- знакомство KE Studio (web/web-api.js в окне) идёт в центральном окне ----------
   var playing = false, autoDone = false, seen = false;
@@ -612,14 +652,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.source !== ksWin()) return; var m = e.data.ke;
     if (m === 'pro') { document.getElementById('pricing').scrollIntoView({ behavior: RM ? 'auto' : 'smooth' }); return; }
-    if (m && 'chapter' in m) { playing = !!m.chapter; watch.classList.toggle('on', playing); watch.querySelector('span').textContent = playing ? T('Stop', 'Остановить') : T('Watch the tour', 'Смотреть знакомство'); }
-  });
-  // знакомство с панели: KE Studio встаёт в центр и показывает её главу
-  watch.addEventListener('click', function () {
-    if (playing) { post({ stop: 1 }); return; }
-    var k = ORDER[at]; if (k !== 'ks') select(1); autoDone = true;
-    var go = function () { post({ play: k === 'ks' ? 'pr' : k }); };
-    if (cards.ks.classList.contains('ready')) go(); else { var t = setInterval(function () { if (cards.ks.classList.contains('ready')) { clearInterval(t); go(); } }, 200); }
+    if (m && 'chapter' in m) playing = !!m.chapter;
   });
   // знакомство идёт, только пока окно на экране: ушёл ниже = стоп (его слова 28.11: «тянет обратно к предпоказу»)
   new IntersectionObserver(function (es) { es.forEach(function (e) { seen = e.intersectionRatio > .35; if (!seen && playing) post({ stop: 1 }); if (e.isIntersecting) load('ks'); }); }, { threshold: [0, .35] }).observe(stage);
@@ -675,6 +708,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     [].forEach.call(nodes, function (n) { n.innerHTML = n.dataset[l]; });
     [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.setAttribute('aria-pressed', b.dataset.l === l); });
     cards.ks.querySelector('.poster').src = 'img/w-home-' + l + '.webp';
+    fsGo.setAttribute('aria-label', T('Full screen', 'На весь экран')); fsGo.title = T('Full screen', 'На весь экран');
     if (vid.getAttribute('src') !== 'img/run-' + l + '.mp4') { vid.poster = 'img/run-' + l + '.jpg'; vid.src = 'img/run-' + l + '.mp4'; if (state === 1) { state = 0; } }
     [].forEach.call(fImgs, function (x) { x.src = 'img/w-' + x.dataset.s + '-' + l + '.webp'; });
     if (fx) { root.classList.remove('swap'); void root.offsetWidth; root.classList.add('swap');

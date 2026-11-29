@@ -19,8 +19,8 @@
         }
       };
       const hook = (fr) => { const go = () => { try { tame(fr.contentWindow); } catch (e) {} }; fr.addEventListener('load', go); go(); };
-      // логотипов Claude и OpenAI на сайте нет (его правило): в окне KE Studio и в панелях ClodexCut
-      const st = w.document.createElement('style'); st.textContent = '.mk-claude,.mk-codex,.s-brand img,#ccWelcome .wl-marks{display:none!important}'; (w.document.head || w.document.documentElement).appendChild(st);
+      // логотипов Claude и OpenAI на сайте нет (его правило): в окне KE Studio и в панелях ClodexCut. Круг 13: окно KE Studio на весь экран телефона (440 px) = карточки во всю ширину
+      const st = w.document.createElement('style'); st.textContent = '.mk-claude,.mk-codex,.s-brand img,#ccWelcome .wl-marks{display:none!important}@media (max-width:500px){.sec .grid{grid-template-columns:1fr!important}}'; (w.document.head || w.document.documentElement).appendChild(st);
       w.document.querySelectorAll('iframe').forEach(hook);
       new w.MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.tagName === 'IFRAME') hook(n); else if (n.querySelectorAll) n.querySelectorAll('iframe').forEach(hook); })))
         .observe(w.document.documentElement, { childList: true, subtree: true });
