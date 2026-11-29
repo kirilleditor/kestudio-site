@@ -102,7 +102,7 @@ header.solid { background: var(--bg); }
 /* ---------- «Нажал Run»: таймлайн монтируется сам по прокрутке (его идея 28.11) ---------- */
 .run { position: relative; padding-top: 200px; }
 .run-pin { display: grid; align-items: center; }
-.run-grid { display: grid; grid-template-columns: 4fr 8fr; gap: 56px; align-items: center; width: 100%; }
+.run-grid { display: grid; grid-template-columns: 4fr 7fr; gap: 56px; align-items: center; width: 100%; }
 .run-side h2 { font-size: clamp(40px, 4.4vw, 64px); }
 .run-go { margin-top: 36px; }
 .run-go[disabled] { opacity: .55; cursor: default; transform: none; }
@@ -115,7 +115,7 @@ header.solid { background: var(--bg); }
 .steps li.done { color: var(--ink); }
 .steps li.done i { background: var(--ink); }
 .steps li.done i::after { transform: rotate(45deg) scale(1); }
-.rec { position: relative; border-radius: 14px; overflow: hidden; background: #161616; aspect-ratio: 1600 / 880; }
+.rec { position: relative; border-radius: 14px; overflow: hidden; background: #0b0b0e; aspect-ratio: 4 / 3; width: min(100%, 104vh); margin-left: auto; }
 .rec video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .rec::after { content: ""; position: absolute; inset: 0; background: rgba(11,11,14,.35); transition: opacity .4s var(--ease); pointer-events: none; }
 .rec.playing::after { opacity: 0; }
@@ -364,20 +364,20 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
       <div class="run-side">
         <h2 id="run-h" data-ru="Один клик, и монтаж идёт сам">One click. It edits itself.</h2>
         <ol class="steps" id="steps">
-          <li><i></i><span data-ru="Паузы">Pauses</span></li>
-          <li><i></i><span data-ru="Дубли">Takes</span></li>
+          <li><i></i><span data-ru="Режет паузы и дубли">Cuts pauses and takes</span></li>
+          <li><i></i><span data-ru="Убирает лишнее">Removes the extra</span></li>
+          <li><i></i><span data-ru="Зум корректирующим слоем">Zoom on an adjustment layer</span></li>
           <li><i></i><span data-ru="Субтитры">Subtitles</span></li>
-          <li><i></i><span data-ru="Зумы">Zooms</span></li>
           <li><i></i><span data-ru="Музыка">Music</span></li>
         </ol>
         <button type="button" class="btn btn-w run-go" id="runGo"></button>
       </div>
       <div>
         <div class="rec" id="ui">
-          <video id="recV" src="img/run.mp4" poster="img/run.jpg" muted playsinline preload="metadata" aria-label="Screen recording: ClodexCut edits a video in Premiere Pro"></video>
+          <video id="recV" src="img/run-en.mp4" poster="img/run-en.jpg" muted playsinline preload="metadata" aria-label="Screen recording: ClodexCut edits a video in Premiere Pro"></video>
           <button type="button" class="runbtn" id="runMon">&#9654; Run</button>
         </div>
-        <p class="rec-note" data-ru="Настоящая запись экрана: Premiere Pro, панель ClodexCut. Ожидание нейросети ускорено.">A real screen recording: Premiere Pro with the ClodexCut panel. The AI wait is sped up.</p>
+        <p class="rec-note" data-ru="Настоящий экран Premiere Pro: результат ClodexCut по шагам, ускорено.">A real Premiere Pro screen: ClodexCut's result step by step, sped up.</p>
       </div>
     </div>
   </div>
@@ -581,10 +581,12 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
 
   // ---------- «Начать монтаж»: по кнопке таймлайн монтируется сам за 8 с (его слова 28.11: «нажимаешь… и оно всё само начинает делаться») ----------
   // «Начать монтаж» = настоящая запись экрана (28.11, его слова: «как в живом премьере… ты сам нажимаешь на кнопку Run, и оно само всё делает»).
-  // img/run.mp4: ClodexCut монтирует C0442 (фон комнаты подложен заранее). Ожидание нейросети ускорено ×8, сборка ×5, проигрывание как есть.
+  // 29.11 (его слова: «промо-ролик… на телефоне спокойно разглядеть… таймлайн нарезается, куски убираются, adjustment layer, субтитры, музыка… быстро»):
+  // img/run-en|ru.mp4 4:3 (1440×1080), 15,7 с, собран в Remotion (ClaudeHub/Cl - Графика/Remotion/src/kepromo): плавная камера по записи, субтитры EN со стилем. Запись экрана Premiere без рамки управления: результат ClodexCut (секвенция «KE demo EN») проигран по шагам
+  // через мост (резы, удаления, premiere_zooms, SRT панели, музыка), смонтирован крупными планами (scratchpad promo/build.py).
   var ui = document.getElementById('ui'), vid = document.getElementById('recV'), runGo = document.getElementById('runGo'), runMon = document.getElementById('runMon');
   var steps = document.querySelectorAll('#steps li'), run = document.getElementById('run');
-  var DONE = [8.5, 8.5, 8.6, 9.3, 18.2], START = 1.7, state = 0;   // секунды записи, когда шаг готов: паузы, дубли, субтитры, зумы, музыка
+  var DONE = [4.87, 7.13, 8.33, 9.67, 11.33], START = 2.67, state = 0;   // секунды ролика (кадр/30 из LABELS в KePromo.jsx), когда шаг готов: резы, удаление, зум, субтитры, музыка
   function startRun() { state = 1; try { vid.currentTime = 0; } catch (e) {} vid.play().catch(function () {}); runScene(); }
   runGo.addEventListener('click', startRun); runMon.addEventListener('click', startRun);
   vid.addEventListener('ended', function () { state = 2; runScene(); });
@@ -629,6 +631,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     [].forEach.call(nodes, function (n) { n.innerHTML = n.dataset[l]; });
     [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.setAttribute('aria-pressed', b.dataset.l === l); });
     cards.ks.querySelector('.poster').src = 'img/w-pr-' + l + '.webp';
+    if (vid.getAttribute('src') !== 'img/run-' + l + '.mp4') { vid.poster = 'img/run-' + l + '.jpg'; vid.src = 'img/run-' + l + '.mp4'; if (state === 1) { state = 0; } }
     [].forEach.call(fImgs, function (x) { x.src = 'img/w-' + x.dataset.s + '-' + l + '.webp'; });
     if (fx) { root.classList.remove('swap'); void root.offsetWidth; root.classList.add('swap');
       var was = playing; ORDER.forEach(function (k) { if (loaded[k]) { loaded[k] = null; load(k); } }); autoDone = !was; }
