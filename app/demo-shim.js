@@ -202,7 +202,9 @@
     'js/host-bridge.js': () => (evaluate) => ({ run: (code) => new Promise((res) => evaluate(code, res)), state: () => ({ busy: false, blocked: false }) }),
   };
   const generic = () => { const fn = function () { return px; }; const px = new Proxy(fn, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : k === Symbol.iterator ? function* () {} : px), apply: () => px, construct: () => px }); return px; };
-  const toUrl = (p) => 'file:///' + pathMod.normalize(p).replace(/^\//, '').split('/').map((s, i) => (i === 0 && /^[A-Za-z]:$/.test(s) ? s : encodeURIComponent(s))).join('/');
+  // 30.11 его слова: «на сайте точно такая же проблема с субтитрами»: на сайте (http) адрес file:/// браузер не открывает, плитки стилей были пустые
+  const toUrl = (p) => (/^https?:$/.test(location.protocol) ? location.origin + '/' + pathMod.normalize(p).replace(/^\//, '').split('/').map(encodeURIComponent).join('/')
+    : 'file:///' + pathMod.normalize(p).replace(/^\//, '').split('/').map((s, i) => (i === 0 && /^[A-Za-z]:$/.test(s) ? s : encodeURIComponent(s))).join('/'));
   const B = { from: (x) => { const s = typeof x === 'string' ? x : ''; return { toString: () => s, length: s.length, byteLength: s.length }; }, isBuffer: () => false, concat: () => B.from(''), alloc: () => B.from(''), byteLength: (s) => new Blob([String(s)]).size };
   const MODS = { fs: fsMod, path: pathMod, os: osMod, crypto: cryptoMod, http: netMod, https: netMod, net: netMod, tls: netMod, child_process: cpMod,
     url: { pathToFileURL: (p) => ({ href: toUrl(p), toString: () => toUrl(p) }), fileURLToPath: (u) => decodeURI(String(u).replace(/^file:\/\/\/?/, '')), URL: window.URL, parse: (u) => new URL(u, 'file:///') },

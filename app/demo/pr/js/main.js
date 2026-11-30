@@ -549,7 +549,7 @@ function showCapBar(places) {
 
 function showChecks(c, tag, collapsed) {
   if (!c || (!c.places.length && !c.notes.length && !c.fixed)) return;
-  // имя секвенции — из одного исходника бывает несколько сборок (LIA_golos_5: четыре секвенции C0037)
+  // имя секвенции — из одного исходника бывает несколько сборок (ROLIK_B_5: четыре секвенции C0037)
   const box = add('msg ai checks' + (collapsed ? ' collapsed' : ''), '');
   const head = document.createElement('button');
   head.className = 'checks-head';
@@ -1120,7 +1120,7 @@ async function run() {
 }
 
 fillStyles();
-// 08.10.2026: во всех 7 роликах STEP монтажёр переставил наши 145% на 140% — сохранённые 145 один раз сбрасываем на 140
+// 08.10.2026: во всех 7 роликах проект монтажёр переставил наши 145% на 140% — сохранённые 145 один раз сбрасываем на 140
 try { if (!localStorage.getItem('chk.zoom140')) { localStorage.setItem('chk.zoom140', '1'); if (localStorage.getItem('chk.zoom') === '145') localStorage.setItem('chk.zoom', '140'); } } catch (e) {}
 try { const z = localStorage.getItem('chk.zoom'); if (z &&$('zoom').querySelector(`option[value="${z}"]`)) $('zoom').value = z; } catch (e) {}
 updateUI();
@@ -1216,7 +1216,7 @@ const QUIET_MODEL = 'claude-opus-5-5';
 const PANEL_EFFORT = 'high';
 
 // Мозг панели (монтажёр, 22.10.2026): кончились недельные лимиты Claude → Codex. Кнопки, промпты и MCP Premiere те же.
-// 23.10: Sol вместо Astra — живой тест 5 роликов STEP: качество то же (лишнее 14,6/потеряно 3,5 с против 15,4/3,8),
+// 23.10: Sol вместо Astra — живой тест 5 роликов проект: качество то же (лишнее 14,6/потеряно 3,5 с против 15,4/3,8),
 // лимит 7% окна 5 ч против 31%, медленнее (12:23 против 10:12)
 const CODEX_MODEL = 'gpt-6.2-sol';   // 26.11 монтажёр: «Opus High, либо GPT Sol 6.2»
 const CODEX_LABEL = /sol/.test(CODEX_MODEL) ? 'Sol' : 'Astra';
@@ -2151,7 +2151,7 @@ const PRICE_HEAD = ['# Цены роликов', '', 'Заполняется к�
 // Порядок столбцов — как в базе Notion (просьба монтажёра); «Проект» последним: по нему и ролику ищется строка.
 // «Исходник» (26.10.2026) — после «Проекта», чтобы номера старых столбцов не сдвинулись.
 // Съёмка по имени проекта: без номера ролика в конце и до первой части с цифрой включительно —
-// «STEP12_razgovorka_6» и «STEP12_game1» → «STEP12» (разговорка и game — одна съёмка), «LIA_GOLOSS_1» → «LIA_GOLOSS».
+// «SHOOT12_razgovorka_6» и «SHOOT12_game1» → «SHOOT12» (разговорка и game — одна съёмка), «ROLIK_B_1» → «ROLIK_B».
 function priceShootName(project) {
   const seg = project.split('_');
   while (seg.length > 1 && /^\d+$/.test(seg[seg.length - 1])) seg.pop();
@@ -2173,8 +2173,8 @@ function priceShoot(lines, project, seq, date) {
   const [d, m, y] = date.split('.');
   return `${y}.${m}.${d} · ${base}`;
 }
-// Новая съёмка — «2026.10.26 · STEPIK» (26.10.2026, монтажёр): в Notion группы по обратному алфавиту, свежая сверху.
-// Год-месяц-день, чтобы алфавит совпадал с датой. Старые имена («STEPIK», «STEP12 · 12.2026») тоже узнаются.
+// Новая съёмка — «2026.10.26 · SHOOT» (26.10.2026, монтажёр): в Notion группы по обратному алфавиту, свежая сверху.
+// Год-месяц-день, чтобы алфавит совпадал с датой. Старые имена («SHOOT», «SHOOT12 · 12.2026») тоже узнаются.
 const priceShootBase = (s) => String(s).replace(/^\d{4}\.\d\d\.\d\d · /, '').replace(/ · \d\d\.\d{4}$/, '');
 const priceCells = (line) => line.split('|').slice(1, -1).map((s) => s.trim());
 function priceFind(lines, project, seq) {
@@ -2633,7 +2633,7 @@ function sfxWordAt(pieces, w) {
 
 async function addSfx(seq, pipe, tag) {
   const pal = await sfxPalette();
-  if (!pal.length) throw sfxNeed(sfxDirNow() ? 'в папке «' + path.basename(sfxDirNow()) + '» нет коротких звуков (mp3, wav… до 8 с).' : 'в палитре нет отмеченных звуков (САУНД\\SFX\\_sfx.tsv, mine=1).');
+  if (!pal.length) throw sfxNeed(sfxDirNow() ? 'в папке «' + path.basename(sfxDirNow()) + '» нет коротких звуков (mp3, wav… до 8 с).' : 'в палитре нет отмеченных звуков (отметь звуки в палитре SFX).');
   const ps = await host('pieces', { sequence: seq });
   const end = ps.pieces[ps.pieces.length - 1].end;
   const say = (t) => setBusy((tag ? tag + ' · ' : '') + t);

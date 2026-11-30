@@ -12,7 +12,7 @@ const { execFile } = require('child_process');
 
 const BRAIN = require('../js/platform.js').brainDir(path.resolve(__dirname, '..'));   // 15.11: мозг, brain/ или ~/.clodexcut/brain
 const LIB = path.join(os.homedir(), 'Desktop', 'ClaudeHub', 'Cl - Музыка');
-const DANIIL = path.join(LIB, 'клиент');
+const CLIENT_LIB = path.join(LIB, 'клиент');
 const MOODS = path.join(LIB, 'Музыка по настроению');
 const SKIP = 'Не брать от сюда';
 const RULES = '02_Процессы/Правила подбора музыки.md';
@@ -29,8 +29,8 @@ const roots = (dir) => {
 const tsv = (f) => fs.readFileSync(f, 'utf8').replace(/^﻿/, '').split(/\r?\n/).filter(Boolean).map((l) => l.split('\t'));
 
 function catalog() {
-  return tsv(path.join(DANIIL, '_moods.tsv'))
-    .map(([, cat, , file]) => ({ cat, full: path.join(DANIIL, file), name: path.basename(file).replace(/\.\w+$/, '') }))
+  return tsv(path.join(CLIENT_LIB, '_moods.tsv'))
+    .map(([, cat, , file]) => ({ cat, full: path.join(CLIENT_LIB, file), name: path.basename(file).replace(/\.\w+$/, '') }))
     .filter((t) => fs.existsSync(t.full));
 }
 // 4-й трек (монтажёр, 18.10.2026): _moods.tsv (название, настроения, исходный путь), по строке на трек; файл — в папке
@@ -83,7 +83,7 @@ async function pick({ host, pipe, ask, sequence, say, dir, noDefault }) {   // n
   if (dir && !fs.existsSync(dir)) throw needDir('музыка не сделана: папки «' + dir + '» больше нет. Привяжи другую: меню ≡ → «Мои папки» → «Музыка».');
   const own = dir ? ownTracks(dir) : null;
   if (own && !own.length) throw needDir('музыка не сделана: в папке «' + path.basename(dir) + '» нет звуковых файлов (mp3, wav, m4a, aac, flac, ogg, aiff).');
-  if (!own && !fs.existsSync(path.join(DANIIL, '_moods.tsv'))) throw needDir('музыка не сделана: ' + NO_DIR);
+  if (!own && !fs.existsSync(path.join(CLIENT_LIB, '_moods.tsv'))) throw needDir('музыка не сделана: ' + NO_DIR);
   const ps = await host('pieces', { sequence });
   const end = ps.pieces[ps.pieces.length - 1].end;
   const clip = await pipe.clipInfo(ps.id);

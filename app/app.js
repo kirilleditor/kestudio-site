@@ -16,7 +16,7 @@ const DEMO = {
   setup: { claude: { found: true, logged: true, path: '~/.local/bin/claude' }, codex: { found: false }, node: { found: true }, python: { found: true }, ffmpeg: { found: false },
     pkgs: { checked: true, miss: ['mediapipe'] }, whisper: { found: false }, fonts: { available: 46, installed: 46 }, remotion: { found: false },
     paidFonts: [{ name: 'Tactic Sans Extended', use: 'Графика в Premiere', found: false }, { name: 'Gilroy', use: 'Стили субтитров', found: true }, { name: 'Benzin', use: 'Стили субтитров', found: false }] },
-  key: { ok: false }, machine: 'CZS68-QVTG4', studio: { update: true },
+  key: { ok: false }, machine: 'DEMO0-DEMO0', studio: { update: true },
 };
 const A = window.api || {
   state: async () => DEMO,

@@ -18,7 +18,7 @@ const SCRIPTS = [path.resolve(__dirname, '..', '..', 'skills', 'chernovoy-montaz
 const TRANSCRIPT_VERSION = 5; // = "version" in transcribe.py output; bump to re-transcribe cached media
 const CACHE = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'chernovik', 'cache');
 // Стиль, выбранный чипом в панели (main.js пишет при выборе): по его шрифту draft.py/subs.py меряют строки в px —
-// широкий Manrope (ANDREY_DOC) давал 3 строки там, где узкий Bebas (HIRURG_UPDATE) влезал в 2.
+// широкий Manrope (KE Studio 2) давал 3 строки там, где узкий Bebas (KE Studio 4) влезал в 2.
 const STYLE_FILE = path.join(CACHE, '..', 'style.json');
 function chosenStyle() {
   try { return readJson(STYLE_FILE).file || null; } catch (e) { return null; }
@@ -240,7 +240,7 @@ function makePipeline(host, progress, opts) {
 
   // Текст ролика «как снято» — по исходникам V1 до резов этого запуска. После дублей V1 может сжаться до одного файла
   // (выкинут весь дубль-хук C0359, остался C0360) — clip_info тогда даёт другой исходник, и музыка заново распознавала
-  // 10-минутный файл (26.10.2026, STEPIK_1023_11). Поэтому первый ответ clip_info на секвенцию запоминается.
+  // 10-минутный файл (26.10.2026, SHOOT_1023_11). Поэтому первый ответ clip_info на секвенцию запоминается.
   // shortcut: на всю жизнь pipe (в premiere-mcp.js — весь разговор); новый файл на V1 посреди разговора не увидит — тогда сбрасывать
   const asShot = new Map();
   // Перебивки читают существующий текст даже старой версии: обновление распознавателя не повод считать его заново.
@@ -385,7 +385,7 @@ function makePipeline(host, progress, opts) {
     return { end: ps.length ? ps[ps.length - 1].end : 0, places: out };
   }
 
-  // Журнал сборки — свой у каждой секвенции: из одного исходника монтажёр собирает несколько секвенций (LIA_golos_5:
+  // Журнал сборки — свой у каждой секвенции: из одного исходника монтажёр собирает несколько секвенций (ROLIK_B_5:
   // C0037, 545352, вапвапвап, ыфваыва), а draft.json в кэше ролика один — меню показывало места чужой сборки.
   function checksFile(dir, id) {
     return path.join(dir, 'checks-' + String(id).replace(/[^\w-]/g, '_') + '.json');

@@ -19,8 +19,8 @@
         }
       };
       const hook = (fr) => { const go = () => { try { tame(fr.contentWindow); } catch (e) {} }; fr.addEventListener('load', go); go(); };
-      // логотипов Claude и OpenAI на сайте нет (его правило): в окне KE Studio и в панелях ClodexCut. Круг 13: окно KE Studio на весь экран телефона (440 px) = карточки во всю ширину. Круг 14: описание продукта там открывается на всё окно (✕ = назад к списку), а не колонкой справа
-      const st = w.document.createElement('style'); st.textContent = '.mk-claude,.mk-codex,.s-brand img,#ccWelcome .wl-marks{display:none!important}@media (max-width:500px){.sec .grid{grid-template-columns:1fr!important}}@media (max-width:560px),(max-height:480px){body.has-info .pane[data-pane=apps]{grid-template-columns:minmax(0,1fr)!important}body.has-info #apps{display:none!important}.ver-line{flex-wrap:wrap;row-gap:4px}.ver-line>*{white-space:nowrap}}'; (w.document.head || w.document.documentElement).appendChild(st);
+      // 30.11 его решение: значки Claude, OpenAI, Adobe оставляем («не хочу их убирать»), прятать их на сайте больше не надо. Круг 13: окно KE Studio на весь экран телефона (440 px) = карточки во всю ширину. Круг 14: описание продукта там открывается на всё окно (✕ = назад к списку), а не колонкой справа
+      const st = w.document.createElement('style'); st.textContent = '@media (max-width:500px){.sec .grid{grid-template-columns:1fr!important}}@media (max-width:560px),(max-height:480px){body.has-info .pane[data-pane=apps]{grid-template-columns:minmax(0,1fr)!important}body.has-info #apps{display:none!important}.ver-line{flex-wrap:wrap;row-gap:4px}.ver-line>*{white-space:nowrap}}'; (w.document.head || w.document.documentElement).appendChild(st);
       w.document.querySelectorAll('iframe').forEach(hook);
       new w.MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.tagName === 'IFRAME') hook(n); else if (n.querySelectorAll) n.querySelectorAll('iframe').forEach(hook); })))
         .observe(w.document.documentElement, { childList: true, subtree: true });

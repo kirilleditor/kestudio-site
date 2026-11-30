@@ -593,8 +593,7 @@ refUI();
 /* ---------- Claude Code ---------- */
 function findNode() {
   try {
-    // Use the exact runtime already covered by AppID and the 10808 block filters.
-    const file = path.join(os.homedir(), 'Desktop', 'VIDEO', 'МОЗГ ВАКАНСИЙ', 'Сеть ИИ', 'codex-sandbox-fix-20261113', 'helper-policy.json');
+    const file = '';
     const policy = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
     const node = policy.Files.find((item) => /\\node\.exe$/i.test(item.Path));
     if (node && fs.existsSync(node.Path)) return node.Path;

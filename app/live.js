@@ -358,7 +358,7 @@
     const initial = pauses.classList.contains('on'), saved = storage.getItem('chk.steps');
     const field = $d(c, '#style'), original = field.value, savedStyle = storage.getItem('chk.style');
     // в показе нет библиотеки стилей Premiere: два примера только на время шага. Список не раскрываем: родной список выглядел старым меню
-    const samples = field.options.length > 1 ? [] : ['STEP_NEW', 'ELVIRA'].map(name => {
+    const samples = field.options.length > 1 ? [] : ['KE Studio 1', 'KE Studio 3'].map(name => {
       const option = doc.createElement('option'); option.textContent = name; option.value = name + '.prtextstyle'; field.add(option); return option;
     });
     const target = [...field.options].find(option => option.value && option.value !== original);
