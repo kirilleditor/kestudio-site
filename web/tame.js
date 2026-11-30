@@ -6,7 +6,7 @@
   // прокручиваемые блоки внутри своего окна.
   function tame(w) {
     try {
-      if (!w || w.__keTamed) return; w.__keTamed = true;
+      if (!w || !w.document || w.document.__keTamed) return; w.document.__keTamed = true;
       const P = w.HTMLElement.prototype, f0 = P.focus;
       P.focus = function (o) { return f0.call(this, Object.assign({}, o, { preventScroll: true })); };
       w.Element.prototype.scrollIntoView = function (o) {
@@ -19,12 +19,34 @@
         }
       };
       const hook = (fr) => { const go = () => { try { tame(fr.contentWindow); } catch (e) {} }; fr.addEventListener('load', go); go(); };
-      // логотипов Claude и OpenAI на сайте нет (его правило): в окне KE Studio и в панелях ClodexCut. Круг 13: окно KE Studio на весь экран телефона (440 px) = карточки во всю ширину
-      const st = w.document.createElement('style'); st.textContent = '.mk-claude,.mk-codex,.s-brand img,#ccWelcome .wl-marks{display:none!important}@media (max-width:500px){.sec .grid{grid-template-columns:1fr!important}}'; (w.document.head || w.document.documentElement).appendChild(st);
+      // логотипов Claude и OpenAI на сайте нет (его правило): в окне KE Studio и в панелях ClodexCut. Круг 13: окно KE Studio на весь экран телефона (440 px) = карточки во всю ширину. Круг 14: описание продукта там открывается на всё окно (✕ = назад к списку), а не колонкой справа
+      const st = w.document.createElement('style'); st.textContent = '.mk-claude,.mk-codex,.s-brand img,#ccWelcome .wl-marks{display:none!important}@media (max-width:500px){.sec .grid{grid-template-columns:1fr!important}}@media (max-width:560px),(max-height:480px){body.has-info .pane[data-pane=apps]{grid-template-columns:minmax(0,1fr)!important}body.has-info #apps{display:none!important}.ver-line{flex-wrap:wrap;row-gap:4px}.ver-line>*{white-space:nowrap}}'; (w.document.head || w.document.documentElement).appendChild(st);
       w.document.querySelectorAll('iframe').forEach(hook);
       new w.MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.tagName === 'IFRAME') hook(n); else if (n.querySelectorAll) n.querySelectorAll('iframe').forEach(hook); })))
         .observe(w.document.documentElement, { childList: true, subtree: true });
     } catch (e) {}
   }
   window.KE_TAME = tame;
+
+  // круг 14 (его слова: «справа ничего не видно… панель выходит за рамки»): на узком окне KE Studio (телефон) живая панель ClodexCut
+  // в описании перестраивается под ширину 440 px, как сама панель на узком экране, а не уменьшается целиком до 0,29.
+  // Только на сайте: live.js не меняется, оборачиваются его open и fit
+  const NARROW = () => innerWidth <= 560 || innerHeight <= 480, LW = 440, PAD = 16;
+  let live, box, id;
+  function narrowFit() {
+    if (!box || (id !== 'pr' && id !== 'ae') || !NARROW()) return;
+    const st = box.querySelector('.stage.live'), fr = st && st.querySelector('.frame'), win = st && st.querySelector('.win'); if (!fr || !win) return;
+    const W = st.clientWidth - PAD * 2, H = st.clientHeight - PAD * 2; if (W < 40 || H < 40) return;
+    const k = Math.min(1, W / LW), lh = Math.round(H / k);
+    fr.style.width = LW + 'px'; fr.style.height = lh + 'px'; fr.style.transform = 'translate(-50%, -50%) scale(' + k + ')';
+    win.style.width = Math.round(LW * k + PAD * 2) + 'px'; win.style.height = Math.round(lh * k + PAD * 2) + 'px';
+  }
+  try {
+    Object.defineProperty(window, 'KE_LIVE', { configurable: true, get: () => live, set(v) {
+      live = v; if (!v || !v.open) return; const o = v.open, f = v.fit;
+      v.open = function (i, b) { id = i; box = b; const r = o.apply(this, arguments); narrowFit(); requestAnimationFrame(narrowFit); return r; };
+      v.fit = function () { const r = f.apply(this, arguments); narrowFit(); return r; };
+    } });
+    addEventListener('resize', () => requestAnimationFrame(narrowFit));
+  } catch (e) {}
 })();

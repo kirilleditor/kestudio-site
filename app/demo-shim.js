@@ -11,7 +11,7 @@
   const MAC = /Mac/i.test(navigator.platform);
   const LOG = window.KE_DEMO_LOG = [];
   const note = (kind, what) => { LOG.push({ kind, what: String(what).slice(0, 140), at: Date.now() }); if (LOG.length > 600) LOG.shift(); };
-  const PROJECT = 'Kirill Editor', SEQ = 'Reels 01';
+  const PROJECT = 'Kirilleditor', SEQ = 'Reels 01';
 
   // ---- путь ----
   const pathMod = (() => {
