@@ -83,6 +83,7 @@ header.solid { background: rgba(11,11,14,.84); border-bottom-color: rgba(255,255
 .card { position: absolute; left: 50%; top: 0; width: var(--cw, 820px); height: var(--ch, 560px); margin-left: calc(var(--cw, 820px) / -2); border-radius: 18px; overflow: hidden; background: var(--s1); border: 1px solid rgba(255,255,255,.09); cursor: pointer; box-shadow: 0 50px 100px -40px rgba(0,0,0,.9); }
 .card.on { cursor: default; }
 .card .fit { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.card:not(.ready) .fit { opacity: 0; } .card .fit { transition: opacity .5s var(--ease); }   /* круг 19: пока окно не загрузилось, виден снимок, потом живое окно проступает поверх */
 .card iframe { display: block; border: 0; width: 100%; height: 100%; background: var(--s1); pointer-events: none; }
 .card.on.ready iframe { pointer-events: auto; }
 html.wheel-pass .card iframe { pointer-events: none !important; }   /* круг 16: пока листают колесом, окно не перехватывает прокрутку */
@@ -252,13 +253,14 @@ html.swap [data-ru] { animation: fade .35s var(--ease); }
 #intro .k { stroke-dasharray: 1; stroke-dashoffset: 1; }
 #intro .b { opacity: 0; }
 #intro .i-name { font: 800 26px/1 Manrope, sans-serif; letter-spacing: -.02em; color: var(--ink); opacity: 0; }
-html.intro header, html.intro main { opacity: 0; }
+html.intro:not(.i-cov) header, html.intro:not(.i-cov) main { opacity: 0; }   /* круг 19: под непрозрачной заставкой страница уже нарисована, в начале полёта знака браузер не рисует её всю за один кадр */
 /* круг 17 (его слова 01.12: «значок почти на месте, но блюр ещё виден… разблюривался вместе с тем, как едет»): заголовок и окна проявляются из блюра
    за то же время, что знак летит на место (0,62 с), и становятся чёткими вместе с его посадкой */
 html.intro-out .nav > * { animation: i-up .6s var(--ease) .1s both; }
 html.intro-out .hcopy > :not(.logo) { animation: i-up .62s var(--ease) both; }
 html.intro-out .hcopy > :nth-child(2) { animation-delay: 0s; } html.intro-out .hcopy > :nth-child(3) { animation-delay: .04s; } html.intro-out .hcopy > :nth-child(n+4) { animation-delay: .08s; }
-html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
+html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* круг 19: окна проявляются без размытия: блюр 3D-веера пересчитывался каждый кадр, полёт знака дёргался */
+@keyframes i-up-st { from { opacity: 0; transform: translateY(18px); } }
 @keyframes i-up { from { opacity: 0; transform: translateY(18px); filter: blur(12px); } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -370,7 +372,7 @@ html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
       '<path class="k" pathLength="1" d="M24 30V70" stroke="#ececee"/><path class="k" pathLength="1" d="M44 30L24 50L44 70" stroke="#ececee"/>' +
       '<path class="b" d="M56 30H78" stroke="rgba(236,236,238,.55)"/><path class="b" d="M56 50H68" stroke="rgba(236,236,238,.55)"/><path class="b" d="M56 70H78" stroke="rgba(236,236,238,.55)"/>' +
       '</svg><img class="i-img" src="img/logo-tile.png?v=18" alt=""></div><div class="i-name">KE Studio</div></div>';
-    document.body.appendChild(o);
+    document.body.appendChild(o); root.classList.add('i-cov');
     var tile = o.querySelector('.i-tile'), name = o.querySelector('.i-name'); tile.style.opacity = 0;
     Promise.race([(document.fonts && document.fonts.ready) || Promise.resolve(), wait(1500)]).then(function () { return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); }).then(async function () {
       tile.style.opacity = '';
@@ -631,7 +633,7 @@ html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
   var anim = false, fanGo = false;
   function fanIn() {
     if (fanGo) return; fanGo = true;
-    var after = function () { anim = false; place(); };
+    var after = function () { anim = false; place(); goLive(); };
     if (RM) { fan = 1; after(); return; }
     var t0 = performance.now(); anim = true;
     (function step(t) { fan = clamp((t - t0) / 1100); place(); if (fan < 1) requestAnimationFrame(step); else after(); })(t0);
@@ -645,7 +647,13 @@ html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
   }
   // окна грузятся, когда до них дошли; язык панелей ClodexCut = clodex.lang (так делает KE Studio)
   var loaded = {};
+  // круг 19 (его слова 01.12: «первый запуск очень тормозит… заставка… микролаг»): живые окна грузятся после заставки и веера, до этого на них снимок.
+  // Замер: три окна во время заставки = 87 файлов, 3,4 МБ и задачи до 390 мс, полёт знака на телефоне замирал на 0,5–0,7 с
+  var live = !root.classList.contains('intro'), wait = {};
+  function goLive() { if (live) return; live = true; Object.keys(wait).forEach(load); }
+  setTimeout(goLive, 8000);   // на случай, если веер не раскрылся (окно не на экране)
   function load(k) {
+    if (!live) { wait[k] = 1; return; }
     if (loaded[k] === lang) return; loaded[k] = lang;
     var c = cards[k], fr = c.querySelector('iframe'); c.classList.remove('ready');
     try { localStorage.setItem('clodex.lang', lang); if (k === 'ae') localStorage.setItem('cc.mode', 'tools'); localStorage.setItem('chk.x.welcome', '1'); localStorage.setItem('cc.x.welcome', '1'); } catch (e) {}   // AE открывается на «Инструментах» (его слова 28.11); круг 14: без окна приветствия, как на снимке-постере
@@ -828,7 +836,7 @@ html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
   try { saved = localStorage.getItem('ke-lang'); } catch (e) {}
   size();
   setLang(q === 'ru' || q === 'en' ? q : saved === 'ru' ? 'ru' : 'en');
-  // круг 16 (его слова 01.12: «по бокам… очень долго грузятся»): все три окна грузятся сразу и вместе, а не после заставки, веера или KE Studio
+  // круг 16 (его слова 01.12: «по бокам… очень долго грузятся»): все три окна грузятся вместе; круг 19: сразу после заставки и веера
   load('pr'); load('ae');
   [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.addEventListener('click', function () { if (b.dataset.l !== lang) setLang(b.dataset.l, true); }); });
   onScroll();
