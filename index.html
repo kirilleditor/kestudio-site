@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KE Studio</title>
 <meta name="description" content="KE Studio: one ecosystem for video editors. The ClodexCut AI panel for Premiere Pro and After Effects, free effects and apps.">
-<link rel="icon" href="img/logo-tile.png?v=17">
+<link rel="icon" href="img/logo-tile.png?v=18">
 <link rel="canonical" href="https://kestudio.pro/">
 <meta property="og:title" content="KE Studio">
 <meta property="og:description" content="One ecosystem for video editors.">
@@ -242,7 +242,6 @@ footer .sp { margin-left: auto; }
 html.swap [data-ru] { animation: fade .35s var(--ease); }
 @keyframes fade { from { opacity: 0; } }
 
-/* круг 17 (его выбор 01.12: вариант A): знак компактнее, K и полоски с воздухом, штрих 7,5; тот же рисунок в img/logo-tile.png */
 /* заставка как при запуске KE Studio (ui/intro.js): тёмная плитка, рисуется K, въезжают три полосы, имя, знак улетает в шапку */
 #intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); }
 #intro .i-wrap { display: flex; flex-direction: column; align-items: center; gap: 20px; }
@@ -362,10 +361,10 @@ html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
   var wait = function (t) { return new Promise(function (r) { setTimeout(r, t); }); };
   document.addEventListener('DOMContentLoaded', function () {
     var o = document.createElement('div'); o.id = 'intro'; o.setAttribute('aria-hidden', 'true');
-    o.innerHTML = '<div class="i-wrap"><div class="i-tile"><svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="7.5">' +
-      '<path class="k" pathLength="1" d="M29.5 30V70" stroke="#ececee"/><path class="k" pathLength="1" d="M47.5 30L29.5 50L47.5 70" stroke="#ececee"/>' +
-      '<path class="b" d="M58.5 30H70.5" stroke="rgba(236,236,238,.55)"/><path class="b" d="M58.5 50H66.5" stroke="rgba(236,236,238,.55)"/><path class="b" d="M58.5 70H70.5" stroke="rgba(236,236,238,.55)"/>' +
-      '</svg><img class="i-img" src="img/logo-tile.png?v=17" alt=""></div><div class="i-name">KE Studio</div></div>';
+    o.innerHTML = '<div class="i-wrap"><div class="i-tile"><svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="9">' +
+      '<path class="k" pathLength="1" d="M24 30V70" stroke="#ececee"/><path class="k" pathLength="1" d="M44 30L24 50L44 70" stroke="#ececee"/>' +
+      '<path class="b" d="M56 30H78" stroke="rgba(236,236,238,.55)"/><path class="b" d="M56 50H68" stroke="rgba(236,236,238,.55)"/><path class="b" d="M56 70H78" stroke="rgba(236,236,238,.55)"/>' +
+      '</svg><img class="i-img" src="img/logo-tile.png?v=18" alt=""></div><div class="i-name">KE Studio</div></div>';
     document.body.appendChild(o);
     var tile = o.querySelector('.i-tile'), name = o.querySelector('.i-name'); tile.style.opacity = 0;
     Promise.race([(document.fonts && document.fonts.ready) || Promise.resolve(), wait(1500)]).then(function () { return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); }).then(async function () {
@@ -395,7 +394,7 @@ html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
 <body>
 <header id="top">
   <div class="wrap nav">
-    <a class="brand" href="#top"><img src="img/logo-tile.png?v=17" alt="" width="30" height="30"><span>KE Studio</span></a>
+    <a class="brand" href="#top"><img src="img/logo-tile.png?v=18" alt="" width="30" height="30"><span>KE Studio</span></a>
     <nav class="links" aria-label="Sections">
       <a href="#clodexcut">ClodexCut</a>
       <a href="#free" data-ru="Бесплатно">Free tools</a>
@@ -414,7 +413,7 @@ html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
 <section class="hero" aria-label="KE Studio">
   <div class="pin">
     <div class="hcopy" id="hcopy">
-      <img class="logo" src="img/logo-tile.png?v=17" alt="" width="84" height="84">
+      <img class="logo" src="img/logo-tile.png?v=18" alt="" width="84" height="84">
       <h1>KE Studio</h1>
       <p class="lead" data-ru="Единая экосистема для видеомонтажёра">One ecosystem for video editors</p>
       <div class="cta">
@@ -433,7 +432,7 @@ html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
       <div class="row">
         <div class="pick" role="tablist" id="pick" aria-label="Windows">
           <button type="button" role="tab" data-k="pr" aria-label="ClodexCut for Premiere Pro" title="ClodexCut · Premiere Pro"><img src="img/i-pr-c3.png" alt="" width="44" height="44"></button>
-          <button type="button" role="tab" data-k="ks" aria-label="KE Studio" title="KE Studio"><img src="img/logo-tile.png?v=17" alt="" width="44" height="44"></button>
+          <button type="button" role="tab" data-k="ks" aria-label="KE Studio" title="KE Studio"><img src="img/logo-tile.png?v=18" alt="" width="44" height="44"></button>
           <button type="button" role="tab" data-k="ae" aria-label="ClodexCut for After Effects" title="ClodexCut · After Effects"><img src="img/i-ae-c3.png" alt="" width="44" height="44"></button>
         </div>
       </div>
@@ -555,7 +554,7 @@ html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
 </section>
 
 <section class="end wrap" aria-labelledby="end-h">
-  <div class="end-badge rv"><img src="img/logo-tile.png?v=17" alt="" width="48" height="48"></div>
+  <div class="end-badge rv"><img src="img/logo-tile.png?v=18" alt="" width="48" height="48"></div>
   <h2 id="end-h" class="rv" data-ru="Сделано монтажёром">Made by an editor</h2>
   <p class="lead rv" style="--i:1" data-ru="Kirilleditor, видеомонтажёр и моушн-дизайнер. 5000+ часов за монтажом, многолетний опыт, и&nbsp;всё это в&nbsp;одном приложении.">Kirilleditor, video editor and motion designer. 5000+ hours of editing, years of experience, and all of it in one app.</p>
   <p class="who rv" style="--i:2"><a href="https://kirilleditor.pro" target="_blank" rel="noopener">kirilleditor.pro</a><a href="https://www.instagram.com/kirilleditor/" target="_blank" rel="noopener">Instagram</a></p>
