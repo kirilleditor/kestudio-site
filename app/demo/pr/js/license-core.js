@@ -59,8 +59,9 @@ function machine() {
   if (MACH) return MACH;
   let id = '';
   try {
-    if (process.platform === 'win32') id = (execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { encoding: 'utf8', windowsHide: true }).match(/MachineGuid\s+REG_SZ\s+(\S+)/) || [])[1] || '';
-    else if (process.platform === 'darwin') id = (execFileSync('ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], { encoding: 'utf8' }).match(/"IOPlatformUUID"\s*=\s*"([^"]+)"/) || [])[1] || '';
+    // 30.11 аудит ключей К6: полный путь. По имени reg/ioreg искался в PATH и текущей папке: свой reg.exe там подменял код компьютера, а сломанный PATH у честного давал код по имени ПК
+    if (process.platform === 'win32') id = (execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe'), ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { encoding: 'utf8', windowsHide: true }).match(/MachineGuid\s+REG_SZ\s+(\S+)/) || [])[1] || '';
+    else if (process.platform === 'darwin') id = (execFileSync('/usr/sbin/ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], { encoding: 'utf8' }).match(/"IOPlatformUUID"\s*=\s*"([^"]+)"/) || [])[1] || '';
   } catch (e) {}
   if (!id) id = os.hostname() + '|' + os.userInfo().username;   // запасной вариант: хуже, но код всё равно свой у каждого
   const bytes = crypto.createHash('sha256').update('ke-studio|' + id.toLowerCase()).digest().subarray(0, 6);
@@ -97,7 +98,9 @@ function check(key, pubPem, opt) {   // opt.subPem: открытый ключ п
   if (!good) return { ok: false, why: 'Ключ не подходит' };
   const id = p.readUInt32BE(1);
   const now = opt.today != null ? opt.today : today();
-  if (kind === 4 && (id < SUB_MIN_ID || p.readUInt16BE(5) > now + 1 || p.readUInt16BE(13) - p.readUInt16BE(5) > SUB_MAX_DAYS)) return { ok: false, why: 'Ключ не подходит' };
+  if (kind === 4 && (id < SUB_MIN_ID || p.readUInt16BE(13) - p.readUInt16BE(5) > SUB_MAX_DAYS)) return { ok: false, why: 'Ключ не подходит' };
+  // 30.11 аудит ключей К5: ключ выдан «послезавтра» = часы компьютера отстают. Раньше честный подписчик видел «Ключ не подходит», как при подделке
+  if (kind === 4 && p.readUInt16BE(5) > now + 1) return { ok: false, why: 'На компьютере неверная дата: поставь точное время и открой снова' };
   if (kind === 1 && id > LEGACY_MAX) return { ok: false, why: 'Ключ старого вида: попроси новый' };
   if (kind >= 2 && !Buffer.from(p.subarray(7, 13)).equals(Buffer.from(opt.machine || machine().bytes))) return { ok: false, why: 'Ключ от другого компьютера: пришли код этого компьютера и получи новый' };
   if (revokedIds(opt.dir, pubPem).indexOf(id) >= 0) return { ok: false, why: 'Ключ отключён' };
@@ -119,7 +122,9 @@ async function renew(key, opt) {
   const controller = typeof AbortController === 'function' ? new AbortController() : null;
   let timer;
   try {
-    const settings = { cache: 'no-store' };
+    // 30.11: облако продлевает только по нынешнему ключу этого компьютера (раньше хватало кода компьютера, его видно в ссылке Telegram).
+    // text/plain: панель Adobe шлёт без предварительного запроса CORS
+    const settings = { cache: 'no-store', method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ m: machine().code.replace('-', ''), key: String(key || '').trim() }) };
     if (controller) settings.signal = controller.signal;
     const url = (opt.bot || SUB_BOT) + '/renew?m=' + machine().code.replace('-', '');
     const ask = (opt.fetch || fetch)(url, settings).then(response => response.json());

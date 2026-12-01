@@ -358,7 +358,7 @@
     const initial = pauses.classList.contains('on'), saved = storage.getItem('chk.steps');
     const field = $d(c, '#style'), original = field.value, savedStyle = storage.getItem('chk.style');
     // в показе нет библиотеки стилей Premiere: два примера только на время шага. Список не раскрываем: родной список выглядел старым меню
-    const samples = field.options.length > 1 ? [] : ['KE Studio 1', 'KE Studio 3'].map(name => {
+    const samples = field.options.length > 1 ? [] : ['KE Studio 1', 'KE Studio 2'].map(name => {
       const option = doc.createElement('option'); option.textContent = name; option.value = name + '.prtextstyle'; field.add(option); return option;
     });
     const target = [...field.options].find(option => option.value && option.value !== original);
@@ -737,6 +737,10 @@
     for (let i = 0; i < 80 && !(doc() && doc().querySelector(d.ready || '#input')); i++) await T().wait(50);
     // приветствие панели (новый человек, первый раз): закрыть кнопкой самой панели
     const wl = () => doc() && doc().getElementById('wlGo');
+    // 29.11 аудит Codex А-U1: приветствие панель открывает своим таймером через 600 мс после загрузки. «Знакомство» нажали раньше =
+    // приветствия ещё нет, тур шёл, а потом оно вставало поверх. Не закрыто раньше = дождаться его (до 1,5 с) и закрыть
+    let seen = false; try { seen = !!fr.contentWindow.localStorage.getItem(id === 'ae' ? 'cc.x.welcome' : 'chk.x.welcome'); } catch (e) {}
+    for (let i = 0; !seen && i < 30 && !(wl() && wl().offsetParent); i++) await T().wait(50);
     if (wl() && wl().offsetParent) { wl().click(); for (let i = 0; i < 30 && wl() && wl().offsetParent; i++) await T().wait(50); }
   }
   function startTour() {

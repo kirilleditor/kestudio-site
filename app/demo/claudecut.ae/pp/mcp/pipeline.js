@@ -196,7 +196,10 @@ function makePipeline(host, progress, opts) {
     const st = fs.statSync(clip.media);
     const key = crypto.createHash('md5').update(clip.media + '|' + st.size + '|' + st.mtimeMs).digest('hex').slice(0, 10);
     const name = path.basename(clip.media, path.extname(clip.media));
-    const dir = path.join(CACHE, name + '-' + key);
+    // 30.11 аудит: имя папки не длиннее 40 символов. Полное имя дважды в пути (папка и файл внутри) у длинных названий (yt-dlp)
+    // давало больше 260 знаков, а у людей Windows по умолчанию без длинных путей: Python и ffmpeg такой путь не открывают.
+    // shortcut: имя файла внутри папки полное (его берут transcribe.py и clicks.py), имена длиннее ~150 знаков всё ещё упрутся в 260
+    const dir = path.join(CACHE, Array.from(name).slice(0, 40).join('') + '-' + key);
     return { dir, words: path.join(dir, name + '.words.json') };
   }
 

@@ -26,7 +26,7 @@
       changed: (d) => { const f = $('brollLibrary'); if (f) f.value = d || (BUILD ? '' : BROLL_DEF); } },
   };
   const get = (k) => { try { return localStorage.getItem(KINDS[k].key) || null; } catch (e) { return null; } };
-  const def = (k) => (BUILD ? null : KINDS[k].def());   // в сборке у человека нет папок монтажёра
+  const def = (k) => (BUILD && k !== 'styles' ? null : KINDS[k].def());   // в сборке у человека нет папок монтажёра; стили KE Studio идут в комплекте (30.11)
   const has = (d) => { try { return !!d && fs.existsSync(d); } catch (e) { return false; } };
   const short = (d) => { const h = os.homedir(); return d.startsWith(h) ? '~' + d.slice(h.length) : d; };
   const FOLDER = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M1.8 4.4c0-.6.5-1.1 1.1-1.1h3.1l1.5 1.6h5.6c.6 0 1.1.5 1.1 1.1v6c0 .6-.5 1.1-1.1 1.1H2.9c-.6 0-1.1-.5-1.1-1.1z"/></svg>';

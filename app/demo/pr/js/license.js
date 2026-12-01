@@ -76,6 +76,9 @@
   </div>`;
   document.body.appendChild(w);
   const key = document.getElementById('lcKey'), err = document.getElementById('lcErr'), go = document.getElementById('lcGo');
+  // 30.11 аудит ключей К7: фокус не уходит за экран (Tab и Enter нажимали кнопки панели под ним, например превью «Графики» без ключа)
+  const trap = (e) => { if (!w.isConnected) return document.removeEventListener('focusin', trap); if (!w.contains(e.target)) key.focus(); };
+  document.addEventListener('focusin', trap);
   setTimeout(() => { try { key.focus(); } catch (e) {} }, 200);
   document.getElementById('lcMach').addEventListener('click', (e) => { try { const r = document.createRange(); r.selectNodeContents(e.target); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); err.style.color = 'inherit'; err.textContent = tr('Скопировано'); setTimeout(() => { err.textContent = ''; err.style.color = ''; }, 1200); } catch (x) {} });
   const activate = () => {
@@ -90,5 +93,15 @@
   go.addEventListener('click', activate);
   key.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); activate(); } });
   key.addEventListener('input', () => { err.textContent = ''; });
+  // 29.11 аудит Codex А-L8: экран обещает «ключ встанет сам», но ключ, который KE Studio получила (Telegram, «Ввести»), панель раньше
+  // не перечитывала до перезапуска Adobe. Теперь при возврате в окно и раз в 3 с: ключ в файле подошёл = экран закрывается сам
+  const picked = () => {
+    if (!w.isConnected) { clearInterval(t); window.removeEventListener('focus', picked); return; }
+    let k = ''; try { k = fs.readFileSync(FILE, 'utf8').trim(); } catch (e) { return; }
+    if (!k || !LIC.check(k).ok) return;
+    clearInterval(t); window.removeEventListener('focus', picked); w.remove();
+    window.dispatchEvent(new Event('cc-licensed'));
+  };
+  const t = setInterval(picked, 3000); window.addEventListener('focus', picked);
   }
 })();

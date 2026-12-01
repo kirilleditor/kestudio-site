@@ -226,6 +226,9 @@ const TOOLS = [
     },
   },
 ];
+// 30.11 аудит: в кнопках (не свободный чат) в задании чужой текст (речь, имена клипов). У Claude ExtendScript там снят флагом
+// --disallowedTools (js/main.js), у Codex такого флага нет: панель передаёт CHK_NO_ES=1, инструмента нет ни в списке, ни в вызове
+if (process.env.CHK_NO_ES === '1') TOOLS.splice(TOOLS.findIndex((t) => t.name === 'premiere_extendscript'), 1);
 
 function callPanel(name, args) {
   const connection = bridgeConfig();

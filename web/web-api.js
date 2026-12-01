@@ -7,7 +7,7 @@
   const toParent = (what) => { try { parent.postMessage({ ke: what }, location.origin); } catch (e) {} };
   const A = (id, status, extra) => Object.assign({ id, status }, extra);
   const S = {
-    os: /Mac/.test(navigator.userAgent) ? 'mac' : 'win', version: '0.1.35',
+    os: /Mac/.test(navigator.userAgent) ? 'mac' : 'win', version: '0.1.39',
     apps: [
       A('pr', 'installed', { ext: 1, kind: 'Плагин', name: 'ClodexCut', sub: 'для Premiere Pro', icon: 'Pr', desc: 'Нейропомощник для монтажа: нарезка, зумы, субтитры, музыка', version: '0.1.0' }),
       A('ae', 'installed', { ext: 1, kind: 'Плагин', name: 'ClodexCut', sub: 'для After Effects', icon: 'Ae', desc: 'Полезные инструменты и графика с нейросетью', version: '0.1.0' }),
@@ -17,8 +17,11 @@
       A('snitch', 'none', { kind: 'Программа', name: 'KE Snitch', sub: 'Запрет сети', icon: 'KS', img: 'ke-snitch.png', dark: true, desc: 'Запрещает выбранной программе выходить в интернет напрямую' }),
       A('glassload', 'installed', { kind: 'Программа', name: 'Glassload', sub: 'Загрузчик', icon: 'GL', img: 'glassload.png', dark: true, desc: 'Качает почти всё по ссылке, даже огромные исходники' }),
     ],
+    mats: [
+      { id: 'mat-skill', cat: 'skill', name: 'Скилл монтажа', sub: 'Для Claude, Codex и Antigravity', desc: 'Нейросеть монтирует ролик: нарезка, субтитры и графика на основе моего опыта', status: 'none', size: 340000 },
+    ],
     setup: { claude: { found: true, logged: true }, codex: { found: true, logged: true }, node: { found: true }, python: { found: true }, ffmpeg: { found: true },
-      pkgs: { checked: true, miss: [] }, whisper: { found: true }, fonts: { available: 46, installed: 46 }, remotion: { found: true },
+      pkgs: { checked: true, miss: [] }, whisper: { found: true }, fonts: { available: 46, installed: 46 }, freeFonts: { total: 46, missing: 0 }, remotion: { found: true },
       paidFonts: [{ name: 'Tactic Sans Extended', use: 'Графика в Premiere', found: false }, { name: 'Gilroy', use: 'Стили субтитров', found: false }, { name: 'Benzin', use: 'Стили субтитров', found: false }] },
     key: { ok: true, id: 1, until: '', sub: false }, machine: 'KE-PREVIEW', studio: { update: false },
   };
@@ -29,7 +32,10 @@
     state: async () => JSON.parse(JSON.stringify(S)),
     install: async (id) => { const total = 24e6; for (let i = 1; i <= 12; i++) { await wait(90); onProg({ id, done: total * i / 12, total }); } app(id).status = 'installed'; return { ok: true }; },
     remove: async (id) => { app(id).status = 'none'; return { ok: true }; },
-    fonts: async () => ({ ok: true }), key: pro, tgKey: pro, feedback: async () => ({ ok: true }),
+    fonts: async () => ({ ok: true }),
+    freeFonts: async () => ({ ok: true, note: 'Готово' }),
+    mat: async (act, id) => { if (act === 'get') { await wait(500); const m = (S.mats || []).find((x) => x.id === id); if (m) m.status = 'installed'; return { ok: true, note: 'Готово' }; } return { ok: true }; },
+    key: pro, tgKey: pro, feedback: async () => ({ ok: true }),
     login: async () => ({ ok: true }), howTo: async () => ({}), clean: async () => ({ ok: true }), tools: async () => ({ ok: true }), toolsRun: async () => ({ state: 'none' }),
     manual: async () => ({ os: S.os === 'mac' ? 'Mac' : 'Windows', where: S.os === 'mac' ? 'Программа «Терминал»' : 'PowerShell', steps: [] }),
     prompt: async () => ({ ok: true }), copy: async (t) => { try { await navigator.clipboard.writeText(String(t || '')); } catch (e) {} return { ok: true }; },

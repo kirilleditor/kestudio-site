@@ -160,7 +160,9 @@ function viaCmd(name, args) {
   const q = (a) => (a === '' || /[\s&|<>^()]/.test(a) ? '"' + a + '"' : a);
   const line = [name].concat(args).map((a) => q(String(a))).join(' ');
   if (/["\r\n]/.test(args.join(' '))) return null;
-  for (const m of line.matchAll(/%([^%]+)%/g)) if (Object.keys(process.env).some((k) => k.toLowerCase() === m[1].toLowerCase())) return null;
+  // 30.11 аудит (к P4): %DATE%, %CD%, %TIME%, %RANDOM% cmd подставляет, хотя в process.env их нет, а «\» в конце аргумента
+  // в кавычках съедает кавычку. Любая пара %…% или такой хвост = прямой запуск (медленнее, но верно); обычные имена как были
+  if (/%[^%]+%/.test(line) || args.some((x) => /\\$/.test(String(x)))) return null;
   return [process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', '"' + line + '"']];
 }
 function treeKill(kid) {
@@ -242,6 +244,21 @@ function probe(host, ms) {
   });
   return Promise.all([direct, via]).then(([d, v]) => ({ direct: d, via: v, ok: d === 'да' || v === 'да' }));
 }
+// 29.11 аудит Codex А-W3: отчёт человек может переслать автору. Без личного: домашняя папка и имя учётки, ключи и токены,
+// логины в адресах, почта, внутренние адреса сети (10.*, 192.168.*, 172.16–31.*) заменяются заглушками
+function scrub(t) {
+  let s = String(t || '');
+  const home = os.homedir(), user = path.basename(home), esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // и в виде JSON (двойные \\), и с /, без учёта регистра; имя учётки целым словом и на кириллице (\b в JS видит только латиницу)
+  if (home) for (const h of [home, home.replace(/\\/g, '/'), home.replace(/\\/g, '\\\\')]) s = s.replace(new RegExp(esc(h), 'gi'), '~');
+  s = s.replace(/\b(sk-[A-Za-z0-9_\-]{8,}|gh[pousr]_[A-Za-z0-9]{10,}|eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-.]+|\d{6,12}:[A-Za-z0-9_\-]{30,})/g, '[ключ]')
+    .replace(/(Bearer|token|api[_-]?key|authorization)(["'\s:=]+)[^\s"',;]{6,}/gi, '$1$2[скрыто]')
+    .replace(/\/\/[^\/\s:@]+:[^\/\s@]+@/g, '//[логин]@')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[почта]')
+    .replace(/\b(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b/g, '[внутр. адрес]');
+  if (user && user.length > 2) s = s.replace(new RegExp('(?<![\\p{L}\\p{N}_])' + esc(user) + '(?![\\p{L}\\p{N}_])', 'giu'), '[учётка]');
+  return s;
+}
 // brain: 'codex' | 'claude'. → { line: строка человеку, file: путь отчёта, ok: достаёт ли до сервера }
 async function netReport(brain, exe, errText) {
   const codex = brain === 'codex', host = codex ? 'chatgpt.com' : 'api.anthropic.com', who = codex ? 'Codex' : 'Claude';
@@ -250,9 +267,9 @@ async function netReport(brain, exe, errText) {
   if (MAC) { try { sys = require('child_process').execFileSync('/usr/sbin/scutil', ['--proxy'], { encoding: 'utf8', timeout: 3000 }).replace(/\s+/g, ' ').slice(0, 400); } catch (e) {} }
   const file = path.join(os.homedir(), '.clodexcut', 'svyaz.txt');
   const rep = ['Отчёт о связи ClodexCut, ' + new Date().toISOString(), 'Система: ' + process.platform + ' ' + os.release() + ', ' + process.arch,
-    'Мозг: ' + who + ' (' + (exe || 'не найден') + ')', 'Сервер: ' + host,
-    'Напрямую: ' + p.direct, 'Через прокси: ' + p.via, 'Прокси из окружения: ' + (noAuth(proxyUrl()) || 'нет'), 'NO_PROXY: ' + (process.env.NO_PROXY || process.env.no_proxy || 'нет'),
-    sys ? 'Системный прокси (Mac): ' + sys : '', '', 'Что ответила нейросеть:', String(errText || '').trim().slice(-1500)].filter((x) => x !== '').join('\n');
+    'Мозг: ' + who + ' (' + (exe ? scrub(exe) : 'не найден') + ')', 'Сервер: ' + host,
+    'Напрямую: ' + p.direct, 'Через прокси: ' + p.via, 'Прокси из окружения: ' + scrub(noAuth(proxyUrl()) || 'нет'), 'NO_PROXY: ' + ((v) => v ? 'задан, записей ' + v.split(/[,;\s]+/).filter(Boolean).length : 'нет')(process.env.NO_PROXY || process.env.no_proxy || ''),
+    sys ? 'Системный прокси (Mac): ' + scrub(sys) : '', '', 'Что ответила нейросеть:', scrub(String(errText || '').trim().slice(-1500))].filter((x) => x !== '').join('\n');
   try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, rep + '\n'); } catch (e) {}
   const line = p.ok
     ? `Связь с сервером ${who} есть, но соединение оборвалось. Нажми ещё раз. Если повторится: перезапусти VPN и пришли файл ${file}`
@@ -260,4 +277,4 @@ async function netReport(brain, exe, errText) {
   return { line, file, ok: p.ok };
 }
 
-module.exports = { netTrouble, netReport, probe, spawnProtected, execFileProtected, ffSpawn, ffExecFile, MAC, PYTHON: findPython() || (MAC ? 'python3' : 'python'), findPython, which, findClaude, findCodex, findNode, killTree, openFile, brainDir };
+module.exports = { scrub, netTrouble, netReport, probe, spawnProtected, execFileProtected, ffSpawn, ffExecFile, MAC, PYTHON: findPython() || (MAC ? 'python3' : 'python'), findPython, which, findClaude, findCodex, findNode, killTree, openFile, brainDir };

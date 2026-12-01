@@ -166,3 +166,14 @@ html.kt-driving, html.kt-driving * { cursor: none !important; }
 .kt.caption-dock .kt-body p { display: block; margin: 3px 0 0; font-size: 11px; line-height: 1.2; }
 .kt.caption-dock .kt-foot { margin: 0 0 0 auto; }
 .kt.caption-dock .kt-dots { display: none; }
+
+/* 29.11 аудит Codex А-U2: в маленьком окне (620×480) каталог слева, параметры и подпись забирали всё место, кадр эффекта
+   в «Знакомстве» сжимался до 0×0. Узко = открытый продукт на всю ширину (крестик возвращает каталог); низко = подпись уступает кадру */
+@media (max-width: 800px) {
+  body.has-info .pane[data-pane="apps"] { grid-template-columns: minmax(0,1fr); }
+  body.has-info #apps { display: none; }
+}
+@media (max-height: 600px) {
+  #info.touring .cap { display: none; }
+  #info .stage { min-height: 110px; }
+}

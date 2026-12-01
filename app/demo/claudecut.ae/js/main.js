@@ -1037,6 +1037,7 @@ $('newChat').addEventListener('click', () => {
   showMenu(false);
   if (running) return;
   sessionId = null;
+  refs = []; refUI();   // аудит 30.11 AE-1: вложенный референс не уходит в новый разговор
   try { localStorage.removeItem(sKey('cc.session')); } catch (e) {}
   setMeter(0);
   log.innerHTML = '';

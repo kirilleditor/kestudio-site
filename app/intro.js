@@ -4,7 +4,10 @@
    окно проявляется, карточки встают по очереди. Около 1,9 с, один раз при запуске. Без движения: если в системе выключены анимации
    или окно открыто для снимка проверки (?nointro). Подключается в <head>, чтобы интерфейс не мелькнул до заставки. */
 (function () {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]nointro/.test(location.search)) return;
+  // 30.11 его слова: сводка обновлений открывалась посреди заставки, и знак «не успевая дойти… просто пропадает, а не растворяется
+  // в кнопку». KE_INTRO = обещание «заставка кончилась, знак сел, карточки встали»: сводка (app.js newsOnce) ждёт его
+  let done = () => {}; window.KE_INTRO = new Promise((r) => { done = r; });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]nointro/.test(location.search)) return done();
   const root = document.documentElement; root.classList.add('intro');
   const E = 'cubic-bezier(.2,.8,.2,1)';
   // 17.11 его слова (Mac): «первые 2–3 запуска… не плавно… рывками… как будто кадры некоторые пропускались». Заставка стартовала
@@ -45,5 +48,6 @@
     A(o, [{ backgroundColor: 'rgba(' + bg + ',1)' }, { backgroundColor: 'rgba(' + bg + ',0)' }], { duration: 560 });
     await A(tile, [{ transform: 'none' }, { transform: `translate(${dx}px, ${dy}px) scale(${k})` }], { duration: 620, easing: 'cubic-bezier(.5,0,.1,1)' });
     o.remove(); setTimeout(() => root.classList.remove('intro-out'), 900);
+    setTimeout(done, 500);   // карточки встают ещё около 0,45 с после посадки знака
   });
 })();

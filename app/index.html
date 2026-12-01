@@ -10,18 +10,20 @@
 <link rel="stylesheet" href="details.css">
 <link rel="stylesheet" href="intro.css">
 <link rel="stylesheet" href="look.css">
-<link rel="stylesheet" href="../web/web.css?v=2">
-<script src="../web/tame.js?v=15"></script>
-<script src="../web/web-api.js"></script>
+<link rel="stylesheet" href="../web/web.css?v=16">
+<script src="../web/tame.js?v=16"></script>
+<script src="../web/web-api.js?v=16"></script>
 <script src="i18n.js"></script>
 <script src="look.js"></script>
 <script src="intro.js"></script>
 </head>
 <body>
+  <!-- 01.12 золотой градиент значков «Материалов» и «Обучения»: один на страницу и в видимом месте (из скрытой вкладки url(#mg) не рисуется) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient></defs></svg>
   <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
   <header class="bar">
     <div class="brand" id="brand" role="button" tabindex="0" aria-label="KE Studio: KirillEditor Studio"><span class="logo-t" aria-hidden="true"><img src="logo-mark.png" alt=""></span><b aria-hidden="true">K<span class="bx">irill</span>E<span class="bx">ditor</span> Studio<span class="pro" data-i18n-skip>Pro</span></b></div>
-    <nav class="seg" id="tabs"><button class="on" data-tab="apps">Продукты</button><button data-tab="setup">Настройка</button></nav>
+    <nav class="seg" id="tabs"><button class="on" data-tab="apps">Продукты</button><button data-tab="mats">Материалы</button><button data-tab="learn">Обучение</button><button data-tab="setup">Настройка</button></nav>
     <!-- 26.11 его слова: «В продуктах B, чтобы справа сверху было „Получить Pro“»: видна без ключа на обеих вкладках -->
     <div class="bar-r"><button class="btn-key pro-top" id="proTop" hidden><svg viewBox="0 0 24 24"><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg><span>Получить Pro</span></button>
     <div class="win"><button id="wMin" title="Свернуть" aria-label="Свернуть"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button id="wClose" title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3 3 9"/></svg></button></div></div>
@@ -31,6 +33,16 @@
     <!-- Программы: что можно поставить. Карточки рисует app.js из списка APPS -->
     <section class="pane" data-pane="apps">
       <div id="apps"></div>
+    </section>
+
+    <!-- 01.12 Материалы: платное для Pro (навыки Claude, музыка, наработки, курсы). Карточки рисует app.js drawMats из S.mats -->
+    <section class="pane" data-pane="mats" hidden>
+      <div id="mats"></div>
+    </section>
+
+    <!-- 01.12 круг 3 (его слова: «обучение в отдельную вкладку… пока что просто там будет написано „скоро“… нельзя на них ничего кликнуть»): плитки рисует app.js drawLearn -->
+    <section class="pane" data-pane="learn" hidden>
+      <div id="learn"></div>
     </section>
 
     <!-- Настройка: мозг, инструменты, ключ, шрифты -->
@@ -56,17 +68,17 @@
     <div class="links"><button class="link fb-link" id="fbLink" data-act="fb" hidden title="Нашёл ошибку или есть идея для KE Studio Pro? Напиши мне"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2 6.8 9.2M14 2 9.6 14l-2.8-4.8L2 6.4z"/></svg>Написать автору</button><button class="link" id="refresh" title="Спросить облако о новых версиях и заново проверить установленное">Проверить обновления</button><button class="link" id="clean">Переустановить начисто</button></div>
   </footer>
   <!-- сводка обновлений: тихое окно поверх, закрывается кнопкой или кликом мимо -->
-  <div class="news" id="newsBox" hidden data-act="news-close"><div class="news-card" onclick="event.stopPropagation()"><div id="newsBody"></div><button class="btn" data-act="news-close">Понятно</button></div></div>
+  <div class="news" id="newsBox" hidden data-act="news-close"><div class="news-card"><div id="newsBody"></div><button class="btn" data-act="news-close">Понятно</button></div></div>
   <!-- 26.11 обратная связь (его слова: «уместно… чтобы не отвлекала… только у подписчиков Pro… могли её скрыть… лучшая идея… бесплатный месяц»):
        тихая ссылка внизу только с ключом Pro → окно → бот KE PRIVATE → Кириллу в Telegram. Скрыть: в этом же окне, вернуть: «Настройка», строка версии -->
-  <div class="news" id="fbBox" hidden data-act="fb-close"><div class="news-card fb-card" onclick="event.stopPropagation()">
+  <div class="news" id="fbBox" hidden data-act="fb-close"><div class="news-card fb-card">
     <div class="fb-head"><h4>Написать автору</h4><nav class="seg fb-kind" id="fbKind"><button class="on" data-act="fb-kind" data-k="bug">Ошибка</button><button data-act="fb-kind" data-k="idea">Идея</button></nav></div>
     <p class="fb-t" data-k="bug">Напиши как можно конкретнее: в каком продукте KE Studio ошибка, что делал и что случилось. Так я быстрее найду и исправлю это в следующих обновлениях.</p>
     <p class="fb-t" data-k="idea" hidden>Чего не хватает в KE Studio Pro? Опиши идею и как она помогла бы в монтаже.</p>
     <p class="fb-t fb-gift" data-k="idea" hidden>Автор лучшей идеи, которую мы добавим в KE Studio Pro, получит месяц Pro бесплатно.</p>
     <textarea id="fbText" maxlength="3000" spellcheck="true" placeholder="Например: ClodexCut для After Effects, «Субтитры из SRT». Выбрал файл, нажал «Поставить», появилась ошибка «…», субтитров нет"></textarea>
     <div class="fb-row"><span class="err" id="fbErr"></span><button class="ghost" data-act="fb-close">Отмена</button><button class="btn" id="fbGo" data-act="fb-send">Отправить</button></div>
-    <div class="fb-foot"><small class="fb-soft">Пожалуйста, без спама: одно подробное сообщение лучше десяти коротких. Вместе с текстом уйдут версия KE Studio, система и код компьютера.</small></div>
+    <div class="fb-foot"><small class="fb-soft">Пожалуйста, без спама: одно подробное сообщение лучше десяти коротких. Вместе с текстом уйдут версия KE Studio, система, код компьютера и, если Pro через Telegram, твой ник.</small></div>
   </div></div>
   <script src="news.js"></script>
   <script src="app.js"></script>

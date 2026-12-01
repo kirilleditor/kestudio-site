@@ -285,7 +285,12 @@ server.on('error', (e) => {
   add('msg err', esc('Мост с Premiere не запустился: ' + e.code +
     (e.code === 'EADDRINUSE' ? ' — порт ' + PORT + ' занят (панель открыта дважды?).' : '')));
 });
+// 30.11 аудит: как в AE (15.11): порт занят (второй Premiere, зависший CEP) = общий файл подключения не трогаем, нейросеть не запускаем.
+// Иначе эта панель переписывала chernovik-mcp.json своим токеном, а её вызовы шли в чужой мост и получали 403 «Токен устарел»
+let bridgeOk = false;
+const BRIDGE_DOWN = 'Мост с Premiere не запустился (порт ' + PORT + ' занят): закрой второй Premiere или перезапусти этот';
 server.listen(PORT, '127.0.0.1', () => {
+  bridgeOk = true;
   // Write the MCP config right away so Claude in the desktop app can reach the bridge too, not only panel chats.
   const nodeExe = findNode();
   if (nodeExe && licOk()) writeMcpConfig(nodeExe);   // без ключа файла подключения нет: появится после активации (событие cc-licensed)
@@ -345,7 +350,8 @@ function stylesDir() {
   return stylesDirDefault();
 }
 function stylesDirDefault() {
-  if (IS_BUILD) return null;                  // в сборке его стили не показываем: человек привязывает свою папку
+  // 30.11 его слова: «стили, которые шли бы уже в комплекте»: в сборке по умолчанию стили «KE Studio 1…4» из самой панели (свою папку можно привязать)
+  if (IS_BUILD) { const d = path.join(WORKDIR, '04_Инструменты и шаблоны', 'Стили субтитров'); return fs.existsSync(d) ? d : null; }
   try {
     const m = fs.readFileSync(path.join(WORKDIR, STYLES_NOTE), 'utf8').match(/Папка:\s*`([^`]+)`/);
     const dir = m && (path.isAbsolute(m[1]) ? m[1] : path.join(WORKDIR, m[1]));   // в мозге — путь от корня мозга
@@ -695,7 +701,9 @@ function fillStyles() {
   $('style').classList.toggle('no-styles', !files.length);
   $('style').innerHTML = files.length ? files.map((f) => `<option value="${esc(f)}">${esc(f.replace(/\.prtextstyle$/i, ''))}</option>`).join('') +
     '<option value="">без стиля</option>' : '<option value="">не привязан · привяжи папку в ≡ → «Мои папки»</option>';
-  $('style').value = files.includes(last) ? last : (files[0] || '');
+  // 30.11: в сборке стиль сам не выбирается (стили «KE Studio 1…4» в списке, по умолчанию «без стиля»): стиль ставит capstyle.py,
+  // а он пока перекрашивает все дорожки субтитров проекта (аудит Codex 30.11), пусть человек включает его сам
+  $('style').value = files.includes(last) ? last : (IS_BUILD ? '' : files[0] || '');
 }
 function chosenStyleFile() {
   const f = $('style').value, dir = stylesDir();
@@ -1128,7 +1136,7 @@ updateUI();
 /* ---------- Claude Code ---------- */
 
 
-window.addEventListener('cc-licensed', () => { const n = findNode(); if (n) try { writeMcpConfig(n); } catch (e) {} });
+window.addEventListener('cc-licensed', () => { const n = findNode(); if (n && bridgeOk) try { writeMcpConfig(n); } catch (e) {} });
 function writeMcpConfig(nodeExe) {
   const file = path.join(os.tmpdir(), 'chernovik-mcp.json');
   fs.writeFileSync(file, JSON.stringify({
@@ -1226,14 +1234,14 @@ try { engine = localStorage.getItem('chk.engine') || 'claude'; } catch (e) {}
 
 // Свой config.toml монтажёра не грузим (там чужие MCP — как --strict-mcp-config у Claude); файлы только читать.
 // MCP Premiere — через -c, без правки config.toml; вызовы инструментов проходят без подтверждений (проверено 22.10).
-function codexArgs(nodeExe) {
+function codexArgs(nodeExe, noEs) {   // noEs: кнопка, не чат = без premiere_extendscript (как --disallowedTools у Claude)
   const a = ['--json', '--skip-git-repo-check', '--ignore-user-config', '-m', CODEX_MODEL,
     '-c', 'model_reasoning_effort="high"', '-c', 'sandbox_mode="read-only"'];
   // не урезать: без AGENTS.md и списка навыков (project_doc_max_bytes=0, skills.include_instructions=false) −23% токенов,
   // но Astra на стенде 23.10 дважды взял в C0059 ранние дубли (потеряно 14 и 5 с против 0) — см. bench CODEX_SLIM
   const str = (s) => JSON.stringify(s.replace(/\\/g, '/'));
   if (nodeExe) a.push('-c', `mcp_servers.premiere.command=${str(nodeExe)}`, '-c', `mcp_servers.premiere.args=[${str(MCP_SCRIPT)}]`,
-    '-c', `mcp_servers.premiere.env={CHK_PORT="${PORT}",CHK_TOKEN="${TOKEN}",CHK_ENGINE="codex"}`,
+    '-c', `mcp_servers.premiere.env={CHK_PORT="${PORT}",CHK_TOKEN="${TOKEN}",CHK_ENGINE="codex",CHK_NO_ES="${noEs ? 1 : 0}"}`,
     '-c', 'mcp_servers.premiere.default_tools_approval_mode="approve"',
     // у Codex на вызов MCP по умолчанию 60 с; B-roll (до 5 кадров по 12 мин) и автомонтаж идут дольше
     '-c', 'mcp_servers.premiere.tool_timeout_sec=4200');
@@ -1379,6 +1387,7 @@ function runClaude(prompt, act, fresh, cap, dirs) {
   if (!claudeExe) return Promise.reject(new Error(codex ? 'Не нашёл Codex (codex.exe) на компьютере.' : 'Не нашёл Claude Code (claude.exe) на компьютере.'));
   if (!nodeExe) return Promise.reject(new Error('Не нашёл Node.js (node.exe) — он нужен для связи Claude с Premiere.'));
   if (!licOk()) return Promise.reject(new Error(NO_KEY));
+  if (!bridgeOk) return Promise.reject(new Error(BRIDGE_DOWN));
 
   setRunning(act, true);
   setBusy('Думаю…');
@@ -1399,7 +1408,7 @@ function runClaude(prompt, act, fresh, cap, dirs) {
   if (codex) {
     // read-only у Codex читает любые папки, поэтому dirs не нужны; системный промпт — в начало нового разговора
     const resume = sessionId && !fresh;
-    args = ['exec', ...(resume ? ['resume', sessionId] : []), ...codexArgs(nodeExe), '-'];
+    args = ['exec', ...(resume ? ['resume', sessionId] : []), ...codexArgs(nodeExe, act !== 'chat'), '-'];
     if (!resume) prompt = SYSTEM_PROMPT + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
   }
   const onEvent = codex ? handleCodexEvent : handleEvent;

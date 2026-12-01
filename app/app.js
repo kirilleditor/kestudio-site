@@ -15,21 +15,29 @@ const DEMO = {
   ],
   setup: { claude: { found: true, logged: true, path: '~/.local/bin/claude' }, codex: { found: false }, node: { found: true }, python: { found: true }, ffmpeg: { found: false },
     pkgs: { checked: true, miss: ['mediapipe'] }, whisper: { found: false }, fonts: { available: 46, installed: 46 }, remotion: { found: false },
-    paidFonts: [{ name: 'Tactic Sans Extended', use: 'Графика в Premiere', found: false }, { name: 'Gilroy', use: 'Стили субтитров', found: true }, { name: 'Benzin', use: 'Стили субтитров', found: false }] },
+    panelFonts: [{ name: 'Golos Text', use: 'Стиль «KE Studio 1», стили текста в AE', kind: 'free' }, { name: 'Bebas Neue Cyrillic', use: 'Стиль «KE Studio 4»', kind: 'self' },
+      { name: 'Tactic Sans Extended', use: 'Графика в Premiere и AE', kind: 'paid' }], freeFonts: { missing: 3 } },
   key: { ok: false }, machine: 'DEMO0-DEMO0', studio: { update: true },
+  mats: [{ id: 'mat-skill', cat: 'skill', name: 'Скилл монтажа', sub: 'Для Claude, Codex и Antigravity', desc: 'Нейросеть монтирует ролик: нарезка, субтитры и графика на основе моего опыта', status: 'none', locked: true, size: 340000 }],
 };
 const A = window.api || {
   state: async () => DEMO,
   install: async (id) => { await new Promise((r) => setTimeout(r, 1200)); DEMO.apps.find((a) => a.id === id).status = 'installed'; return { ok: true }; },
   remove: async (id) => { DEMO.apps.find((a) => a.id === id).status = 'none'; return { ok: true }; },
-  key: async () => ({ ok: false, why: 'Ключ не подходит' }), login: async () => ({ ok: true }), howTo: async () => ({}), fonts: async () => ({ ok: true }),
-  clean: async () => ({ ok: true }), tools: async () => ({ ok: true }), onProgress: () => {}, onSynced: () => {}, win: () => {},
+  key: async () => ({ ok: false, why: 'Ключ не подходит' }), login: async () => ({ ok: true }), howTo: async () => ({}), fonts: async () => ({ ok: true }), freeFonts: async () => { DEMO.setup.freeFonts.missing = 0; return { ok: true, note: 'Бесплатные шрифты поставлены: 3. Перезапусти Premiere и After Effects' }; },
+  clean: async () => ({ ok: true }), mat: async () => ({ ok: true }), tools: async () => ({ ok: true }), onProgress: () => {}, onSynced: () => {}, win: () => {},
   manual: async () => ({ os: 'Mac', where: 'Программа «Терминал»', steps: [{ t: 'Node.js, Python 3.11, ffmpeg', cmd: 'brew install node python@3.11 ffmpeg', note: 'Проверка: node --version' }] }),
   prompt: async () => ({ ok: true }), copy: async () => ({ ok: true }), getBrain: async () => ({ ok: true }), studio: async () => ({ ok: true }), link: async () => ({ ok: true }),
   check: async () => { await new Promise((r) => setTimeout(r, 900)); return { ok: false, why: 'Нет связи с Claude: программа не достаёт до api.anthropic.com. Включи VPN и нажми ещё раз' }; },
 };
 
 let S = null;
+// 29.11 аудит Codex А-L3: вместо «Полный доступ» видно, какой у человека Pro: навсегда, подписка до даты или ключ до даты
+function keyTerm() {
+  const u = S && S.key && S.key.until; if (!u) return 'KE Studio Pro навсегда';
+  const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(u), d = m ? (LANG === 'en' ? `${m[2]}/${m[3]}/${m[1]}` : `${m[3]}.${m[2]}.${m[1]}`) : u;
+  return (S.key.sub ? T('Подписка KE PRIVATE до') : T('KE Studio Pro до')) + ' ' + d;
+}
 // 26.11 «Написать автору» (было «Идея или ошибка»): только с ключом Pro; ссылка внизу не скрывается: маленькая, не мешает (27.11 его слова)
 let FB_KIND = 'bug';
 const fbShow = () => { $('fbLink').hidden = !(S && S.key.ok); };   // 27.11 он: скрывать не нужно
@@ -53,7 +61,7 @@ function drawApps() {
     // 16.11 его слова: «чтобы иконки отличались… навожусь на KE Glow и на KE Shadow и уже визуально понимаю, за что они отвечают»:
     // у эффектов свой значок-картинка (светящаяся точка, предмет с длинной тенью), при наведении на карточку он оживает; «Ae» уходит в уголок
     const ic = a.img ? `<img src="${esc(a.img)}" alt="">` : FX_IC[a.id] ? `<span class="fx-ic fx-${esc(a.id)}"><i></i></span><span class="badge">${esc(a.icon)}</span>` : a.ext || a.adobe ? `<span class="adobe">${esc(a.icon)}</span>` : esc(a.icon);
-    return `<article class="card${st === 'unavailable' ? ' off' : ''}" data-id="${esc(a.id)}">
+    return `<article class="card${st === 'unavailable' ? ' off' : ''}" data-id="${esc(a.id)}" tabindex="0" role="button" aria-label="${esc(a.name + ' ' + (a.sub || ''))}">
       <div class="head"><div class="app-ic${a.dark ? ' dark' : ''}">${ic}</div><div class="names"><h3>${esc(a.name)}</h3><div class="for">${esc(a.sub || '')}</div></div></div>
       <p>${esc(a.desc)}</p>
       <div class="act">${state}<div class="btns">${rm}${main ? `<button class="btn" data-act="install">${main}</button>` : ''}${lock ? `<button class="btn-key" data-act="pro">${KEY_SVG}<span>Ключ</span></button>` : ''}</div></div>
@@ -66,6 +74,60 @@ function drawApps() {
     const list = S.apps.filter((a) => kindOf(a) === k);
     return list.length ? `<section class="sec"><h2>${esc(SEC[k] || k)}</h2><div class="grid">${list.map(card).join('')}</div></section>` : '';
   }).join('');
+}
+
+// 01.12 «Материалы» (его слова: «чтобы было ещё место… скачать при подписке на Pro… мой пак музыки, мои наработки, скиллы, ролики
+// обучения по типу курса»). Те же карточки, что у продуктов; материал качает бот KE PRIVATE по ключу (engine.js matGet).
+// Категория без материалов = тихая карточка в ряду «Скоро»; новый материал = строка в engine.js MATS и в release.py MATS.
+// Круг 2 (его слова): без Pro «просто недоступно в бесплатной версии» (никаких кнопок); скилл «для нейронки», не значок Claude
+// («можно загрузить ещё и в Codex, и в Antigravity»); значки «интереснее, продающие»: своя тёмная плитка, один золотой акцент
+// (как ключ в «Настройке»), при наведении предмет оживает; ролики обучения отдельным блоком плиток-видео по 3 в ряд
+// круг 6 (его слова: «в материал я бы добавил ещё шрифты. И SFX… если у нас есть музыка, ещё саунд-эффекты»)
+const MAT_CATS = [['skill', 'Скиллы для нейросетей'], ['music', 'Музыка'], ['sfx', 'Звуки'], ['presets', 'Пресеты'], ['graphics', 'Графика'], ['fonts', 'Шрифты']];
+const GOLD = '';   // золотой градиент #mg один на страницу (ui/index.html): внутри скрытой вкладки он не рисуется на других вкладках
+const MAT_IC = {
+  // таймлайн: три клипа на дорожках и золотая линия воспроизведения (при наведении едет)
+  skill: `<svg viewBox="0 0 24 24">${GOLD}<rect class="cl" x="3" y="6" width="9" height="3" rx="1.2"/><rect class="cl" x="7" y="11" width="13" height="3" rx="1.2"/><rect class="cl" x="3" y="16" width="7" height="3" rx="1.2"/><g class="ph"><rect x="13.7" y="4" width="1.6" height="17" rx=".8" fill="url(#mg)"/><path d="M12.4 2.6h3.6v1.6l-1.8 1.7-1.8-1.7z" fill="url(#mg)"/></g></svg>`,
+  // пластинка: дорожки и золотая середина (при наведении крутится)
+  music: `<svg viewBox="0 0 24 24">${GOLD}<g class="rec"><circle cx="12" cy="12" r="9" fill="#0e0f13" stroke="rgba(255,255,255,.28)" stroke-width="1"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="rgba(255,255,255,.1)"/><circle cx="12" cy="12" r="5" fill="none" stroke="rgba(255,255,255,.08)"/><path d="M5.6 8.4a7.4 7.4 0 0 1 3.4-3.3" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.1" stroke-linecap="round"/><circle cx="12" cy="12" r="2.8" fill="url(#mg)"/><circle cx="12" cy="12" r=".8" fill="#0e0f13"/></g></svg>`,
+  // ползунки цвета, как в Lumetri: золотые ручки (при наведении встают на место)
+  presets: `<svg viewBox="0 0 24 24">${GOLD}<path class="tr" d="M6.5 4v16M12 4v16M17.5 4v16"/><circle class="k1" cx="6.5" cy="14" r="2.2" fill="url(#mg)"/><circle class="k2" cx="12" cy="8.5" r="2.2" fill="url(#mg)"/><circle class="k3" cx="17.5" cy="12.5" r="2.2" fill="url(#mg)"/></svg>`,
+  // звуковая волна: столбики разной высоты, середина золотая (при наведении волна «дышит»)
+  sfx: `<svg viewBox="0 0 24 24">${GOLD}<g class="wv"><rect x="3.2" y="10" width="2" height="4" rx="1" class="cl"/><rect x="6.6" y="7.5" width="2" height="9" rx="1" class="cl"/><rect x="10" y="4" width="2" height="16" rx="1" fill="url(#mg)"/><rect x="13.4" y="6.5" width="2" height="11" rx="1" fill="url(#mg)"/><rect x="16.8" y="9" width="2" height="6" rx="1" class="cl"/><rect x="20.2" y="10.8" width="1.6" height="2.4" rx=".8" class="cl"/></g></svg>`,
+  // шрифт: большая «Aa», «A» светлая, «a» золотая (при наведении буквы чуть расходятся)
+  fonts: `<svg viewBox="0 0 24 24">${GOLD}<path class="fa" d="M2.6 19.2 8 4.8h1.4l5.4 14.4M4.7 14.1h7.9" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path class="fb" d="M15.4 11.6c.7-.9 1.7-1.3 2.8-1.3 1.7 0 2.7 1 2.7 2.7v6.2M20.9 14.6c-3.4 0-5.6.8-5.6 2.6 0 1.2 1 2 2.3 2 1.8 0 3.3-1.4 3.3-3.2" fill="none" stroke="url(#mg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  // стопка картинок: задняя повёрнута, на передней горы и золотое солнце (при наведении расходятся)
+  graphics: `<svg viewBox="0 0 24 24">${GOLD}<rect class="bk" x="5" y="4.5" width="14" height="11" rx="2" transform="rotate(-9 12 10)"/><g class="fr"><rect x="4" y="8" width="16" height="12" rx="2" fill="#16181e" stroke="rgba(255,255,255,.5)" stroke-width="1.2"/><path d="m6.5 17.5 4-4.2 2.6 2.6 1.8-1.7 2.6 3.3z" fill="rgba(255,255,255,.55)"/><circle cx="15.6" cy="11.4" r="1.6" fill="url(#mg)"/></g></svg>`,
+};
+const MAT_SOON = { skill: ['Новые скиллы', 'Скоро новые скиллы', 'Для Claude, Codex и Antigravity'], music: ['Пак музыки', 'Музыка, которую я ставлю в ролики', 'Для роликов'], presets: ['Пресеты и заготовки', 'Мои пресеты для Premiere и After Effects', 'Premiere и After Effects'], graphics: ['Графика', 'Иконки, картинки и референсы', 'Для моушна'],
+  sfx: ['Пак звуков', 'Звуки, которые я ставлю под графику и переходы', 'SFX для роликов'], fonts: ['Шрифты', 'Шрифты, которыми я делаю субтитры и графику', 'Для субтитров и графики'] };
+// ролики обучения: своя вкладка (круг 3), пока заготовки «Скоро», ничего не нажимается (его слова: «нельзя на них ничего кликнуть… ничего не происходит»);
+// темы его словами 01.12; появятся видео = список придёт из каталога, как материалы
+const LESSONS = ['Как пользоваться KE Studio', 'Скилл монтажа в Claude, Codex и Antigravity', 'Как правильно пользоваться нейросетями', 'Логика мышления монтажёра',
+  'Куда вложить первые деньги', 'Где искать клиентов'];   // круг 5: шестой про клиентов; рабочее место внутри «первых денег», в названии не раскрываем (его слова: «смысл смотреть, когда уже сам написан»)
+function drawMats() {
+  const card = (m) => {
+    const st = m.status, lock = m.locked && st !== 'unavailable';
+    const state = st === 'unavailable' ? `<span class="state off">${esc(m.why || 'Скоро')}</span>` : lock ? '<span class="state off"><i></i>Недоступно в бесплатной версии</span>'
+      : st === 'installed' ? '<span class="state ok"><i></i>Скачано</span>' : st === 'update' ? '<span class="state warn"><i></i>Есть обновление</span>'
+      : `<span class="state off">Не скачано${m.size ? ' · ' + mb(m.size) : ''}</span>`;
+    const main = lock || st === 'unavailable' ? '' : st === 'update' ? 'Обновить' : st === 'none' ? 'Скачать' : '';
+    const open = !lock && (st === 'installed' || st === 'update') ? '<button class="ghost" data-act="mat-open">Открыть</button>' : '';
+    return `<article class="card mat${st === 'unavailable' ? ' off' : ''}" data-id="${esc(m.id)}" data-mat="1">
+      <div class="head"><div class="app-ic mat-ic">${MAT_IC[m.cat] || ''}</div><div class="names"><h3>${esc(m.name)}</h3><div class="for">${esc(m.sub || '')}</div></div></div>
+      <p>${esc(m.desc)}</p>
+      <div class="act">${state}<div class="btns">${open}${main ? `<button class="btn" data-act="install">${main}</button>` : ''}</div></div>
+      <div class="msg"></div>
+    </article>`;
+  };
+  // категории с материалами идут своими разделами, пустые собраны в один ряд «Скоро» (столбик пустых разделов растягивал окно)
+  const list = S.mats || [], has = (k) => list.some((m) => m.cat === k), sec = (h, inner, cls) => `<section class="sec"><h2>${esc(h)}</h2><div class="${cls || 'grid'}">${inner}</div></section>`;
+  const soon = MAT_CATS.filter(([k]) => !has(k)).map(([k, h]) => card({ id: 'soon-' + k, cat: k, name: MAT_SOON[k][0], sub: MAT_SOON[k][2] || h, desc: MAT_SOON[k][1], status: 'unavailable', why: 'Скоро' })).join('');
+  $('mats').innerHTML = MAT_CATS.filter(([k]) => has(k)).map(([k, h]) => sec(h, list.filter((m) => m.cat === k).map(card).join(''))).join('') + (soon ? sec('Скоро', soon) : '');
+}
+function drawLearn() {
+  $('learn').innerHTML = '<div class="lessons">' + LESSONS.map((t, i) => `<article class="lesson"><div class="thumb"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="play"><svg viewBox="0 0 24 24">${GOLD}<path d="M9.5 7.2v9.6l7.6-4.8z" fill="url(#mg)"/></svg></span></div>
+    <div class="cap"><b>${esc(t)}</b><small>Скоро</small></div></article>`).join('') + '</div>';
 }
 
 function row(k, title, sub, pill, btn) {
@@ -86,6 +148,8 @@ const IC = {
   // 17.11 его слова: «у инструментов тёмная подложка, а у кодекса и Клода нет… они очень сильно выделяются»: все значки на одной плитке
   claude: '<span class="s-ic s-brand"><img src="logo-claude.webp" alt=""></span>',
   codex: '<span class="s-ic s-brand"><img src="logo-codex.webp" alt=""></span>',
+  // 01.12: знак Antigravity нарисован простой аркой в его цветах, без чужой картинки
+  antigravity: '<span class="s-ic s-brand"><svg viewBox="0 0 24 24" width="22" height="22"><defs><linearGradient id="agg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4f8cff"/><stop offset=".55" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient></defs><path d="M4.5 19.5C6 12 8.6 5 12 5s6 7 7.5 14.5" fill="none" stroke="url(#agg)" stroke-width="3" stroke-linecap="round"/></svg></span>',
   // 17.11 его слова: «иконки инструментов и ключа в нашем стиле, чтобы не выглядели настолько обычно». Как значки эффектов: тёмная плитка,
   // предмет со светом, при наведении на строку оживает. Инструменты = три ползунка настройки, ключ = золотой ключ
   tools: '<span class="s-ic s-tools"><i></i><i></i><i></i></span>',
@@ -148,14 +212,16 @@ function watchTools() {
     if (r.state === 'ok') say([st.node, st.python, st.ffmpeg, st.whisper, st.remotion].every((x) => x && x.found) && pk.checked && !pk.miss.length ? 'Все 6 инструментов готовы' : '');
   }, 5000);
 }
-// 24.11 его слова: «написать… шрифты, которые я использую… человек уже сам решает, как их скачать». Платные в комплект не входят:
-// только список со статусом, без кнопки. Без них графика и стили берут запасной шрифт из системы
-// 24.11 его слова: «мои шрифты нужно положить внутрь инструментов»: подраздел под списком инструментов, в общий счёт не входит
-function paid(list) {
+// 24.11 его слова: «мои шрифты нужно положить внутрь инструментов»: подраздел под списком инструментов, в общий счёт не входит.
+// 30.11 его слова: «написать все шрифты, которые используются… маленькая кнопочка „Установить все бесплатные“… чтобы не мешала дизайну»:
+// все шрифты панелей и стилей, у каждого тихая пометка (не «Есть / Нет», 26.11), кнопка справа в заголовке, пока хоть одного бесплатного нет
+const FONT_KIND = { free: 'бесплатный', self: 'скачать самому', paid: 'платный', mac: 'есть на Mac' };
+function paid(list, free) {
   if (!list.length) return '';
   // 24.11 его слова: «чтобы мои шрифты отличалась вкладка… чуть правее»: свой блок со сдвигом и линией слева
-  return `<div class="t-group"><p class="t-sub"><b>${esc('Шрифты панели')}</b><span>${esc('Используются в графике и стилях. Платные, в комплект не входят: без них берётся похожий шрифт из системы')}</span></p>
-    <div class="t-list">${list.map((f) => `<div class="t-it"><span class="t-n" data-i18n-skip>${esc(f.name)}</span><span class="t-d">${esc(f.use)}</span></div>`).join('')}</div></div>`;   // 26.11 его слова: «шрифты панели… просто их подписать… без „есть“»: только список, без статуса
+  return `<div class="t-group"><div class="t-head"><p class="t-sub"><b>${esc('Шрифты панели')}</b><span>${esc('Бесплатные ставятся вместе с панелью. Без остальных берётся похожий шрифт из системы')}</span></p>
+    ${free && free.missing ? `<button class="link t-free" data-act="free-fonts">${esc('Установить все бесплатные')}</button>` : ''}</div>
+    <div class="t-list">${list.map((f) => `<div class="t-it"><span class="t-n" data-i18n-skip>${esc(f.name)}</span><span class="t-d">${esc(f.use)}</span><span class="t-k">${esc(FONT_KIND[f.kind] || '')}</span></div>`).join('')}</div></div>`;
 }
 function drawSetup() {
   const s = S.setup;
@@ -184,7 +250,7 @@ function drawSetup() {
   const tools = `<div class="row tools can-fold${tsh ? ' shut' : ''}" data-k="tools">${foldIc('tools', IC.tools, tsh)}<div class="tx"><b>Инструменты</b><small>Для субтитров, пауз и зумов</small></div>
     <div class="st">${all ? pill('ok', 'Есть') : pill('warn', have + ' из ' + items.length)}</div>
     ${fold(`<div class="t-list">${items.map(([n, d, ok]) => `<div class="t-it"><span class="t-n">${esc(n)}</span><span class="t-d">${esc(d)}</span><span class="t-s ${ok === true ? 'ok' : ok === null ? 'wait' : 'no'}">${ok === true ? 'Есть' : ok === null ? 'Проверяю' : 'Нет'}</span></div>`).join('')}</div>
-    ${paid(s.paidFonts || [])}
+    ${paid(s.panelFonts || [], s.freeFonts)}
     ${all ? '' : toolsHint(s)}
     ${all ? '' : `<div class="t-ways">${way('tools', 'Нейросетью', 'Поставит всё сама')}${way('prompt', 'Промпт', 'Скопировать для своей нейросети')}${way('manual', 'Сам', 'Команды по шагам')}</div>`}`)}</div>`;
   // 15.11 его слова «не повторялось»: подпись говорит, зачем это, статус — есть ли, кнопка — что сделать
@@ -192,6 +258,9 @@ function drawSetup() {
   const fx = document.activeElement && document.activeElement.id === 'lkText' ? document.activeElement.selectionStart : -1;
   $('setup').innerHTML = [
     brain('claude', 'Claude Code'),
+    // 01.12 его слова: «добавить мозг антигравити… сразу после Claude кода, а кодекс будет третий… пока мы идеально не настроим… soon».
+    // Готов движок = заменить строку на brain('antigravity', 'Antigravity') и научить engine.js находить его, как Claude и Codex
+    row('antigravity', 'Antigravity', 'В разработке, скоро можно будет подключить', pill('off', 'Скоро')),
     // 15.11 его слова: «кодекс — это не запасной мозг. Это мозг, который человек может включить просто потому, что захочет… Это его выбор»
     brain('codex', 'Codex'),
     tools,
@@ -203,7 +272,7 @@ function drawSetup() {
     // 19.11 его слова: «два варианта на английском и на русском»: язык по системе, здесь можно сменить; названия языков не переводятся.
     // Место (его слова тем же днём): «в самом низу, но выше ключа. То есть под видом»
     row('lang', 'Язык', 'Язык окна KE Studio', `<div class="seg lang-seg" data-i18n-skip>${[['ru', 'Русский'], ['en', 'English']].map(([v, n]) => `<button data-lang="${v}"${v === LANG ? ' class="on"' : ''}>${n}</button>`).join('')}</div>`),
-    S.key.ok ? `<div class="row key-on${KEY_SEEN ? '' : ' first'}" data-k="key"><div class="ic">${IC.key}</div><div class="tx"><b>Ключ</b><small>Полный доступ: KE Studio Pro</small></div><div class="st">${pill('ok', 'Активен')}</div></div>`
+    S.key.ok ? `<div class="row key-on${KEY_SEEN ? '' : ' first'}" data-k="key"><div class="ic">${IC.key}</div><div class="tx"><b>Ключ</b><small>${esc(keyTerm())}</small></div><div class="st">${pill('ok', 'Активен')}</div></div>`
       // 26.11 его слова: «видишь „ключ нужен“ и „ввести“… а откуда у него ключ, если он не приобрёл Pro»: без ключа строка продаёт Pro, ключ вторым
       : row('key', 'KE Studio Pro', '', '', `<button class="link key-have" data-act="key">У меня есть ключ</button><button class="btn-key" data-act="get-pro">${KEY_SVG}<span>Получить Pro</span></button>`),
   ].join('');
@@ -212,7 +281,7 @@ function drawSetup() {
   // нужна… без нуля». Не карточка, а тихая строка под списком: версия растёт сама с каждым выпуском (0.1, 0.2…), рядом обновление
   // 18.11 его слова: «здесь должно быть KE Studio Pro… когда ты активируешь»: строка версии с активным ключом
   $('verLine').innerHTML = `<span>${S.key.ok ? 'KE Studio Pro' : 'KE Studio'}</span><b>${esc(S.version)}</b>` + (S.studio && S.studio.update
-    ? `<button class="link new" data-act="studio">${S.studio.self ? 'Обновить до новой версии' : 'Скачать новую версию'}</button>` : '<span class="v-ok">последняя версия</span>')
+    ? `<button class="link new" data-act="studio">${S.studio.self ? 'Обновить до новой версии' : 'Скачать новую версию'}</button>` : S.cloud && !S.cloud.ok ? '<span class="v-ok">обновления проверить не удалось</span>' : '<span class="v-ok">последняя версия</span>')   // 29.11 аудит: без связи не врём «последняя»
     + (newsFor().length ? '<button class="link" data-act="news">что нового</button>' : '')
     // 17.11 его мысль («made by Kirill Editor… со ссылкой на мой Инстаграм… может, не сейчас, не уверен»): тихая подпись в той же строке
     // 17.11 правки.docx: «Сделал kirilleditor – должно быть что то в стиле made by kirilleditor»
@@ -222,7 +291,8 @@ function drawSetup() {
   if (S.key.ok) KEY_SEEN = true;
   $('machCode').textContent = S.machine || '';
   $('keyDot').className = 'dot' + (S.key.ok ? ' ok' : '');
-  $('footNote').textContent = S.key.ok ? 'Ключ активен' : 'Ключ не введён';
+  // 29.11 аудит Codex А-L3: истёк или отключён = не «Ключ не введён», а что случилось
+  $('footNote').textContent = S.key.ok ? 'Ключ активен' : /Срок ключа вышел/.test(S.key.why || '') ? 'Срок Pro вышел' : /отключён/.test(S.key.why || '') ? 'Доступ Pro отключён' : 'Ключ не введён';
   $('proTop').hidden = !!S.key.ok;
   fbShow();
   // 18.11 его слова: «активированная версия с полным доступом называется теперь KE Studio Pro, а бесплатная версия просто KE Studio»
@@ -248,7 +318,8 @@ function newsOnce() {   // первый запуск ничего не пока�
   let seen = null; try { seen = localStorage.getItem('ke.news'); } catch (e) {}
   const n = verN(); if (!n) return;
   try { localStorage.setItem('ke.news', n); } catch (e) {}
-  if (seen !== null && +seen < n && (window.NEWS || []).some((x) => x.n === n)) showNews();
+  // 30.11: не поверх заставки, а после неё (intro.js KE_INTRO); заставка сломалась = через 4 с всё равно
+  if (seen !== null && +seen < n && (window.NEWS || []).some((x) => x.n === n)) Promise.race([window.KE_INTRO, new Promise((r) => setTimeout(r, 4000))]).then(showNews);
 }
 
 // «Сам»: команды по шагам, у каждой своя кнопка «Скопировать»
@@ -264,14 +335,29 @@ async function showManual() {
 }
 
 try { if ((new URLSearchParams(location.search).get('pro') || localStorage.getItem('ke.pro')) === '1') { $('brand').classList.add('pro'); document.title = 'KE Studio Pro'; } } catch (e) {}   // до первого состояния: как в прошлый раз
-async function refresh(force) { S = await A.state(force === true); document.documentElement.classList.toggle('os-mac', S.os === 'mac'); drawApps(); drawSetup(); }
+async function refresh(force) { S = await A.state(force === true); document.documentElement.classList.toggle('os-mac', S.os === 'mac'); drawApps(); drawMats(); drawLearn(); drawSetup(); }
 A.onSynced(() => refresh());   // облако ответило позже, чем нарисовалось окно
 // лёгкая сборка качает продукт: на кнопке видно, сколько скачано
 // 20.11 (отчёт с Мака): «9%» одним куском; размер ещё неизвестен: «Скачиваю…»; скачано всё: «Устанавливаю…»
 A.onProgress((p) => { const b = document.querySelector(`.card[data-id="${p.id}"] [data-act=install]`); if (!b) return;
-  b.textContent = !p.total ? T('Скачиваю…') : p.done >= p.total ? T('Устанавливаю…') : T('Скачиваю ' + Math.floor(p.done / p.total * 100) + '%'); });
+  b.textContent = !p.total ? T('Скачиваю…') : p.done >= p.total ? T(b.closest('.mat') ? 'Сохраняю…' : 'Устанавливаю…') : T('Скачиваю ' + Math.floor(p.done / p.total * 100) + '%'); });
 
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-fold]')) { e.preventDefault(); e.target.click(); } });   // иконка-переключатель с клавиатуры
+// 29.11 аудит Codex А-U3: карточка открывается и с клавиатуры (Tab, Enter или пробел); окна поверх закрываются Escape, фокус в окно и обратно
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('article.card')) { e.preventDefault(); e.target.click(); return; }
+  if (e.key === 'Tab') {   // Tab ходит по кругу внутри открытого окна, на фон не уходит (проверка 29.11)
+    const box = ['newsBox', 'fbBox'].map($).find((x) => x && !x.hidden); if (!box) return;
+    const f = [...box.querySelectorAll('button, textarea, input, [tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent); if (!f.length) return;
+    const i = f.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i === f.length - 1 ? 0 : i + 1);
+    e.preventDefault(); f[n].focus(); return;
+  }
+  if (e.key !== 'Escape') return;
+  for (const [id, act] of [['newsBox', 'news-close'], ['fbBox', 'fb-close']]) if (!$(id).hidden) { e.stopPropagation(); const b = $(id).querySelector(`button[data-act="${act}"]`) || $(id); b.click(); return; }
+}, true);
+const dlgObs = new MutationObserver((ms) => { for (const m of ms) { const el = m.target; if (el.hidden) { if (el.__from && el.__from.isConnected) el.__from.focus(); }
+  else { el.__from = document.activeElement; const f = el.querySelector('textarea, button.btn, button'); if (f) setTimeout(() => f.focus(), 0); } } });
+for (const id of ['newsBox', 'fbBox']) dlgObs.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
 // свой текст вместо «Pro»: меняется сразу при наборе, образцы в строке «Надпись» тоже
 document.addEventListener('input', (e) => { if (e.target.id !== 'lkText' || !window.KE_LOOK) return; KE_LOOK.set('text', e.target.value);
   for (const sp of document.querySelectorAll('.pv:not(.pv-net) span')) sp.textContent = KE_LOOK.badgeText(); });
@@ -289,6 +375,16 @@ document.addEventListener('click', async (e) => {
   if (t.classList.contains('news') && e.target !== t) return;
   const act = t.dataset.act, card = t.closest('.card'), msg = card && card.querySelector('.msg');
   if (act === 'pro') return openKey();
+  if (card && card.dataset.mat) {   // 01.12 «Материалы»: «Скачать» / «Обновить» качает бот по ключу, «Открыть» = папка в Загрузках
+    const id = card.dataset.id, put = (r, ok) => { const m = document.querySelector(`.card[data-id="${id}"] .msg`); if (!m) return; m.textContent = r.ok ? ok : r.why; m.className = 'msg' + (r.ok ? '' : ' err');
+      if (r.ok) setTimeout(() => { if (m.isConnected && m.textContent === ok) m.textContent = ''; }, 5000); };
+    if (act === 'mat-open') { const r = await A.mat('open', id).catch((err) => ({ ok: false, why: err.message })); if (!r.ok) put(r); return; }
+    if (act !== 'install') return;
+    t.classList.add('busy'); t.disabled = true; t.textContent = T('Скачиваю…');
+    const r = await A.mat('get', id).catch((err) => ({ ok: false, why: err.message }));
+    await refresh(); put(r, r.note || 'Готово');
+    return;
+  }
   if (card) {
     const id = card.dataset.id;
     if (act === 'remove' && !confirm(T('Удалить ' + card.querySelector('h3').textContent + ' · ' + card.querySelector('.for').textContent + '?'))) return;
@@ -304,6 +400,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'key') return openKey();
   if (act === 'get-pro') { openKey(); return $('keyTg').click(); }   // «Получить Pro» = сразу в Telegram, окно ключа показывает, что ждём
   if (act === 'fonts') { t.disabled = true; await A.fonts(); return refresh(); }
+  if (act === 'free-fonts') { t.disabled = true; const r = await A.freeFonts(); say(r.ok ? r.note : r.why, !r.ok); return refresh(); }
   // 23.11: установка уже идёт: второй терминал параллельно (два Homebrew) только с явного «да»; «да» = и выход, если терминал бросили (метка висит до 4 ч)
   if (act === 'tools' && TRUN.state === 'run' && !confirm(T('Установка уже идёт в терминале. Начать заново? Если терминал закрыт, нажми «ОК»'))) return;
   if (act === 'tools') { const r = await A.tools(LANG); if (r && !r.ok) say(r.why, true); else { say('Открыл терминал: ставлю всё по шагам. Спросит пароль от компьютера или разрешение: подтверди сам. Когда закончит, список обновится сам'); TRUN = { state: 'run' }; drawSetup(); watchTools(); } return; }
@@ -347,13 +444,16 @@ document.addEventListener('click', async (e) => {
   }
 });
 // 23.11 поле ключа: при вставке ключ раскладывается по группам, 25 делений загораются золотом, целый ключ = золотая кнопка и блик
-const KEY_LEN = 124;   // знаков base32 в ключе вида 2 (lib/license-core.js: 13 + 64 байта)
+// 29.11 аудит Codex А-L7: длина зависит от вида ключа (первый байт): вид 2 = 13 + 64 байта = 124 знака, виды 3 и 4 (со сроком) = 15 + 64 = 127.
+// Раньше шкала горела 25/25 на 124 знаках и у срочного ключа, хотя трёх последних ещё не было
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const keyLen = (raw) => { const k = raw.length >= 2 ? ((B32.indexOf(raw[0]) << 3) | (B32.indexOf(raw[1]) >> 2)) & 255 : 2; return k === 1 ? 114 : k >= 3 ? 127 : 124; };   // 30.11 аудит А-L7: вид 1 (ключ №1) 114 знаков
 $('kbIc').innerHTML = IC.key;
 $('keySegs').innerHTML = Array.from({ length: 25 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
 function keyMeter(paste) {
   const t = $('keyIn'), raw = t.value.toUpperCase().replace(/^\s*CLDX/, '').replace(/[^0-9A-Z]/g, '');
   if (paste && raw) { t.value = 'CLDX-' + raw.match(/.{1,5}/g).join('-'); t.setSelectionRange(t.value.length, t.value.length); }
-  const full = raw.length >= KEY_LEN, n = full ? 25 : Math.floor(raw.length / 5);
+  const L = keyLen(raw), full = raw.length >= L, n = full ? 25 : Math.min(24, Math.floor(raw.length * 25 / L));
   $('keySegs').querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < n));
   $('keyBox').classList.toggle('full', full); $('keyN').textContent = raw ? n + ' / 25' : '';
 }
@@ -388,7 +488,7 @@ for (const b of document.querySelectorAll('#tabs button')) b.addEventListener('c
 $('refresh').addEventListener('click', async (e) => {
   const b = e.currentTarget; if (b.classList.contains('checking')) return;
   b.classList.add('checking'); b.textContent = 'Проверяю…';
-  try { await Promise.all([refresh(true), new Promise((r) => setTimeout(r, 700))]); b.textContent = 'Проверено'; }
+  try { await Promise.all([refresh(true), new Promise((r) => setTimeout(r, 700))]); b.textContent = S && S.cloud && !S.cloud.ok ? 'Не вышло проверить' : 'Проверено'; }   // 29.11 аудит: облако 503 давало «Проверено»
   catch (err) { b.textContent = 'Не вышло проверить'; }
   b.classList.remove('checking'); setTimeout(() => { if (!b.classList.contains('checking')) b.textContent = 'Проверить обновления'; }, 1500);
 });
