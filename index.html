@@ -716,8 +716,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   var playing = false, autoDone = false, seen = false;
   function ksWin() { return cards.ks.querySelector('iframe').contentWindow; }
   function post(m) { try { ksWin().postMessage(m, location.origin); } catch (e) {} }
-  // круг 16 (его слова 01.12: «по бокам… очень долго грузятся»): боковые панели грузятся сразу за KE Studio, а не после заставки и веера (было ~4–13 с)
-  function ksReady() { load('pr'); load('ae'); }
+  function ksReady() {}
   addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.source !== ksWin()) return; var m = e.data.ke;
     if (m === 'pro') { openPro(); return; }
@@ -805,6 +804,8 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   try { saved = localStorage.getItem('ke-lang'); } catch (e) {}
   size();
   setLang(q === 'ru' || q === 'en' ? q : saved === 'ru' ? 'ru' : 'en');
+  // круг 16 (его слова 01.12: «по бокам… очень долго грузятся»): все три окна грузятся сразу и вместе, а не после заставки, веера или KE Studio
+  load('pr'); load('ae');
   [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.addEventListener('click', function () { if (b.dataset.l !== lang) setLang(b.dataset.l, true); }); });
   onScroll();
 
