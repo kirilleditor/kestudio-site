@@ -186,15 +186,15 @@
   }, { get: (t, k) => (k in t ? t[k] : typeof k === 'string' && k !== 'then' ? () => ok({}) : undefined) });
   // что подменить в настоящем модуле после загрузки (сам модуль исполняется поверх заглушек)
   const PATCH = {
-    'mcp/pipeline.js': (m) => (ID === 'pr' ? Object.assign(m, { makePipeline: demoPipe, killKids() {} })
+    'mcp/pipeline.js': (m) => (ID === 'pr' ? Object.assign(m, { makePipeline: demoPipe, killKids() {}, whisperMissing: () => '' })
       : Object.assign(m, { makeAe: demoAe, BUILD: false, PRESETS: pathMod.join(HERE, 'presets'), savePreset: (p) => (p && p.id) || 'demo', restyle: () => ok({ comp: SEQ, made: 12 }) })),
-    'pp/mcp/pipeline.js': (m) => Object.assign(m, { makePipeline: demoPipe, killKids() {} }),
+    'pp/mcp/pipeline.js': (m) => Object.assign(m, { makePipeline: demoPipe, killKids() {}, whisperMissing: () => '' }),   // 01.12: в предпоказе нет модели Whisper на диске, а «Запустить» должен пройти без красной ошибки
     'mcp/music.js': (m) => Object.assign(m, { roots: () => [], pick: () => ok({ ps: { sequence: SEQ }, picks: [], an: [], about: '' }) }),
     'mcp/gfx.js': (m) => Object.assign(m, { previews: () => ok({}), finalRender: () => Promise.reject(DEMO_ERR()), ensureBundle: () => ok(null) }),
   };
   // запасные версии, если настоящий модуль в показе не загрузился
   const FALLBACK = {
-    'mcp/pipeline.js': () => (ID === 'pr' ? { makePipeline: demoPipe, STYLE_FILE: '', CHECK_RE: /$^/, timecode: (s) => { s = Math.max(0, +s || 0); const f = (n) => String(Math.floor(n)).padStart(2, '0'); return f(s / 3600) + ':' + f(s / 60 % 60) + ':' + f(s % 60) + ':' + f(s % 1 * 30); }, killKids() {} }
+    'mcp/pipeline.js': () => (ID === 'pr' ? { makePipeline: demoPipe, STYLE_FILE: '', CHECK_RE: /$^/, timecode: (s) => { s = Math.max(0, +s || 0); const f = (n) => String(Math.floor(n)).padStart(2, '0'); return f(s / 3600) + ':' + f(s / 60 % 60) + ':' + f(s % 60) + ':' + f(s % 1 * 30); }, killKids() {}, whisperMissing: () => '' }
       : { makeAe: demoAe, presets: () => [], preset: () => ({}), savePreset: () => 'demo', group: () => [], lines: () => [], parseSrt: () => [], restyle: () => ok({ comp: SEQ, made: 12 }), WORK: '/demo/work', PRESETS: pathMod.join(HERE, 'presets'), MINE: '/demo/mine', BUILD: false }),
     'mcp/prompts.js': () => ({ SYSTEM_PROMPT: '', TEXT_RULES: '02_Процессы/Правила текста субтитров.md', batchNote: () => '', ACTIONS: { takes: { label: 'Дубли', prompt: '', tool: '' }, cut: { label: 'Паузы', prompt: '', tool: '' }, subs: { label: 'Субтитры', prompt: '', tool: '' }, takesSubs: { label: 'Дубли + субтитры', prompt: '', tool: '' }, all: { label: 'Паузы + дубли + субтитры', prompt: '', tool: '' } } }),
     'mcp/music.js': () => ({ LIB: '/demo/music', COLORS: [['', '', ''], ['', '', ''], ['', '', ''], ['', '', '']], roots: () => [], pick: () => ok({ ps: { sequence: SEQ }, picks: [], an: [], about: '' }), spec: () => ({}), log() {} }),
