@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KE Studio</title>
 <meta name="description" content="KE Studio: one ecosystem for video editors. The ClodexCut AI panel for Premiere Pro and After Effects, free effects and apps.">
-<link rel="icon" href="img/logo-tile.png">
+<link rel="icon" href="img/logo-tile.png?v=17">
 <link rel="canonical" href="https://kestudio.pro/">
 <meta property="og:title" content="KE Studio">
 <meta property="og:description" content="One ecosystem for video editors.">
@@ -80,7 +80,7 @@ header.solid { background: rgba(11,11,14,.84); border-bottom-color: rgba(255,255
 .note a { color: var(--ink); text-underline-offset: 3px; }
 
 .stage { position: relative; z-index: 1; height: var(--ch, 560px); margin-top: 44px; perspective: 2200px; perspective-origin: 50% 40%; touch-action: pan-y; }
-.card { position: absolute; left: 50%; top: 0; width: var(--cw, 820px); height: var(--ch, 560px); margin-left: calc(var(--cw, 820px) / -2); border-radius: 18px; overflow: hidden; background: var(--s1); border: 1px solid rgba(255,255,255,.09); will-change: transform; cursor: pointer; box-shadow: 0 50px 100px -40px rgba(0,0,0,.9); }
+.card { position: absolute; left: 50%; top: 0; width: var(--cw, 820px); height: var(--ch, 560px); margin-left: calc(var(--cw, 820px) / -2); border-radius: 18px; overflow: hidden; background: var(--s1); border: 1px solid rgba(255,255,255,.09); cursor: pointer; box-shadow: 0 50px 100px -40px rgba(0,0,0,.9); }
 .card.on { cursor: default; }
 .card .fit { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .card iframe { display: block; border: 0; width: 100%; height: 100%; background: var(--s1); pointer-events: none; }
@@ -242,6 +242,7 @@ footer .sp { margin-left: auto; }
 html.swap [data-ru] { animation: fade .35s var(--ease); }
 @keyframes fade { from { opacity: 0; } }
 
+/* круг 17 (его выбор 01.12: вариант A): знак компактнее, K и полоски с воздухом, штрих 7,5; тот же рисунок в img/logo-tile.png */
 /* заставка как при запуске KE Studio (ui/intro.js): тёмная плитка, рисуется K, въезжают три полосы, имя, знак улетает в шапку */
 #intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); }
 #intro .i-wrap { display: flex; flex-direction: column; align-items: center; gap: 20px; }
@@ -252,11 +253,13 @@ html.swap [data-ru] { animation: fade .35s var(--ease); }
 #intro .b { opacity: 0; }
 #intro .i-name { font: 800 26px/1 Manrope, sans-serif; letter-spacing: -.02em; color: var(--ink); opacity: 0; }
 html.intro header, html.intro main { opacity: 0; }
-html.intro-out .nav > * { animation: i-up .5s var(--ease) .34s both; }
-html.intro-out .hcopy > :not(.logo) { animation: i-up .8s var(--ease) both; }
-html.intro-out .hcopy > :nth-child(2) { animation-delay: .38s; } html.intro-out .hcopy > :nth-child(3) { animation-delay: .46s; } html.intro-out .hcopy > :nth-child(n+4) { animation-delay: .54s; }
-html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
-@keyframes i-up { from { opacity: 0; transform: translateY(18px); } }
+/* круг 17 (его слова 01.12: «значок почти на месте, но блюр ещё виден… разблюривался вместе с тем, как едет»): заголовок и окна проявляются из блюра
+   за то же время, что знак летит на место (0,62 с), и становятся чёткими вместе с его посадкой */
+html.intro-out .nav > * { animation: i-up .6s var(--ease) .1s both; }
+html.intro-out .hcopy > :not(.logo) { animation: i-up .62s var(--ease) both; }
+html.intro-out .hcopy > :nth-child(2) { animation-delay: 0s; } html.intro-out .hcopy > :nth-child(3) { animation-delay: .04s; } html.intro-out .hcopy > :nth-child(n+4) { animation-delay: .08s; }
+html.intro-out .stage { animation: i-up .7s var(--ease) .06s both; }
+@keyframes i-up { from { opacity: 0; transform: translateY(18px); filter: blur(12px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .rv:not(.in) { opacity: 1 !important; } .rv.in { animation: none; }
@@ -351,16 +354,18 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
 <script>
 /* заставка сайта = заставка KE Studio (apps/ClodexCut-Installer/ui/intro.js), знак приземляется в большой знак героя (его слова 28.11: «чтобы оно уезжало вот в центральный значок»). Без неё: «меньше движения» или ?nointro */
 (function () {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]nointro/.test(location.search)) return;
+  // круг 17 (его слова 01.12: «прокрутил до середины, перезагрузил… летит наверх»): заставка только при обычном заходе; перезагрузка, «назад» и ссылка на раздел без неё
+  var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]nointro/.test(location.search) || location.hash || (nav && nav.type !== 'navigate')) return;
   var root = document.documentElement, E = 'cubic-bezier(.2,.8,.2,1)'; root.classList.add('intro');
   var A = function (el, kf, opt) { var o = { fill: 'both', easing: E }; for (var k in opt) o[k] = opt[k]; return el.animate(kf, o).finished; };
   var wait = function (t) { return new Promise(function (r) { setTimeout(r, t); }); };
   document.addEventListener('DOMContentLoaded', function () {
     var o = document.createElement('div'); o.id = 'intro'; o.setAttribute('aria-hidden', 'true');
-    o.innerHTML = '<div class="i-wrap"><div class="i-tile"><svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="9">' +
-      '<path class="k" pathLength="1" d="M24 30V70" stroke="#ececee"/><path class="k" pathLength="1" d="M44 30L24 50L44 70" stroke="#ececee"/>' +
-      '<path class="b" d="M56 30H78" stroke="rgba(236,236,238,.55)"/><path class="b" d="M56 50H68" stroke="rgba(236,236,238,.55)"/><path class="b" d="M56 70H78" stroke="rgba(236,236,238,.55)"/>' +
-      '</svg><img class="i-img" src="img/logo-tile.png" alt=""></div><div class="i-name">KE Studio</div></div>';
+    o.innerHTML = '<div class="i-wrap"><div class="i-tile"><svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="7.5">' +
+      '<path class="k" pathLength="1" d="M29.5 30V70" stroke="#ececee"/><path class="k" pathLength="1" d="M47.5 30L29.5 50L47.5 70" stroke="#ececee"/>' +
+      '<path class="b" d="M58.5 30H70.5" stroke="rgba(236,236,238,.55)"/><path class="b" d="M58.5 50H66.5" stroke="rgba(236,236,238,.55)"/><path class="b" d="M58.5 70H70.5" stroke="rgba(236,236,238,.55)"/>' +
+      '</svg><img class="i-img" src="img/logo-tile.png?v=17" alt=""></div><div class="i-name">KE Studio</div></div>';
     document.body.appendChild(o);
     var tile = o.querySelector('.i-tile'), name = o.querySelector('.i-name'); tile.style.opacity = 0;
     Promise.race([(document.fonts && document.fonts.ready) || Promise.resolve(), wait(1500)]).then(function () { return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); }).then(async function () {
@@ -385,12 +390,12 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   });
 })();
 </script>
-<script src="web/tame.js?v=16"></script>
+<script src="web/tame.js?v=17" defer></script>
 </head>
 <body>
 <header id="top">
   <div class="wrap nav">
-    <a class="brand" href="#top"><img src="img/logo-tile.png" alt="" width="30" height="30"><span>KE Studio</span></a>
+    <a class="brand" href="#top"><img src="img/logo-tile.png?v=17" alt="" width="30" height="30"><span>KE Studio</span></a>
     <nav class="links" aria-label="Sections">
       <a href="#clodexcut">ClodexCut</a>
       <a href="#free" data-ru="Бесплатно">Free tools</a>
@@ -409,7 +414,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
 <section class="hero" aria-label="KE Studio">
   <div class="pin">
     <div class="hcopy" id="hcopy">
-      <img class="logo" src="img/logo-tile.png" alt="" width="84" height="84">
+      <img class="logo" src="img/logo-tile.png?v=17" alt="" width="84" height="84">
       <h1>KE Studio</h1>
       <p class="lead" data-ru="Единая экосистема для видеомонтажёра">One ecosystem for video editors</p>
       <div class="cta">
@@ -419,16 +424,16 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     </div>
 
     <div class="stage" id="stage" aria-roledescription="carousel" aria-label="KE Studio, ClodexCut for Premiere Pro, ClodexCut for After Effects">
-      <div class="card" data-k="pr" role="group" aria-label="ClodexCut for Premiere Pro"><img class="poster" src="img/c-pr-en.webp" alt=""><div class="fit"><iframe title="ClodexCut for Premiere Pro" tabindex="-1"></iframe></div><div class="shade"></div></div>
+      <div class="card" data-k="pr" role="group" aria-label="ClodexCut for Premiere Pro"><img class="poster" src="img/c-pr-en.webp?v=17" alt=""><div class="fit"><iframe title="ClodexCut for Premiere Pro" tabindex="-1"></iframe></div><div class="shade"></div></div>
       <div class="card" data-k="ks" role="group" aria-label="KE Studio"><img class="poster" src="img/w-home-en.webp" alt=""><div class="fit"><iframe title="KE Studio" tabindex="-1"></iframe></div><div class="shade"></div></div>
-      <div class="card" data-k="ae" role="group" aria-label="ClodexCut for After Effects"><img class="poster" src="img/c-ae-en.webp" alt=""><div class="fit"><iframe title="ClodexCut for After Effects" tabindex="-1"></iframe></div><div class="shade"></div></div>
+      <div class="card" data-k="ae" role="group" aria-label="ClodexCut for After Effects"><img class="poster" src="img/c-ae-en.webp?v=17" alt=""><div class="fit"><iframe title="ClodexCut for After Effects" tabindex="-1"></iframe></div><div class="shade"></div></div>
     </div>
 
     <div class="under" id="under">
       <div class="row">
         <div class="pick" role="tablist" id="pick" aria-label="Windows">
           <button type="button" role="tab" data-k="pr" aria-label="ClodexCut for Premiere Pro" title="ClodexCut · Premiere Pro"><img src="img/i-pr-c3.png" alt="" width="44" height="44"></button>
-          <button type="button" role="tab" data-k="ks" aria-label="KE Studio" title="KE Studio"><img src="img/logo-tile.png" alt="" width="44" height="44"></button>
+          <button type="button" role="tab" data-k="ks" aria-label="KE Studio" title="KE Studio"><img src="img/logo-tile.png?v=17" alt="" width="44" height="44"></button>
           <button type="button" role="tab" data-k="ae" aria-label="ClodexCut for After Effects" title="ClodexCut · After Effects"><img src="img/i-ae-c3.png" alt="" width="44" height="44"></button>
         </div>
       </div>
@@ -454,7 +459,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
       </div>
       <div class="rv" style="--i:1">
         <div class="rec" id="ui">
-          <video id="recV" src="img/run-en.mp4?v=14" poster="img/run-en.jpg" muted playsinline preload="metadata" aria-label="Screen recording: ClodexCut edits a video in Premiere Pro"></video>
+          <video id="recV" src="img/run-en.mp4?v=14" poster="img/run-en.jpg" muted playsinline preload="none" aria-label="Screen recording: ClodexCut edits a video in Premiere Pro"></video>
           <p class="hint" aria-hidden="true" data-ru="Нажми Run">Press Run</p>
           <button type="button" class="runhot" id="runMon" aria-label="Run"></button>
           <button type="button" class="btn btn-sm btn-d again" id="again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg><span data-ru="Ещё раз">Again</span></button>
@@ -491,11 +496,11 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   </div>
   <div class="free-body" id="freeBody">
   <ul class="free-list">
-    <li class="rv" data-s="glow"><img src="img/i-glow2.png" alt="" width="96" height="96"><b>KE Glow</b><span data-ru="Мягкое свечение для текста и графики<small>After&nbsp;Effects</small>">Soft glow for text and graphics<small>After&nbsp;Effects</small></span></li>
-    <li class="rv" style="--i:1" data-s="shadow"><img src="img/i-shadow2.png" alt="" width="96" height="96"><b>KE Shadow</b><span data-ru="Длинная мягкая тень: направление, длина, мягкость<small>After&nbsp;Effects</small>">Long soft shadow: direction, length, softness<small>After&nbsp;Effects</small></span></li>
-    <li class="rv" style="--i:2" data-s="vignette"><img src="img/i-vignette2.png" alt="" width="96" height="96"><b>KE Vignette</b><span data-ru="Виньетка: форма, мягкий край, цвет<small>After&nbsp;Effects</small>">Vignette: shape, soft edge, colour<small>After&nbsp;Effects</small></span></li>
-    <li class="rv" style="--i:3" data-s="snitch"><img src="img/i-snitch.png" alt="" width="96" height="96"><b>KE Snitch</b><span data-ru="Запрещает выбранной программе выходить в интернет<small>Windows и Mac</small>">Stops a chosen app from going online<small>Windows and Mac</small></span></li>
-    <li class="rv" style="--i:4" data-s="glassload"><img src="img/i-gl4.png" alt="" width="96" height="96"><b>Glassload</b><span data-ru="Качает почти всё по ссылке, даже огромные исходники<small>Windows и Mac</small>">Downloads almost anything from a link, even huge source files<small>Windows and Mac</small></span></li>
+    <li class="rv" data-s="glow"><img src="img/i-glow2.png" alt="" width="96" height="96" loading="lazy"><b>KE Glow</b><span data-ru="Мягкое свечение для текста и графики<small>After&nbsp;Effects</small>">Soft glow for text and graphics<small>After&nbsp;Effects</small></span></li>
+    <li class="rv" style="--i:1" data-s="shadow"><img src="img/i-shadow2.png" alt="" width="96" height="96" loading="lazy"><b>KE Shadow</b><span data-ru="Длинная мягкая тень: направление, длина, мягкость<small>After&nbsp;Effects</small>">Long soft shadow: direction, length, softness<small>After&nbsp;Effects</small></span></li>
+    <li class="rv" style="--i:2" data-s="vignette"><img src="img/i-vignette2.png" alt="" width="96" height="96" loading="lazy"><b>KE Vignette</b><span data-ru="Виньетка: форма, мягкий край, цвет<small>After&nbsp;Effects</small>">Vignette: shape, soft edge, colour<small>After&nbsp;Effects</small></span></li>
+    <li class="rv" style="--i:3" data-s="snitch"><img src="img/i-snitch.png" alt="" width="96" height="96" loading="lazy"><b>KE Snitch</b><span data-ru="Запрещает выбранной программе выходить в интернет<small>Windows и Mac</small>">Stops a chosen app from going online<small>Windows and Mac</small></span></li>
+    <li class="rv" style="--i:4" data-s="glassload"><img src="img/i-gl4.png" alt="" width="96" height="96" loading="lazy"><b>Glassload</b><span data-ru="Качает почти всё по ссылке, даже огромные исходники<small>Windows и Mac</small>">Downloads almost anything from a link, even huge source files<small>Windows and Mac</small></span></li>
   </ul>
   <figure class="free-shot rv" style="--i:1" id="freeShot"><img src="img/w-glow-en.webp" data-s="glow" alt="KE Glow in the KE Studio window" class="on" loading="lazy" width="1590" height="1080"><img src="img/w-shadow-en.webp" data-s="shadow" alt="KE Shadow in the KE Studio window" loading="lazy" width="1590" height="1080"><img src="img/w-vignette-en.webp" data-s="vignette" alt="KE Vignette in the KE Studio window" loading="lazy" width="1590" height="1080"><img src="img/w-snitch-en.webp" data-s="snitch" alt="KE Snitch in the KE Studio window" loading="lazy" width="1590" height="1080"><img src="img/w-glassload-en.webp" data-s="glassload" alt="Glassload in the KE Studio window" loading="lazy" width="1590" height="1080"></figure>
   <div class="mob-free-tabs rv" id="freeTabs" role="tablist" aria-label="Free tools">
@@ -550,7 +555,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
 </section>
 
 <section class="end wrap" aria-labelledby="end-h">
-  <div class="end-badge rv"><img src="img/logo-tile.png" alt="" width="48" height="48"></div>
+  <div class="end-badge rv"><img src="img/logo-tile.png?v=17" alt="" width="48" height="48"></div>
   <h2 id="end-h" class="rv" data-ru="Сделано монтажёром">Made by an editor</h2>
   <p class="lead rv" style="--i:1" data-ru="Kirilleditor, видеомонтажёр и моушн-дизайнер. 5000+ часов за монтажом, многолетний опыт, и&nbsp;всё это в&nbsp;одном приложении.">Kirilleditor, video editor and motion designer. 5000+ hours of editing, years of experience, and all of it in one app.</p>
   <p class="who rv" style="--i:2"><a href="https://kirilleditor.pro" target="_blank" rel="noopener">kirilleditor.pro</a><a href="https://www.instagram.com/kirilleditor/" target="_blank" rel="noopener">Instagram</a></p>
@@ -600,8 +605,9 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     var maxW = small ? innerWidth * .8 : Math.min(980, innerWidth * .6), maxH = small ? innerHeight * .72 : innerHeight - 260;
     cw = Math.round(Math.min(maxW, maxH * 1060 / 720)); ch = Math.round(cw * 720 / 1060);
     stage.style.setProperty('--cw', cw + 'px'); stage.style.setProperty('--ch', ch + 'px');
-    ORDER.forEach(function (k) { var f = cards[k].querySelector('.fit'), s = Math.min(cw / K[k].w, ch / K[k].h);
-      f.style.width = K[k].w + 'px'; f.style.height = K[k].h + 'px'; f.style.transform = 'translate(' + (cw - K[k].w * s) / 2 + 'px,' + (ch - K[k].h * s) / 2 + 'px) scale(' + s + ')'; });
+    // круг 17 (его слова 01.12: «поля по бокам… на KE Studio этого нет»): панель шириной во всё окно, по высоте как в KE Studio; она резиновая и встаёт по ширине
+    ORDER.forEach(function (k) { var f = cards[k].querySelector('.fit'), s = ch / K[k].h;
+      f.style.width = Math.round(cw / s) + 'px'; f.style.height = K[k].h + 'px'; f.style.transform = 'scale(' + s + ')'; });
       place();
   }
   // место карточки: -1 слева, 0 в центре, 1 справа; fan 0..1 = насколько раскрыт веер
@@ -613,6 +619,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
       c.style.transform = 'translate3d(' + x + 'px,' + y + 'px,' + z + 'px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) scale(' + (pos ? .86 : 1) + ')';
       c.style.zIndex = pos ? 1 : 2; c.classList.toggle('on', !pos);
       c.style.transition = dragging || anim ? 'none' : 'transform .9s cubic-bezier(.2,.7,.2,1)';
+      c.style.willChange = dragging || anim ? 'transform' : 'auto';   // круг 17: после движения окно перерисовывается чётко, без мыла
     });
     under.style.opacity = clamp((fan - .55) / .45); under.style.transform = 'translateY(' + (1 - clamp(fan / .9)) * 16 + 'px)'; under.style.pointerEvents = fan > .9 ? '' : 'none';
   }
@@ -623,9 +630,9 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     var after = function () { anim = false; place(); };
     if (RM) { fan = 1; after(); return; }
     var t0 = performance.now(); anim = true;
-    (function step(t) { fan = clamp((t - t0) / 1500); place(); if (fan < 1) requestAnimationFrame(step); else after(); })(t0);
+    (function step(t) { fan = clamp((t - t0) / 1100); place(); if (fan < 1) requestAnimationFrame(step); else after(); })(t0);
   }
-  function startFan() { if (root.classList.contains('intro')) { setTimeout(startFan, 150); return; } setTimeout(fanIn, root.classList.contains('intro-out') ? 450 : 0); }
+  function startFan() { if (root.classList.contains('intro')) { setTimeout(startFan, 50); return; } fanIn(); }   // круг 17: веер раскрывается вместе с полётом знака
   function select(i) {
     at = (i + 3) % 3; place();
     [].forEach.call(pick.children, function (b) { var on = b.dataset.k === ORDER[at]; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
@@ -638,12 +645,17 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     if (loaded[k] === lang) return; loaded[k] = lang;
     var c = cards[k], fr = c.querySelector('iframe'); c.classList.remove('ready');
     try { localStorage.setItem('clodex.lang', lang); if (k === 'ae') localStorage.setItem('cc.mode', 'tools'); localStorage.setItem('chk.x.welcome', '1'); localStorage.setItem('cc.x.welcome', '1'); } catch (e) {}   // AE открывается на «Инструментах» (его слова 28.11); круг 14: без окна приветствия, как на снимке-постере
-    fr.onload = function () { try { window.KE_TAME && window.KE_TAME(fr.contentWindow); wheelGuard(fr.contentWindow, c); if (k === 'ae' && fr.contentWindow.setMode) fr.contentWindow.setMode('tools'); } catch (e) {} setTimeout(function () { c.classList.add('ready'); if (k === 'ks') ksReady(); }, 450); };
+    // круг 17 (скриншот 01.12: панель AE недорисована): снимок уходит, когда в окне загружены шрифты и прошла пауза на сборку, а не через 450 мс после load
+    fr.onload = function () {
+      var w = fr.contentWindow, show = function () { setTimeout(function () { if (fr.contentWindow === w) c.classList.add('ready'); }, 400); };
+      (function tameIt() { if (!window.KE_TAME) { setTimeout(tameIt, 50); return; } try { window.KE_TAME(w); } catch (e) {} })();   // tame.js теперь defer
+      try { wheelGuard(w, c); if (k === 'ae' && w.setMode) w.setMode('tools'); w.document.fonts.ready.then(show, show); } catch (e) { show(); }
+    };
     fr.src = K[k].src();
   }
-  // круг 16 (его слова 01.12: «хочет пролистнуть вниз… задевает панель… пролистывается приложение»): колесо над живым окном листает страницу.
-  // Окно само прокручивается, только после клика внутри него (как карты на сайтах), и до ухода мыши с окна
-  var engaged = null, passT = 0;
+  // круг 16–17 (его слова 01.12: «хочет пролистнуть вниз… задевает панель… пролистывается приложение», «по-прежнему не ушла»): колесо и свайп тачпада
+  // над живым окном всегда листают страницу, даже после клика внутри окна. Внутри окна прокручивать нечего важного, клики и наведение работают
+  var passT = 0;
   function passWheel(e) {
     var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
     scrollBy({ top: e.deltaY * k, left: 0 });
@@ -654,14 +666,12 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   function wheelGuard(w, c) {
     try {
       if (!w || w.__keWheel) return; w.__keWheel = 1;
-      w.addEventListener('wheel', function (e) { if (engaged === c || e.ctrlKey) return; e.preventDefault(); passWheel(e); }, { passive: false, capture: true });
-      w.addEventListener('pointerdown', function () { engaged = c; }, true);
+      w.addEventListener('wheel', function (e) { if (e.ctrlKey) return; e.preventDefault(); passWheel(e); }, { passive: false, capture: true });
       var hook = function (f) { f.addEventListener('load', function () { wheelGuard(f.contentWindow, c); }); wheelGuard(f.contentWindow, c); };   // панель внутри описания KE Studio
       w.document.querySelectorAll('iframe').forEach(hook);
       new w.MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.tagName === 'IFRAME') hook(n); else if (n.querySelectorAll) n.querySelectorAll('iframe').forEach(hook); }); }); }).observe(w.document.documentElement, { childList: true, subtree: true });
     } catch (er) {}
   }
-  ORDER.forEach(function (k) { cards[k].addEventListener('mouseleave', function () { if (engaged === cards[k]) engaged = null; }); });
   var touch = matchMedia('(hover: none)').matches;   // планшет: окно не ловит палец, нажатие открывает на весь экран
   var justDragged = false;
   stage.addEventListener('click', function (e) { if (justDragged) return; var c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('on')) select(ORDER.indexOf(c.dataset.k)); else if (small || touch) openFs(); });
@@ -716,7 +726,6 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
   var playing = false, autoDone = false, seen = false;
   function ksWin() { return cards.ks.querySelector('iframe').contentWindow; }
   function post(m) { try { ksWin().postMessage(m, location.origin); } catch (e) {} }
-  function ksReady() {}
   addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.source !== ksWin()) return; var m = e.data.ke;
     if (m === 'pro') { openPro(); return; }
@@ -792,7 +801,7 @@ html.intro-out .stage { animation: i-up 1s var(--ease) .5s both; }
     [].forEach.call(nodes, function (n) { n.innerHTML = n.dataset[l]; });
     [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.setAttribute('aria-pressed', b.dataset.l === l); });
     document.getElementById('again').setAttribute('aria-label', T('Again', 'Ещё раз'));
-    cards.ks.querySelector('.poster').src = 'img/w-home-' + l + '.webp'; cards.pr.querySelector('.poster').src = 'img/c-pr-' + l + '.webp'; cards.ae.querySelector('.poster').src = 'img/c-ae-' + l + '.webp';
+    cards.ks.querySelector('.poster').src = 'img/w-home-' + l + '.webp'; cards.pr.querySelector('.poster').src = 'img/c-pr-' + l + '.webp?v=17'; cards.ae.querySelector('.poster').src = 'img/c-ae-' + l + '.webp?v=17';
     if (vid.getAttribute('src') !== 'img/run-' + l + '.mp4?v=14') { vid.poster = 'img/run-' + l + '.jpg'; vid.src = 'img/run-' + l + '.mp4?v=14'; if (state === 1) { state = 0; } }
     [].forEach.call(fImgs, function (x) { x.src = 'img/w-' + x.dataset.s + '-' + l + '.webp'; });
     if (fx) { root.classList.remove('swap'); void root.offsetWidth; root.classList.add('swap');
