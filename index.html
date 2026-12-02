@@ -650,7 +650,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   // круг 19 (его слова 01.12: «первый запуск очень тормозит… заставка… микролаг»): живые окна грузятся после заставки и веера, до этого на них снимок.
   // Замер: три окна во время заставки = 87 файлов, 3,4 МБ и задачи до 390 мс, полёт знака на телефоне замирал на 0,5–0,7 с
   var live = !root.classList.contains('intro'), wait = {};
-  function goLive() { if (live) return; live = true; Object.keys(wait).forEach(load); }
+  function goLive() { if (live) return; live = true; Object.keys(wait).forEach(load); startPre(); }
   setTimeout(goLive, 8000);   // на случай, если веер не раскрылся (окно не на экране)
   function load(k) {
     if (!live) { wait[k] = 1; return; }
@@ -671,9 +671,25 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   var passT = 0;
   function passWheel(e) {
     var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
-    scrollBy({ top: e.deltaY * k, left: 0 });
-    root.classList.add('wheel-pass');   // следующие щелчки колеса окно не ловит; над окном их листает stage (круг 18), без плавности браузера
+    wheelTo(e.deltaY * k);
+    root.classList.add('wheel-pass');   // следующие щелчки колеса окно не ловит; над окном их листает stage (круг 18), плавно через wheelTo (круг 20)
     clearTimeout(passT); passT = setTimeout(function () { root.classList.remove('wheel-pass'); }, 450);
+  }
+  // круг 20 (его слова 02.12: «в этой области прокручивается чуть быстрее»; замер настоящим колесом: над окном скачок 100 px за кадр, на поле плавно до 7 px за кадр):
+  // щелчок колеса над окном листаем плавно, как браузер (пружина без перехлёста, ~50% пути за 70 мс), путь тот же; мелкие шаги тачпада сразу
+  var sT = null, sY = 0, sV = 0, sAt = 0;
+  function wheelTo(d) {
+    if (sT === null && (RM || Math.abs(d) < 50)) { scrollBy(0, d); return; }
+    if (sT === null) { sT = sY = scrollY; sV = 0; sAt = performance.now(); requestAnimationFrame(wheelStep); }
+    sT = Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, sT + d));
+  }
+  function wheelStep(t) {
+    if (Math.abs(scrollY - Math.round(sY)) > 2) { var sh = scrollY - sY; sY += sh; sT += sh; }   // страницу сдвинули мимо нас (колесо над полем, клавиши): едем от нового места
+    var w = 24, dt = Math.min(.05, Math.max(0, (t - sAt) / 1000)), x0 = sY - sT, c = sV + w * x0, ex = Math.exp(-w * dt);
+    sAt = t; sY = sT + (x0 + c * dt) * ex; sV = (sV - w * c * dt) * ex;
+    if (Math.abs(sY - sT) < 1 && Math.abs(sV) < 20) sY = sT;
+    scrollTo(scrollX, Math.round(sY));
+    if (sY === sT) sT = null; else requestAnimationFrame(wheelStep);
   }
   addEventListener('wheel', function () { if (root.classList.contains('wheel-pass')) { clearTimeout(passT); passT = setTimeout(function () { root.classList.remove('wheel-pass'); }, 450); } }, { passive: true });
   // круг 18 (замер 01.12: над окном AE из 5 щелчков колеса страница иногда брала только первый): следующие щелчки над окном тоже листаем сами
@@ -702,9 +718,12 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   pick.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { select(at + (e.key === 'ArrowRight' ? 1 : -1)); pick.querySelector('[aria-selected="true"]').focus(); } });
   // свайп (круг 12): на телефоне по всему окну, на компе по боковым окнам и полям (жесты живого центрального окна остаются ему); окна едут за пальцем
   var sx = 0, sy = 0, sid = null;
-  stage.addEventListener('pointerdown', function (e) { if (!small && e.target.closest('.card.on.ready')) return; sx = e.clientX; sy = e.clientY; sid = e.pointerId; dragging = false; });
+  stage.addEventListener('pointerdown', function (e) { if (e.button !== 0 || (!small && e.target.closest('.card.on.ready'))) return; sx = e.clientX; sy = e.clientY; sid = e.pointerId; dragging = false; });
   stage.addEventListener('pointermove', function (e) {
-    if (sid !== e.pointerId) return; var dx = e.clientX - sx;
+    if (sid !== e.pointerId) return;
+    // круг 20 (его слова 02.12: «вожу мышкой влево-вправо… куда-то скроллится»): кнопку отпустили над живым окном или в меню, pointerup сюда не дошёл; без кнопки не тянем
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) { endDrag(e, false); return; }
+    var dx = e.clientX - sx;
     if (!dragging && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - sy)) { dragging = true; try { stage.setPointerCapture(e.pointerId); } catch (er) {} }
     if (dragging) { drag = dx; place(); }
   });
@@ -715,6 +734,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   }
   stage.addEventListener('pointerup', function (e) { endDrag(e, true); });
   stage.addEventListener('pointercancel', function (e) { endDrag(e, false); });
+  stage.addEventListener('lostpointercapture', function (e) { if (e.target === stage) endDrag(e, false); });   // на телефоне палец сначала захвачен слоем окна, это событие всплывает от него при переходе захвата на stage
 
   // ---------- на весь экран: живое окно во весь экран ----------
   // круг 13 (его слова: «всё переводится в горизонтальный вид… отпугивает»): без поворота. На телефоне окно перестраивается под экран, как само приложение
@@ -771,6 +791,11 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   vid.addEventListener('ended', function () { state = 2; runScene(); });
   vid.addEventListener('timeupdate', function () { runScene(); });
   new IntersectionObserver(function (es) { es.forEach(function (e) { if (state !== 1) return; if (e.isIntersecting) vid.play().catch(function () {}); else vid.pause(); }); }, { threshold: .25 }).observe(ui);
+  // круг 20 (его слова 02.12: «Run… долго стал нажиматься»; замер: от клика до первого кадра 0,4–0,6 с на живом сайте, с круга 18 preload="none"): ролик качается заранее,
+  // когда до него экран прокрутки и человек начал листать после живых окон (круг 19: во время заставки и загрузки окон 4 МБ ролика не мешают). Смена языка меняет src, preload остаётся
+  var preIO = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { vid.preload = 'auto'; preIO.disconnect(); } }, { rootMargin: '100% 0px' });
+  function startPre() { addEventListener('scroll', function () { preIO.observe(ui); }, { once: true, passive: true }); }
+  if (live) startPre();
   function runScene() {
     var t = state ? vid.currentTime : 0;
     ui.classList.toggle('playing', state > 0); ui.classList.toggle('ended', state === 2);
