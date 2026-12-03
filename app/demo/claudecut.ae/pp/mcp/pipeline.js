@@ -600,7 +600,8 @@ function makePipeline(host, progress, opts) {
       } finally {
         await host('project_open', { path: pr.path, sequence: seq, back: cl.back });       // проект открывается в любом случае
       }
-      return `Стиль ${r.style} поставлен (${r.done} субт.)` + (r.skip.length ? `, без стиля остались ${r.skip.length}: ${r.skip.map((x) => x.text || x.why).join('; ')}` : '') + '.';
+      return `Стиль ${r.style} поставлен (${r.done} субт.)` + (r.skip.length ? `, без стиля остались ${r.skip.length}: ${r.skip.map((x) => x.text || x.why).join('; ')}` : '') + '.' +
+        (r.font_missing ? ' Шрифта этого стиля нет на компьютере: Premiere подставит похожий, длина строк может отличаться. Установи шрифт стиля или выбери другой стиль.' : '');   // 03.12 аудит
     } catch (e) {
       return 'Стиль субтитров не поставлен: ' + (e.message || e) + '.' + manual;
     }

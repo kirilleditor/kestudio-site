@@ -18,7 +18,7 @@ const DEMO = {
     panelFonts: [{ name: 'Golos Text', use: 'Стиль «KE Studio 1», стили текста в AE', kind: 'free' }, { name: 'Bebas Neue Cyrillic', use: 'Стиль «KE Studio 4»', kind: 'self' },
       { name: 'Tactic Sans Extended', use: 'Графика в Premiere и AE', kind: 'paid' }], freeFonts: { missing: 3 } },
   key: { ok: false }, machine: 'DEMO0-DEMO0', studio: { update: true },
-  mats: [{ id: 'mat-skill', cat: 'skill', name: 'Скилл монтажа', sub: 'Для Claude, Codex и Antigravity', desc: 'Нейросеть монтирует ролик: нарезка, субтитры и графика на основе моего опыта', status: 'none', locked: true, size: 340000 }],
+  mats: [{ id: 'mat-skill', cat: 'skill', name: 'Скилл монтажа', sub: 'Для Claude, Codex и Antigravity', desc: 'Монтаж по моему опыту: вертикальный ролик на зелёном фоне, нарезка, субтитры, графика. Windows, лучше с NVIDIA. Шрифт Tactic Sans платный, отдельно', status: 'none', locked: true, size: 340000 }],
 };
 const A = window.api || {
   state: async () => DEMO,
@@ -309,6 +309,8 @@ function drawSetup() {
     // 17.11 его мысль («made by Kirill Editor… со ссылкой на мой Инстаграм… может, не сейчас, не уверен»): тихая подпись в той же строке
     // 17.11 правки.docx: «Сделал kirilleditor – должно быть что то в стиле made by kirilleditor»
     + (S.key.ok ? '<button class="link" data-act="fb" title="Нашёл ошибку или есть идея для KE Studio Pro? Напиши мне">написать автору</button>' : '')   // 26.11: здесь всегда, даже если ссылку внизу скрыли
+    // 03.12 аудит: без Pro писать было некуда («пришли в поддержку» без контакта). «Написать автору» остаётся только Pro (его слова 26.11), поддержка для всех: бот в Telegram
+    + '<button class="link" data-act="support" title="Telegram @KEPrivateBot: вопрос или ошибка, ответ придёт туда же">поддержка</button>'
     + '<button class="link" data-act="author" title="Instagram @kirilleditor">made by kirilleditor</button>';
   newsOnce();
   if (S.key.ok) KEY_SEEN = true;
@@ -334,7 +336,11 @@ const verOf = (n) => String(S.version).split('.').slice(0, -1).concat(n).join('.
 const newsFor = () => (window.NEWS || []).filter((x) => x.n <= verN());
 function showNews() {
   const list = newsFor(); if (!list.length) return;
-  $('newsBody').innerHTML = list.map((x, i) => `<section class="nw${i ? ' old' : ''}"><h4>${i ? 'Версия ' : 'Что нового в версии '}${esc(verOf(x.n))}</h4><ul>${x.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>`).join('');
+  // 03.12 его слова: «когда добавлялось бы какое-то новое приложение… показывалось бы чуть по-другому, поинтереснее… иконка… краткий предпоказ»:
+  // у выпуска поле apps: [id] = плитки новых продуктов над списком (значок, имя, строка), клик открывает карточку с показом и «Знакомством»
+  const fresh = (x) => (x.apps || []).map((id) => (S.apps || []).find((a) => a.id === id)).filter(Boolean).map((a) =>
+    `<button class="nw-app" data-act="news-app" data-id="${esc(a.id)}"><span class="app-ic${a.dark ? ' dark' : ''}">${a.img ? `<img src="${esc(a.img)}" alt="">` : esc(a.icon)}</span><span class="nw-tx"><b>${esc(a.name)}<em>Новое</em></b><small>${esc(a.desc)}</small></span>${a.locked ? '<span class="nw-pro">Pro</span>' : ''}<span class="nw-go">Посмотреть</span></button>`).join('');
+  $('newsBody').innerHTML = list.map((x, i) => `<section class="nw${i ? ' old' : ''}"><h4>${i ? 'Версия ' : 'Что нового в версии '}${esc(verOf(x.n))}</h4>${fresh(x)}<ul>${x.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></section>`).join('');
   $('newsBox').hidden = false;
 }
 function newsOnce() {   // первый запуск ничего не показывает: человек ещё ничего не обновлял
@@ -449,7 +455,8 @@ document.addEventListener('click', async (e) => {
   if (act === 'manual') return showManual();
   if (act === 'manual-close') { $('manBox').hidden = true; return; }
   if (act === 'news') return showNews();
-  if (act === 'author') return A.link('author');
+  if (act === 'author' || act === 'support') return A.link(act);
+  if (act === 'news-app') { $('newsBox').hidden = true; const tb = document.querySelector('[data-tab=apps]'); if (tb && !tb.classList.contains('on')) tb.click(); const c = document.querySelector(`.card[data-id="${t.dataset.id}"]`); if (c) { c.scrollIntoView({ block: 'nearest' }); c.click(); } return; }
   if (act === 'news-close') { $('newsBox').hidden = true; if (HELLO_WAIT) { HELLO_WAIT = false; $('helloBox').hidden = false; } return; }
   if (act === 'fb') { $('fbErr').textContent = ''; $('fbErr').classList.remove('ok'); $('fbBox').hidden = false; return setTimeout(() => $('fbText').focus(), 50); }
   if (act === 'fb-kind') { FB_KIND = t.dataset.k; for (const b of $('fbKind').children) b.classList.toggle('on', b === t); for (const p of document.querySelectorAll('.fb-t')) p.hidden = p.dataset.k !== FB_KIND;

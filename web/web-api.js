@@ -7,14 +7,16 @@
   const toParent = (what) => { try { parent.postMessage({ ke: what }, location.origin); } catch (e) {} };
   const A = (id, status, extra) => Object.assign({ id, status }, extra);
   const S = {
-    os: /Mac/.test(navigator.userAgent) ? 'mac' : 'win', version: '0.1.39',
+    os: /Mac/.test(navigator.userAgent) ? 'mac' : 'win', version: '0.1.44',
     apps: [
       A('pr', 'installed', { ext: 1, kind: 'Плагин', name: 'ClodexCut', sub: 'для Premiere Pro', icon: 'Pr', desc: 'Нейропомощник для монтажа: нарезка, зумы, субтитры, музыка', version: '0.1.0' }),
       A('ae', 'installed', { ext: 1, kind: 'Плагин', name: 'ClodexCut', sub: 'для After Effects', icon: 'Ae', desc: 'Полезные инструменты и графика с нейросетью', version: '0.1.0' }),
       A('glow', 'installed', { adobe: 1, kind: 'Плагин', name: 'KE Glow', sub: 'для After Effects', icon: 'Ae', desc: 'Мягкое свечение для текста и графики: радиус и экспозиция' }),
       A('shadow', 'none', { adobe: 1, kind: 'Плагин', name: 'KE Shadow', sub: 'для After Effects', icon: 'Ae', desc: 'Длинная мягкая тень: направление, длина, мягкость' }),
       A('vignette', 'none', { adobe: 1, kind: 'Плагин', name: 'KE Vignette', sub: 'для After Effects', icon: 'Ae', desc: 'Виньетка: форма, мягкий край, цвет и размытие краёв' }),
+      A('script', 'installed', { winOnly: 1, for: 'Windows', kind: 'Программа', name: 'KE Script', sub: 'Сценарии', icon: 'KS', img: 'ke-script.png', dark: true, desc: 'Пишет и правит сценарии роликов вместе с нейросетью' }),
       A('snitch', 'none', { kind: 'Программа', name: 'KE Snitch', sub: 'Запрет сети', icon: 'KS', img: 'ke-snitch.png', dark: true, desc: 'Запрещает выбранной программе выходить в интернет напрямую' }),
+      A('dictator', 'installed', { winOnly: 1, for: 'Windows', kind: 'Программа', name: 'Dictator', sub: 'Диктовка', icon: 'Di', img: 'dictator.png', dark: true, desc: 'Говоришь голосом, текст сам печатается в любом окне' }),
       A('glassload', 'installed', { kind: 'Программа', name: 'Glassload', sub: 'Загрузчик', icon: 'GL', img: 'glassload.png', dark: true, desc: 'Качает почти всё по ссылке, даже огромные исходники' }),
     ],
     mats: [
@@ -25,6 +27,7 @@
       paidFonts: [{ name: 'Tactic Sans Extended', use: 'Графика в Premiere', found: false }, { name: 'Gilroy', use: 'Стили субтитров', found: false }, { name: 'Benzin', use: 'Стили субтитров', found: false }] },
     key: { ok: true, id: 1, until: '', sub: false }, machine: 'KE-PREVIEW', studio: { update: false },
   };
+  if (S.os === 'mac') S.apps.forEach((a) => { if (a.winOnly) Object.assign(a, { status: 'unavailable', why: 'Пока только Windows' }); });   // как engine.js у людей на Mac
   let onProg = () => {};
   const app = (id) => S.apps.find((a) => a.id === id) || {};
   const pro = async () => { toParent('pro'); return { ok: true }; };
@@ -48,7 +51,7 @@
 
   // Знакомство со всей KE Studio: по очереди открывает продукты и запускает их собственное знакомство.
   // Останавливается от первого настоящего клика человека (клики самого знакомства не настоящие: isTrusted = false).
-  const ORDER = ['pr', 'ae', 'glow', 'shadow', 'vignette'];   // Snitch (значки Adobe) и Glassload (только русский) знакомство не открывает
+  const ORDER = ['pr', 'ae', 'glow', 'shadow', 'vignette', 'script', 'dictator'];   // Snitch (значки Adobe) и Glassload (только русский) знакомство не открывает
   let alive = 0, running = false;
   const say = (id) => toParent({ chapter: id });
   async function play(from) {

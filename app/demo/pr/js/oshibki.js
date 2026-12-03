@@ -30,7 +30,7 @@
     [/EvalScript error|ExtendScript/i, 'HOST', 'Программа Adobe не ответила: она занята (рендер, открытое окно). Закрой окна в ней и нажми ещё раз', 'The Adobe app did not respond: it is busy (render, open dialog). Close its dialogs and try again'],
     [/Unexpected (token|end of JSON)|is not valid JSON|JSON\.parse/i, 'BAD-REPLY', 'Пришёл непонятный ответ, обычно это сбой связи. Нажми ещё раз', 'Got an unreadable reply, usually a network hiccup. Try again'],
   ];
-  const GEN = ['Что-то пошло не так. Нажми ещё раз; не помогло: напиши автору и приложи код', 'Something went wrong. Try again; if it persists, message the author with the code'];
+  const GEN = ['Что-то пошло не так. Нажми ещё раз; не помогло: напиши в поддержку (Telegram @KEPrivateBot, /support) и приложи код', 'Something went wrong. Try again; if it persists, message support (Telegram @KEPrivateBot, /support) with the code'];
   const CYR = /[А-Яа-яЁё]/;
   // настоящий код из сырого текста: системный (ECONNRESET), undici (UND_ERR_SOCKET), Chromium (ERR_…), HTTP-статус; нет = id строки
   function realCode(s, id) {
@@ -45,6 +45,12 @@
     // русская приставка «что делали» сохраняется: «Резка — не получилось: ECONNRESET» → «Резка — не получилось. Связь оборвалась…»
     const i = s.indexOf(': '), pre = i > 0 && i <= 70 && CYR.test(s.slice(0, i)) ? s.slice(0, i) : '', tail = pre ? s.slice(i + 2) : s;
     const keepPre = pre && !/^(Не скачалось|Ошибка|Не получилось)$/.test(pre);
+    // хвост уже по-русски (ручной диагноз «напрямую: нет (ECONNRESET)», «Облако Pro не открывается… (ECONNRESET)»): текст свой, код меткой.
+    // Исключение: «Не скачалось (503). Проверь интернет…» из cloud.js, там по статусу понятнее
+    if (CYR.test(tail) && !/^Не скачалось \(\d{3}\)/.test(s)) {
+      const c = realCode(s, '');
+      return { text: c ? s.replace(/\s*\((E[A-Z]{3,}|UND_ERR_[A-Z_]+|ERR_[A-Z_]+)\)\s*$/, '') : s, code: c, raw: s.slice(0, 600) };
+    }
     const r = R.find((x) => x[0].test(s));
     let text;
     if (r) text = r[en ? 3 : 2];

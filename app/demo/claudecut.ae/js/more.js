@@ -53,7 +53,7 @@
   nickEl.addEventListener('input', () => { try { localStorage.setItem('cc.wmNick', nickEl.value.trim()); } catch (e) {} });
   const nick = () => nickEl.value.split(/\s+/).filter(Boolean).join(' ').slice(0, 24);
   const tagOf = (n) => n.toLowerCase() === 'kirilleditor' ? '' : '-' + require('crypto').createHash('sha1').update(n).digest('hex').slice(0, 8);
-  const say = (t, err) => { status.textContent = t || ''; status.classList.toggle('err', !!err); };
+  const say = (t, err) => { const h = err && window.KE_ERR ? window.KE_ERR.human(t) : null; status.textContent = h ? h.text + (h.code ? ' · ' + h.code : '') : (t || ''); status.title = h && h.code ? h.raw : ''; status.classList.toggle('err', !!err); };   // 03.12 понятные ошибки (js/oshibki.js)
   const hide = () => { menu.hidden = true; btn.classList.remove('open'); };
   const paint = () => {
     btn.classList.toggle('on', !!on);

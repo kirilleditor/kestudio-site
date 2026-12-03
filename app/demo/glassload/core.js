@@ -97,10 +97,12 @@
   const canSelect = (r) => r.inbox && !r.inspecting && r.availability !== 'OFFLINE' && r.host !== 'linkcrawlerretry';
   const progress = (r) => (r.finished ? 100 : r.total > 0 ? Math.min(100, (100 * r.loaded) / r.total) : 0);
   const detail = (r) => r.host + '  ·  ' + (r.inbox || r.finished ? bytes(r.total) : bytes(r.loaded) + ' / ' + bytes(r.total));
-  const speedText = (r) => (r.stale ? 'Нет связи' : !r.enabled ? '—' : r.running ? bytes(Math.max(0, r.speed)) + '/с' : '—');
+  // 03.12: JDownloader сам ставит новую версию и перезапускается (~1 мин): пока пишет файлы обновления «Обновляю», первые 90 с после запуска «Запускаю», дальше обрыв
+  const engineWait = (now, updated, boot) => (now - updated < 60000 ? 'Обновляю движок…' : now - boot < 90000 ? 'Запускаю движок…' : '');
+  const speedText = (r) => (r.stale ? (r.wait ? '—' : 'Нет связи') :!r.enabled ? '—' : r.running ? bytes(Math.max(0, r.speed)) + '/с' : '—');
   function status(r) {
     if (r.video) return r.rawStatus;
-    if (r.stale) return 'Нет связи с движком';
+    if (r.stale) return r.wait || 'Нет связи с движком';
     if (r.inbox) return r.availability === 'OFFLINE' ? 'Файл недоступен' : r.availability === 'ONLINE' ? 'Готов к скачиванию' : 'Доступность уточняется';
     if (r.finished) return 'Скачано';
     if (!r.enabled) return 'На паузе';
@@ -116,5 +118,16 @@
   const warn = (r) => r.stale || r.skipped || r.failed || r.availability === 'OFFLINE';
   const actionPause = (r) => r.enabled && !r.skipped && !r.failed;
 
-  return { bytes, links, isSocial, canonical, section, sectionTag, safeName, friendly, glyph, canSelect, progress, detail, speedText, status, warn, actionPause, UserError };
+  // 03.12 дыра N5: движок слушает 127.0.0.1 без пароля, команды обычным GET (config/set, addLinks с любой папкой). Общий для всех порт 47769
+  // знал любой сайт; теперь у каждой установки свой случайный порт 20000–59999, один раз и навсегда. Порт вне диапазона = тоже меняем.
+  // cfg: объект RemoteAPIConfig, rnd(): число 0..1. Возвращает { cfg, port, changed }.
+  const privatePort = (cfg, rnd) => {
+    const c = Object.assign({}, cfg || {}), p = c.deprecatedapiport;
+    const own = Number.isInteger(p) && p >= 20000 && p < 60000 && p !== 47768 && p !== 47769;
+    const port = own ? p : 20000 + Math.floor(rnd() * 40000);
+    const changed = !own || c.deprecatedapilocalhostonly !== true || c.deprecatedapienabled !== true;
+    return { cfg: Object.assign(c, { deprecatedapiport: port, deprecatedapilocalhostonly: true, deprecatedapienabled: true }), port, changed };
+  };
+
+  return { privatePort, engineWait, bytes, links, isSocial, canonical, section, sectionTag, safeName, friendly, glyph, canSelect, progress, detail, speedText, status, warn, actionPause, UserError };
 });

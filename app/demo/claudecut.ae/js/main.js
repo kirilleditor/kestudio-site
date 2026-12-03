@@ -36,6 +36,8 @@ const TOOL_LABELS = {
 // HOST_JSX — по ASCII-пути junction: $.evalFile ненадёжен с кириллицей.
 const LINK_DIR = path.dirname(decodeURI(window.location.pathname).replace(/^\/(\w:)/, '$1'));
 const HOST_JSX = path.join(LINK_DIR, 'host', 'host.jsx').replace(/\\/g, '/');
+// 03.12 аудит: у людей с кириллицей в имени пользователя и ссылка расширения с кириллицей. Путь уходит в ExtendScript \u-кодами, не сырым UTF-8 (и в extras.js)
+const jsxPath = (p) => JSON.stringify(p).replace(/[\u0080-￿]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 const EXT_DIR = fs.realpathSync(LINK_DIR);
 // В мозге — на два уровня выше; в сборке для других (15.11) — brain/ внутри расширения в той же раскладке
 const WORKDIR = require(path.join(EXT_DIR, 'js', 'platform.js')).brainDir(EXT_DIR);   // мозг, brain/ или ~/.clodexcut/brain (подписанный ZXP)
@@ -131,7 +133,7 @@ function reloadHost(force) {
   let m = 0;
   try { m = fs.statSync(HOST_JSX).mtimeMs; } catch (e) {}
   if (!force && m && m === hostMtime) return Promise.resolve();
-  return new Promise((resolve) => window.__adobe_cep__.evalScript('$.evalFile(' + JSON.stringify(HOST_JSX) + ')', (r) => {
+  return new Promise((resolve) => window.__adobe_cep__.evalScript('$.evalFile(' + jsxPath(HOST_JSX) + ')', (r) => {
     if (r !== 'EvalScript error.') hostMtime = m;
     resolve(r);
   }));
@@ -368,7 +370,9 @@ function pickFile(title, exts) {
 
 function doneMsg(r, t0) {
   add('msg ai done', `<b>Готово:</b> ${r.made} субтитров, пресет «${esc(r.preset)}»` + (r.removed ? `, старые (${r.removed}) заменены` : '') +
-    `. Размер, высота и цвета всех сразу — на null «${esc(r.controls)}». ⏱ ${Math.round((Date.now() - t0) / 1000)} с`);
+    `. Размер, высота и цвета всех сразу — на null «${esc(r.controls)}». ⏱ ${Math.round((Date.now() - t0) / 1000)} с` +
+    // 03.12: шрифта стиля у человека нет: сказать, на что заменили, а не молча
+    (r.font_sub && r.font_sub.length ? `<br>Шрифта стиля нет на компьютере, поставлен бесплатный: ${esc(r.font_sub.join(', '))}. Свой шрифт: установи его и выбери стиль заново.` : ''));
 }
 
 async function runSubs() {
@@ -661,6 +665,7 @@ function handleEvent(ev, state) {
   } else if (ev.type === 'result') {
     if (ev.is_error) {
       const text = String(ev.result || ev.subtype || 'ошибка');
+      state.err = (state.err || '') + text + '\n';   // 03.12: «нет модели» Claude приходит сюда, не в stderr
       add('msg err', /log ?in/i.test(text) ? 'Claude Code не вошёл в аккаунт — один раз выполни вход в терминале, потом напиши снова.' : esc(text));
       if (/usage limit|limit reached|hit your .*limit|out of .*usage/i.test(text)) {
         setEngine('codex');
@@ -685,7 +690,7 @@ if (!['claude', 'agy', 'codex'].includes(engine)) engine = 'claude';
 // config.toml монтажёра не грузим; MCP After Effects — через -c; файлы только читать
 function codexArgs(nodeExe) {
   const str = (s) => JSON.stringify(s.replace(/\\/g, '/'));
-  return ['--json', '--skip-git-repo-check', '--ignore-user-config', '-m', CODEX_MODEL,
+  return ['--json', '--skip-git-repo-check', '--ignore-user-config', ...(codexNoModel ? [] : ['-m', CODEX_MODEL]),
     '-c', 'model_reasoning_effort="high"', '-c', 'sandbox_mode="read-only"',
     '-c', `mcp_servers.ae.command=${str(nodeExe)}`, '-c', `mcp_servers.ae.args=[${str(MCP_SCRIPT)}]`,
     '-c', `mcp_servers.ae.env={CC_PORT="${PORT}",CC_TOKEN="${TOKEN}"}`,
@@ -706,6 +711,7 @@ function handleCodexEvent(ev, state) {
   } else if (ev.type === 'turn.failed' || ev.type === 'error') {
     // 17.11: обрыв связи не сыплем плашками «Reconnecting… 1/5»: копим и в конце пишем одной понятной строкой (PLAT.netReport)
     const m = String((ev.error && ev.error.message) || ev.message || 'ошибка Codex');
+    state.err = (state.err || '') + m + '\n';   // 03.12: «model is not supported» Codex приходит сюда, не в stderr
     if (PLAT.netTrouble(m)) state.net = (state.net || '') + m + ' | '; else add('msg err', esc(m));
   }
   // shortcut: полоса контекста для Codex не считается, как и в Premiere-панели
@@ -720,6 +726,10 @@ const AGY_MODEL = 'gemini-4-neon-high';
 let agyNoModel = false;
 const AGY_NOMODEL_RE = /invalid model selection|not recognized as a known model/i;
 const AGY_NOMODEL_HINT = 'Gemini 4 Neon нет в твоём аккаунте Antigravity: дальше беру модель из его настроек. Отправь ещё раз.';
+// 03.12 аудит: Opus 5.5 и GPT-6.2 Sol есть не на каждом тарифе. Нет модели = дальше модель по умолчанию его аккаунта (как у agy)
+let claudeNoModel = false, codexNoModel = false;
+const NOMODEL_RE = /model[^\n]{0,80}(not (available|found|supported)|does not exist|isn.t available|no access|not allowed)|model_not_found|invalid model|unknown model|does not have access to (the )?model|not_found_error[^\n]{0,80}model|issue with the selected model/i;
+const NOMODEL_HINT = 'Этой модели нет в твоём тарифе: дальше беру модель по умолчанию твоего аккаунта. Отправь ещё раз.';
 const AGY_SRV = 'ke_ae';   // не «ae»: у человека в Antigravity может быть свой сервер с этим именем
 function agyDir(nodeExe) {
   const dir = path.join(os.tmpdir(), 'clodexcut-ae-agy'), cfg = path.join(dir, '.agents', 'mcp_config.json');
@@ -797,6 +807,15 @@ function showEngine() {
 }
 
 // fresh — новая сессия (кнопки: каждая задача с чистого листа, так дешевле); чат продолжает текущую
+// 03.12 его слова: «чтобы ты думал, что это я, а у людей… чистый лист: назвался один раз, и все, она его понимает».
+// Имя монтажёра в ~/.clodexcut/profile.json (у монтажёра «монтажёр»). Нет имени: нейросеть в разговоре один раз спрашивает
+// и сохраняет его инструментом *_remember_name (mcp). Сборка для людей меняет «монтажёр» в заданиях на «монтажёр» (build-test.js NAME).
+function whoNote(tool) {
+  let n = '';
+  try { n = String(JSON.parse(fs.readFileSync(path.join(os.homedir(), '.clodexcut', 'profile.json'), 'utf8')).name || '').replace(/[\r\n"«»]/g, ' ').trim().slice(0, 40); } catch (e) {}
+  return n ? ' Монтажёра зовут ' + n + ': обращайся к нему по имени.'
+    : ' Имени монтажёра ты пока не знаешь. Если его сообщение похоже на разговор, а не на готовое задание кнопки, в конце ответа один раз коротко спроси, как к нему обращаться; когда он назовётся, сохрани имя инструментом ' + tool + ' и больше не спрашивай.';
+}
 function runClaude(prompt, fresh) {
   const codex = engine === 'codex', agy = engine === 'agy';
   if (!bridgeOk) { add('msg err', esc(BRIDGE_DOWN)); return Promise.resolve(-1); }
@@ -808,24 +827,24 @@ function runClaude(prompt, fresh) {
   setBusy('Думаю…');
   if (fresh || !sessionId) setMeter(0);
   fs.mkdirSync(AE.WORK, { recursive: true });
-  let args = ['-p', '--model', PANEL_MODEL, '--effort', PANEL_EFFORT, '--output-format', 'stream-json', '--verbose',
+  let args = ['-p', ...(claudeNoModel ? [] : ['--model', PANEL_MODEL]), '--effort', PANEL_EFFORT, '--output-format', 'stream-json', '--verbose',
     '--mcp-config', writeMcpConfig(nodeExe), '--strict-mcp-config',
     '--tools', 'Read,Glob,Grep', '--disable-slash-commands',
     '--allowedTools', 'mcp__ae,Read,Glob,Grep',
     '--settings', JSON.stringify({ enabledPlugins: { 'ponytail@ponytail': false } }),   // как в Premiere-панели (23.10)
     '--add-dir', AE.WORK, '--add-dir', path.join(EXT_DIR, 'presets'),
-    '--append-system-prompt', SYSTEM_PROMPT + (window.I18N ? I18N.note() : '')];
+    '--append-system-prompt', SYSTEM_PROMPT + whoNote('ae_remember_name') + (window.I18N ? I18N.note() : '')];
   if (sessionId && !fresh) args.push('--resume', sessionId);
   if (codex) {
     const resume = sessionId && !fresh;
     args = ['exec', ...(resume ? ['resume', sessionId] : []), ...codexArgs(nodeExe), '-'];
-    if (!resume) prompt = SYSTEM_PROMPT + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;   // у Codex нет --append-system-prompt
+    if (!resume) prompt = SYSTEM_PROMPT + whoNote('ae_remember_name') + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;   // у Codex нет --append-system-prompt
   }
   let cwd = WORKDIR;
   if (agy) {
     const resume = sessionId && !fresh;
     args = agyArgs(resume ? sessionId : null);
-    if (!resume) prompt = `Папка правил и навыков: ${WORKDIR}. Пути в правилах считай от неё.\n\n` + SYSTEM_PROMPT + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
+    if (!resume) prompt = `Папка правил и навыков: ${WORKDIR}. Пути в правилах считай от неё.\n\n` + SYSTEM_PROMPT + whoNote('ae_remember_name') + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
     prompt = JSON.stringify({ event: 'user', message: { content: prompt } }) + '\n';
     cwd = agyDir(nodeExe);
   }
@@ -835,7 +854,8 @@ function runClaude(prompt, fresh) {
   env.ENABLE_TOOL_SEARCH = 'false';
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1';             // AGENTS.md и память второго мозга графике не нужны:
   env.CLAUDE_CODE_DISABLE_CLAUDE_MDS = '1';              // правила даёт SYSTEM_PROMPT (базовый контекст 17k → 3,3k)
-  if (agy) Object.assign(env, PLAT.agyEnv(env));   // 02.12: agy без прокси из окружения не выходит в сеть
+  if (agy) Object.assign(env, PLAT.agyEnv(env));
+  else Object.assign(env, PLAT.brainEnv(env));   // 03.12: и Claude/Codex видят системный прокси Windows   // 02.12: agy без прокси из окружения не выходит в сеть
 
   return new Promise((resolve) => {
     child = (codex || agy ? spawn : PLAT.spawnProtected)(claudeExe, args, { cwd, env, windowsHide: true });
@@ -859,6 +879,7 @@ function runClaude(prompt, fresh) {
       if (netErr && !state.said) PLAT.netReport(codex ? 'codex' : agy ? 'agy' : 'claude', claudeExe, netErr).then((r) => add('msg err', esc(r.line)));
       // agy: инструмент без разрешения в -p = код 0 без ответа, причина только в stderr: показываем, а не молчим
       else if (agy && AGY_NOMODEL_RE.test(errText) && !agyNoModel) { agyNoModel = true; add('hint', AGY_NOMODEL_HINT); }
+      else if (!agy && NOMODEL_RE.test(errText + (state.err || '')) && !(codex ? codexNoModel : claudeNoModel)) { if (codex) codexNoModel = true; else claudeNoModel = true; add('hint', NOMODEL_HINT); }
       else if ((code || agy) && !state.said && errText.trim()) add('msg err', esc(agy && /authenticat/i.test(errText) ? AGY_LOGIN : errText.trim().slice(-600)));
       if (code && /No conversation found|no (thread|session|rollout) found|conversation.{0,40}not found/i.test(errText)) { sessionId = null; try { localStorage.removeItem(sKey('cc.session')); } catch (e) {} }
       child = null;
@@ -950,7 +971,7 @@ function stopVoice() {
     setBusy('Распознаю речь…');
     $('mic').disabled = true;
     PLAT.execFileProtected(PLAT.PYTHON, [path.join(SCRIPTS_DIR, 'voice.py'), VOICE_WAV],
-      { cwd: SCRIPTS_DIR, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }), windowsHide: true }, (err, out, errOut) => {
+      { cwd: SCRIPTS_DIR, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8', KE_UI_LANG: window.I18N ? I18N.get() : 'ru' }), windowsHide: true }, (err, out, errOut) => {
         $('mic').disabled = false;
         if (!running) setBusy('');
         const text = String(out || '').trim();

@@ -172,6 +172,7 @@
     MAC, PYTHON: MAC ? 'python3' : 'python', which: () => null, findPython: () => '/demo/python', findClaude: () => '/demo/claude', findCodex: () => '/demo/codex', findAgy: () => '/demo/agy', findNode: () => '/demo/node',
     killTree() {}, openFile() {}, brainDir: (ext) => pathMod.normalize(ext), spawnProtected: fakeChild, execFileProtected: fakeExec,
     ffSpawn: fakeChild, ffExecFile: fakeExec,   // 20.11: панели зовут ffmpeg через них (platform.js), без них показ падал
+    brainEnv: (e) => Object.assign({}, e), agyEnv: (e) => Object.assign({}, e), agyProxy: () => '', winProxy: () => '', scrub: (t) => String(t || ''), agyNet: () => false,   // 03.12: новые из platform.js (прокси нейросети); без brainEnv чат показа молчал
     netTrouble: () => false, probe: () => ok({ direct: 'да', via: 'прокси не задан', ok: true }), netReport: () => ok({ line: ANSWER, file: '', ok: true }),
   };
   const licenseCore = { PUB: '', pem: (x) => String(x), machine: () => ({ code: 'DEMO0-DEMO0', id: 'demo' }), check: () => ({ ok: true, id: 1 }), revoked: () => false };

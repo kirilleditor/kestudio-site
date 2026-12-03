@@ -17,6 +17,10 @@
     glassload: { src: 'demo/glassload/ui/index.html', w: 1000, h: 740, ready: '#url', title: 'Качает почти всё по ссылке', hint: 'Это настоящее окно Glassload: вставь ссылку и нажми «Найти файлы». В показе ничего не скачивается' },
     // 20.11 KE Snitch: настоящее окно (apps/KE-Snitch-win/ui), вместо брандмауэра и FreeSnitch заглушка demo-api.js: запреты никуда не пишутся
     snitch: { src: 'demo/snitch/index.html?lang=' + (EN ? 'en' : 'ru'), w: 860, h: 700, ready: '.it', title: 'Запрет сети для любой программы', hint: 'Это настоящее окно KE Snitch: ищи, переключай, меняй вид. В показе запреты никуда не записываются' },
+    // 03.12 Dictator: настоящее окно (интерфейс apps/Dictator), вместо движка Tauri заглушка demo-dictator.js: микрофон не слушает, ничего не пишет
+    // 03.12 KE Script: настоящее окно (apps/KE-Script/ui), вместо Electron заглушка demo-script.js с примером урока: нейросеть не зовётся, диск не трогается
+    script: { src: 'demo/script/index.html?lang=' + (EN ? 'en' : 'ru'), w: 960, h: 740, ready: '#idea', title: 'Студия сценариев', hint: 'Это настоящее окно KE Script: открой урок, переключи «Только речь». В показе нейросеть не пишет' },
+    dictator: { src: 'demo/dictator/index.html?lang=' + (EN ? 'en' : 'ru'), w: 960, h: 740, ready: '.ke-nav', title: 'Диктовка в любое окно', hint: 'Это настоящее окно Dictator: листай, переключай, меняй вид. В показе микрофон не слушается' },
   };
   // «Знакомство» (tour.js): что умеют главные инструменты. Коротко, человеческим языком, без схем-цепочек (его слова: «зачем слои, готово, клик»)
   const T = () => window.KE_TOUR, $d = (ctx, sel) => ctx.frame.contentDocument.querySelector(sel);
@@ -617,6 +621,37 @@
     { at: (c) => $d(c, '#pick'), side: ['bottom', 'left'], ms: 4000, t: 'Любая программа', s: 'Нет в списке: выбери её файл сам' },
   ];
   PANELS.snitch.snap = (c) => () => { try { c.frame.contentWindow.KE_DEMO_RESET(); } catch (e) {} };
+  // KE Script (03.12): идея, сценарий по главам, «Только речь», «Что нужно от тебя». Урок = первая строка списка (.it), режим = #m-all / #m-speech
+  const sIt = (i) => (c) => { const b = c.frame.contentDocument.querySelectorAll('.it')[i]; return b && !b.classList.contains('on') ? b : null; };
+  const sSeg = (id) => (c) => { const b = $d(c, id); return b && b.getAttribute('aria-pressed') !== 'true' ? b : null; };
+  PANELS.script.tour = [
+    { at: (c) => $d(c, '.composer'), side: ['bottom'], autoAim: false, ms: 8000, t: 'Расскажи идею', s: 'Наговори или напиши даже сырую мысль: нейросеть соберёт сценарий',
+      play: (c) => typeThen(c, '#idea', EN ? 'A video about dictation for editors' : 'Ролик про диктовку для монтажёров', 45, async (ok) => { if (ok()) T().settle(1400); }) },
+    { tap: sIt(0), at: (c) => $d(c, '#c0'), side: ['bottom'], ms: 5500, t: 'Сценарий по главам', s: 'Таймкоды, экран и вставки видны сразу' },
+    { tap: sSeg('#m-speech'), at: (c) => $d(c, '.seg'), side: ['bottom'], ms: 5000, t: 'Только речь', s: 'Оставь лишь то, что говоришь в кадр' },
+    { tap: sIt(1), at: (c) => c.frame.contentDocument.querySelectorAll('.it')[1], side: ['right'], ms: 5000, t: 'Что нужно от тебя', s: 'Все места, где нужен твой пример или проверка' },
+  ];
+  PANELS.script.snap = (c) => () => { try { const d = c.frame.contentDocument, a = d.querySelector('#m-all'); if (a && a.getAttribute('aria-pressed') !== 'true') a.click(); const n = d.querySelector('.new'); if (n) n.click(); const f = d.querySelector('#idea'); if (f) { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); } } catch (e) {} };
+  // Dictator (03.12): клавиша, языки, вид, история, свой словарь. Вкладки окна = .ke-nav (0 Общие, 1 История, 3 Ещё), разделы = .ke-card под заголовком
+  const dNav = (c, i) => c.frame.contentDocument.querySelectorAll('.ke-nav')[i];
+  const dGo = (i) => (c) => { const n = dNav(c, i); return n && !n.classList.contains('on') ? n : null; };
+  const dCard = (c, re) => [...c.frame.contentDocument.querySelectorAll('.ke-card')].find((n) => re.test(((n.parentElement.querySelector('h2,h3') || {}).textContent) || ''));
+  const dRow = (c, re) => { const l = [...c.frame.contentDocument.querySelectorAll('.ke-card .divide-y > *')].find((r) => re.test(r.textContent)); return l || null; };
+  PANELS.dictator.tour = [
+    { tap: dGo(0), at: (c) => dRow(c, /^(Запись|Record|Transcribe)/), side: ['bottom'], ms: 6500,
+      t: 'Держи клавишу и говори', s: 'Отпустил: текст сам встаёт туда, где курсор. В любой программе' },
+    { tap: dGo(0), at: (c) => dCard(c, /Язык|Language/i), side: ['bottom'], ms: 4500,
+      t: 'Твои языки', s: 'Отметь языки, на которых говоришь' },
+    { tap: dGo(0), at: (c) => dCard(c, /^(Вид|Look)/i), side: ['top'], autoAim: false, ms: 7000,
+      undo: (c) => { const b = c.frame.contentDocument.querySelector('.ke-look'); if (b && !b.classList.contains('on')) b.click(); },
+      t: 'В твоём стиле', s: 'Пять тем, как в KE Studio',
+      play: (c) => demonstrate([1, 2].map((i) => () => c.frame.contentDocument.querySelectorAll('.ke-look')[i]), 700, 1400) },
+    { tap: dGo(1), at: (c) => { const d = c.frame.contentDocument, e = [...d.querySelectorAll('p, div')].find((x) => x.children.length === 0 && /клавишу, говоришь|Hold the key/.test(x.textContent)); return e && (e.closest('.rounded-xl, .ke-card') || e.parentElement.parentElement); },
+      side: ['bottom'], ms: 5500, t: 'Всё надиктованное под рукой', s: 'Скопируй, переслушай, отметь звёздочкой' },
+    { tap: dGo(3), at: (c) => dRow(c, /^(Словарь|Custom Words|Dictionary)/), side: ['bottom'], ms: 6000,
+      t: 'Свои слова', s: 'KE Studio, Premiere Pro, Remotion и твои названия пишутся правильно' },
+  ];
+  PANELS.dictator.snap = (c) => () => { try { const d = c.frame.contentDocument, b = d.querySelector('.ke-look'); if (b && !b.classList.contains('on')) b.click(); const n = d.querySelectorAll('.ke-nav')[0]; if (n) n.click(); } catch (e) {} };
   // эффекты: кадр, ручки (шкала сама плавно ходит), сравнение с оригиналом
   // 19.11 его слова: «показать ещё больше значений, а то ты крутишь только одно, amount… Tint я не понимаю, что означает… Exposure тоже
   // показать, на что он влияет… KE Shadow больше ползунков, больше вариаций». Шаг на каждую ручку: своя строка подсвечена, ручка сама

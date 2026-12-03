@@ -42,6 +42,8 @@ const TOOL_LABELS = {
 // HOST_JSX keeps the ASCII junction path: ExtendScript's $.evalFile is unreliable with Cyrillic paths.
 const LINK_DIR = path.dirname(decodeURI(window.location.pathname).replace(/^\/(\w:)/, '$1'));
 const HOST_JSX = path.join(LINK_DIR, 'host', 'host.jsx').replace(/\\/g, '/');
+// 03.12 аудит: у людей с кириллицей в имени пользователя и ссылка расширения с кириллицей. Путь уходит в ExtendScript \u-кодами, не сырым UTF-8
+const jsxPath = (p) => JSON.stringify(p).replace(/[\u0080-￿]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 const EXT_DIR = fs.realpathSync(LINK_DIR);
 // В мозге — на два уровня выше (как раньше). В сборке для других (15.11, пробная для Mac) мозга рядом нет:
 // правила, стили и скрипты монтажа лежат в brain/ внутри расширения в той же раскладке.
@@ -177,7 +179,7 @@ async function reloadBrollHost(force) {
   if (!force && m === brollHostMtime) return;
   // Global scope, not an IIFE: $.evalFile inside a function declares chk_add_broll etc. locally (проверено 26.10.2026),
   // и после запуска Premiere B-roll-функций не было бы вовсе.
-  const code = 'var chkBrollLoad="ok";try{$.evalFile(' + JSON.stringify(file) + ');}catch(e){chkBrollLoad="B-roll: "+e.toString();}chkBrollLoad';
+  const code = 'var chkBrollLoad="ok";try{$.evalFile(' + jsxPath(file) + ');}catch(e){chkBrollLoad="B-roll: "+e.toString();}chkBrollLoad';
   const result = await hostBridge.run(code, 10000);
   if (result !== 'ok') throw new Error('Не загрузился модуль B-roll: ' + result);
   brollHostMtime = m;
@@ -187,7 +189,7 @@ function reloadHost(force) {
   let m = 0;
   try { m = fs.statSync(HOST_JSX).mtimeMs; } catch (e) {}
   if (!force && m && m === hostMtime) return Promise.resolve();
-  hostLoad = hostBridge.run('$.evalFile(' + JSON.stringify(HOST_JSX) + ')', 10000).then(r => {
+  hostLoad = hostBridge.run('$.evalFile(' + jsxPath(HOST_JSX) + ')', 10000).then(r => {
     if (r !== 'EvalScript error.') hostMtime = m;
     return r;
   }).finally(() => { hostLoad = null; });
@@ -1204,6 +1206,7 @@ function handleEvent(ev, state) {
   } else if (ev.type === 'result') {
     if (ev.is_error) {
       const text = String(ev.result || ev.subtype || 'ошибка');
+      state.err = (state.err || '') + text + '\n';   // 03.12: «нет модели» Claude приходит сюда, не в stderr
       add('msg err', /log ?in/i.test(text)
         ? 'Claude Code не вошёл в аккаунт. Один раз выполни вход в терминале (команда в инструкции), потом напиши снова.'
         : esc(text));
@@ -1242,7 +1245,7 @@ if (!['claude', 'agy', 'codex'].includes(engine)) engine = 'claude';
 // Свой config.toml монтажёра не грузим (там чужие MCP — как --strict-mcp-config у Claude); файлы только читать.
 // MCP Premiere — через -c, без правки config.toml; вызовы инструментов проходят без подтверждений (проверено 22.10).
 function codexArgs(nodeExe, noEs) {   // noEs: кнопка, не чат = без premiere_extendscript (как --disallowedTools у Claude)
-  const a = ['--json', '--skip-git-repo-check', '--ignore-user-config', '-m', CODEX_MODEL,
+  const a = ['--json', '--skip-git-repo-check', '--ignore-user-config', ...(codexNoModel ? [] : ['-m', CODEX_MODEL]),
     '-c', 'model_reasoning_effort="high"', '-c', 'sandbox_mode="read-only"'];
   // не урезать: без AGENTS.md и списка навыков (project_doc_max_bytes=0, skills.include_instructions=false) −23% токенов,
   // но Astra на стенде 23.10 дважды взял в C0059 ранние дубли (потеряно 14 и 5 с против 0) — см. bench CODEX_SLIM
@@ -1278,6 +1281,7 @@ function handleCodexEvent(ev, state) {
   } else if (ev.type === 'turn.failed' || ev.type === 'error') {
     // 17.11: обрыв связи не сыплем плашками «Reconnecting… 1/5»: копим и в конце пишем одной понятной строкой (PLAT.netReport)
     const m = String((ev.error && ev.error.message) || ev.message || 'ошибка Codex');
+    state.err = (state.err || '') + m + '\n';   // 03.12: «model is not supported» Codex приходит сюда, не в stderr
     if (PLAT.netTrouble(m)) state.net = (state.net || '') + m + ' | '; else add('msg err', esc(m));
   }
   // shortcut: полоса контекста для Codex не считается (его usage — сумма за ход, базово ~60k), сделать, если понадобится
@@ -1297,6 +1301,10 @@ const AGY_MODEL = 'gemini-4-neon-high';
 let agyNoModel = false;
 const AGY_NOMODEL_RE = /invalid model selection|not recognized as a known model/i;
 const AGY_NOMODEL_HINT = 'Gemini 4 Neon нет в твоём аккаунте Antigravity: дальше беру модель из его настроек. Отправь ещё раз.';
+// 03.12 аудит: Opus 5.5 и GPT-6.2 Sol есть не на каждом тарифе. Нет модели = дальше модель по умолчанию его аккаунта (как у agy)
+let claudeNoModel = false, codexNoModel = false;
+const NOMODEL_RE = /model[^\n]{0,80}(not (available|found|supported)|does not exist|isn.t available|no access|not allowed)|model_not_found|invalid model|unknown model|does not have access to (the )?model|not_found_error[^\n]{0,80}model|issue with the selected model/i;
+const NOMODEL_HINT = 'Этой модели нет в твоём тарифе: дальше беру модель по умолчанию твоего аккаунта. Отправь ещё раз.';
 function agyDir(nodeExe, noEs) {
   const dir = path.join(os.tmpdir(), nodeExe ? 'clodexcut-agy' : 'clodexcut-agy-q');
   fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
@@ -1425,7 +1433,7 @@ function askQuiet1(prompt, sysFile) {
   const codex = engine === 'codex', agy = engine === 'agy';
   const exe = engineExe();
   if (!exe) return Promise.reject(new Error(NO_EXE[engine]));
-  const env = agy ? PLAT.agyEnv(leanEnv()) : leanEnv();   // 02.12: agy без прокси из окружения не выходит в сеть
+  const env = agy ? PLAT.agyEnv(leanEnv()) : PLAT.brainEnv(leanEnv());   // 03.12: и Claude/Codex видят системный прокси   // 02.12: agy без прокси из окружения не выходит в сеть
   let args = ['-p', '--model', QUIET_MODEL, '--effort', PANEL_EFFORT, '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', ...LEAN_ARGS];
   if (sysFile) args.push('--append-system-prompt-file', sysFile);
   if (codex || agy) {
@@ -1481,6 +1489,15 @@ async function mapLimit(items, limit, fn) {
 // One Claude Code run; resolves when the process exits (the batch waits for it, buttons and chat do not).
 // cap — {} to receive the final answer in cap.text instead of the chat.
 // dirs — папки вне мозга, которые Claude можно читать (режим «Сборка»: кэш кадров, папка сценария).
+// 03.12 его слова: «чтобы ты думал, что это я, а у людей… чистый лист: назвался один раз, и все, она его понимает».
+// Имя монтажёра в ~/.clodexcut/profile.json (у монтажёра «монтажёр»). Нет имени: нейросеть в разговоре один раз спрашивает
+// и сохраняет его инструментом *_remember_name (mcp). Сборка для людей меняет «монтажёр» в заданиях на «монтажёр» (build-test.js NAME).
+function whoNote(tool) {
+  let n = '';
+  try { n = String(JSON.parse(fs.readFileSync(path.join(os.homedir(), '.clodexcut', 'profile.json'), 'utf8')).name || '').replace(/[\r\n"«»]/g, ' ').trim().slice(0, 40); } catch (e) {}
+  return n ? ' Монтажёра зовут ' + n + ': обращайся к нему по имени.'
+    : ' Имени монтажёра ты пока не знаешь. Если его сообщение похоже на разговор, а не на готовое задание кнопки, в конце ответа один раз коротко спроси, как к нему обращаться; когда он назовётся, сохрани имя инструментом ' + tool + ' и больше не спрашивай.';
+}
 function runClaude(prompt, act, fresh, cap, dirs) {
   const codex = engine === 'codex', agy = engine === 'agy';
   const claudeExe = engineExe();
@@ -1496,11 +1513,11 @@ function runClaude(prompt, act, fresh, cap, dirs) {
 
   // --tools: only the built-in tools the panel allows anyway — the schemas of PowerShell, Edit, Write, Agent… were
   // in every request for nothing (base context 21.6k → 9.1k tokens); skills are not needed in the panel either.
-  let args = ['-p', '--model', PANEL_MODEL, '--effort', PANEL_EFFORT, '--output-format', 'stream-json', '--verbose',
+  let args = ['-p', ...(claudeNoModel ? [] : ['--model', PANEL_MODEL]), '--effort', PANEL_EFFORT, '--output-format', 'stream-json', '--verbose',
     '--mcp-config', writeMcpConfig(nodeExe), '--strict-mcp-config',
     '--tools', 'Read,Glob,Grep', '--disable-slash-commands',
     '--allowedTools', 'mcp__premiere,Read,Glob,Grep', ...LEAN_ARGS,
-    '--append-system-prompt', SYSTEM_PROMPT + (window.I18N ? I18N.note() : '')];
+    '--append-system-prompt', SYSTEM_PROMPT + whoNote('premiere_remember_name') + (window.I18N ? I18N.note() : '')];
   // 15.11: в кнопках (монтаж, субтитры, «Сборка») произвольный скрипт Premiere модели не нужен, а в задание попадает
   // чужой текст (речь, имена клипов): там инструмент выключен, в свободном чате остаётся
   if (act !== 'chat') args.push('--disallowedTools', 'mcp__premiere__premiere_extendscript');
@@ -1510,7 +1527,7 @@ function runClaude(prompt, act, fresh, cap, dirs) {
     // read-only у Codex читает любые папки, поэтому dirs не нужны; системный промпт — в начало нового разговора
     const resume = sessionId && !fresh;
     args = ['exec', ...(resume ? ['resume', sessionId] : []), ...codexArgs(nodeExe, act !== 'chat'), '-'];
-    if (!resume) prompt = SYSTEM_PROMPT + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
+    if (!resume) prompt = SYSTEM_PROMPT + whoNote('premiere_remember_name') + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
   }
   let cwd = WORKDIR;
   if (agy) {
@@ -1518,13 +1535,13 @@ function runClaude(prompt, act, fresh, cap, dirs) {
     const resume = sessionId && !fresh;
     args = agyArgs(true, act !== 'chat', resume ? sessionId : null);
     for (const d of dirs || []) args.push('--add-dir', d);
-    if (!resume) prompt = agyNote() + SYSTEM_PROMPT + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
+    if (!resume) prompt = agyNote() + SYSTEM_PROMPT + whoNote('premiere_remember_name') + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
     prompt = agyLine(prompt);
     cwd = agyDir(nodeExe, act !== 'chat');
   }
   const onEvent = codex ? handleCodexEvent : agy ? handleAgyEvent : handleEvent;
 
-  const env = agy ? PLAT.agyEnv(leanEnv()) : leanEnv();   // 02.12: agy без прокси из окружения не выходит в сеть
+  const env = agy ? PLAT.agyEnv(leanEnv()) : PLAT.brainEnv(leanEnv());   // 03.12: и Claude/Codex видят системный прокси   // 02.12: agy без прокси из окружения не выходит в сеть
   // Premiere tools are few and small: load them up front instead of a ToolSearch round trip in every session
   env.ENABLE_TOOL_SEARCH = 'false';
 
@@ -1557,6 +1574,7 @@ function runClaude(prompt, act, fresh, cap, dirs) {
       if (netErr && !state.said) PLAT.netReport(codex ? 'codex' : agy ? 'agy' : 'claude', claudeExe, netErr).then((r) => add('msg err', esc(r.line)));
       // agy: инструмент без разрешения в -p = код 0 без ответа, причина только в stderr: показываем, а не молчим
       else if (agy && AGY_NOMODEL_RE.test(errText) && !agyNoModel) { agyNoModel = true; add('hint', AGY_NOMODEL_HINT); }
+      else if (!agy && NOMODEL_RE.test(errText + (state.err || '')) && !(codex ? codexNoModel : claudeNoModel)) { if (codex) codexNoModel = true; else claudeNoModel = true; add('hint', NOMODEL_HINT); }
       else if ((code || agy) && !state.said && errText.trim()) add('msg err', esc(agy && /authenticat/i.test(errText) ? AGY_LOGIN : errText.trim().slice(-600)));
       if (code && /No conversation found|no (thread|session|rollout) found|conversation.{0,40}not found/i.test(errText)) {
         sessionId = null;
@@ -1676,7 +1694,7 @@ function stopVoice() {
     setBusy('Распознаю речь…');
     $('mic').disabled = true;
     PLAT.execFileProtected(PLAT.PYTHON, [path.join(SCRIPTS_DIR, 'voice.py'), VOICE_WAV],
-      { cwd: SCRIPTS_DIR, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }), windowsHide: true },
+      { cwd: SCRIPTS_DIR, env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8', KE_UI_LANG: window.I18N ? I18N.get() : 'ru' }), windowsHide: true },
       (err, out, errOut) => {
         $('mic').disabled = false;
         if (!running) setBusy('');

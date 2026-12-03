@@ -70,6 +70,9 @@ html.lt .keybox textarea:focus { border-color: rgba(0,0,0,.3); }
 html.lt #refresh.checking::before { border-color: rgba(0,0,0,.18); border-top-color: currentColor; }
 html.lt .row.key-on { background: linear-gradient(100deg, rgba(232,180,80,.16), rgba(255,255,255,.6) 42%); border-color: rgba(190,140,50,.38); }
 html.lt .news { background: rgba(225,226,232,.5); }
+html.lt .nw-app { background: rgba(0,0,0,.035); }
+html.lt .nw-app:hover { background: rgba(0,0,0,.06); }
+html.lt .nw-pro { color: #8a5f14; }
 html.lt .news-card { background: rgba(250,250,252,.94); box-shadow: 0 40px 90px -30px rgba(0,0,0,.35); }
 html.lt .nw li { color: rgba(23,23,27,.86); border-top-color: rgba(0,0,0,.07); }
 /* подробности продукта */

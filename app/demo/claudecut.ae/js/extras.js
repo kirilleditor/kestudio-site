@@ -170,7 +170,7 @@
     try { m = fs.statSync(TOOLS_JSX).mtimeMs; } catch (e) {}
     const call = () => new Promise((resolve) => window.__adobe_cep__.evalScript('cct_' + fn + '(' +
       JSON.stringify(JSON.stringify(args || {})).replace(/[\u0080-￿]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + ')', resolve));
-    const load = () => new Promise((resolve) => window.__adobe_cep__.evalScript('$.evalFile(' + JSON.stringify(TOOLS_JSX) + ')', resolve));
+    const load = () => new Promise((resolve) => window.__adobe_cep__.evalScript('$.evalFile(' + jsxPath(TOOLS_JSX) + ')', resolve));   // jsxPath из main.js: кириллица \u-кодами
     if (m !== toolsMtime) { await load(); toolsMtime = m; }
     let out = await call();
     if (out === 'EvalScript error.') { await load(); out = await call(); }

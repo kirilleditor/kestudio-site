@@ -12,7 +12,7 @@
   let form = { kind: 'words', text: '', value: '', logo: '', accent: '#ff2a2a', seconds: 3, enter: 'slide' };   // «По очереди»: его выбор в двух парах 11–12.11
   try { Object.assign(form, JSON.parse(localStorage.getItem('chk.gfx.last') || '{}')); } catch (e) {}
 
-  const say = (t, err) => { status.textContent = t || ''; status.classList.toggle('err', !!err); };
+  const say = (t, err) => { const h = err && window.KE_ERR ? window.KE_ERR.human(t) : null; status.textContent = h ? h.text + (h.code ? ' · ' + h.code : '') : (t || ''); status.title = h && h.code ? h.raw : ''; status.classList.toggle('err', !!err); };   // 03.12 понятные ошибки (js/oshibki.js)
   const hide = () => { menu.hidden = true; btn.classList.remove('open'); };
   const chips = (box, list, key, cls) => {
     box.textContent = '';

@@ -15,6 +15,8 @@ const TEXT_RULES = '02_Процессы/Правила текста субтит
 const COMP = { comp: { type: 'number', description: 'ID композиции (по умолчанию открытая)' } };
 
 const TOOLS = [
+  { name: 'ae_remember_name', description: 'Запомнить, как зовут монтажёра (он сам назвался в разговоре). Вызывать один раз; дальше имя придёт в задании само.',
+    inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Имя, как он хочет, чтобы к нему обращались' } }, required: ['name'] } },
   { name: 'ae_status', description: 'Проект After Effects: композиции (id, размер, fps, длительность), слои открытой композиции (тип, время, текст), выделенные слои. Вызывай первым.',
     inputSchema: { type: 'object', properties: {} } },
   { name: 'ae_transcript', description: 'Расшифровка речи композиции (Whisper по звуковым слоям), слова с номерами во времени композиции: «8.51–13.61 | 7 Бесполезно, 8 а …». Нужна перед ae_captions.',
@@ -95,6 +97,15 @@ const ae = makeAe(host);
 
 async function runTool(name, a) {
   switch (name) {
+    case 'ae_remember_name': {   // 03.12: имя монтажёра для заданий нейросети (whoNote в js/main.js)
+      const n = String(a.name || '').replace(/[\r\n"«»]/g, ' ').trim().slice(0, 40);
+      if (!n) throw new Error('Пустое имя');
+      const dir = require('path').join(require('os').homedir(), '.clodexcut'), f = require('path').join(dir, 'profile.json');
+      let prof = {}; try { prof = JSON.parse(require('fs').readFileSync(f, 'utf8')) || {}; } catch (e) {}
+      require('fs').mkdirSync(dir, { recursive: true });
+      require('fs').writeFileSync(f, JSON.stringify(Object.assign(prof, { name: n })));
+      return 'Запомнил: ' + n;
+    }
     case 'ae_transcript': return ae.transcript(a.comp);
     case 'ae_captions': {
       const r = await ae.captions(a.comp, a.preset, a);

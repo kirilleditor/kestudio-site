@@ -27,6 +27,9 @@ const LEGACY_MAX = 1;
 // выпускать, пока не сменим SUB_PUB выпуском), но не вечные и не подпись каталога.
 const SUB_PUB = 'MCowBQYDK2VwAyEALxb2cRABpAAWVrygsRyDhlvaMk6tKyr0UiB0iiiAuRY=';
 const SUB_MAX_DAYS = 31, SUB_MIN_ID = 1000000;
+// 03.12: ключи Pro «навсегда» (виды 1–3) подписывает отдельная пара ~/.clodexcut/pro-private.pem (node dev/keygen.js init-pro),
+// а PUB остаётся только для каталога обновлений и списка отозванных: слив ключа Pro больше не даёт подписать людям подменённое обновление.
+const PRO_PUB = 'MCowBQYDK2VwAyEAhs3mgZBRBT8LCSK0eTfvjOyQAzm95ShrQ6OxxEDUqIE=';
 const SUB_BOT = 'https://ke-private-bot.rivate--ot.workers.dev';   // облако бота @KEPrivateBot: продление ключа подписки
 
 function b32(buf) {
@@ -93,7 +96,7 @@ function check(key, pubPem, opt) {   // opt.subPem: открытый ключ п
   if (raw.length < n + 64) return { ok: false, why: 'Ключ неполный: вставь его целиком' };
   const p = raw.subarray(0, n), sig = raw.subarray(n, n + 64);
   let good = false;
-  const vpub = kind === 4 ? (opt.subPem || pem(SUB_PUB)) : (pubPem || pem(PUB));   // ключ подписки подходит только к виду 4
+  const vpub = kind === 4 ? (opt.subPem || pem(SUB_PUB)) : (pubPem || pem(PRO_PUB));   // ключ подписки подходит только к виду 4, остальные только к PRO_PUB (не к ключу каталога)
   try { good = crypto.verify(null, p, crypto.createPublicKey(vpub), sig); } catch (e) { good = false; }
   if (!good) return { ok: false, why: 'Ключ не подходит' };
   const id = p.readUInt32BE(1);
@@ -142,4 +145,4 @@ async function renew(key, opt) {
   finally { clearTimeout(timer); }
 }
 
-module.exports = { renew, SUB_BOT, SUB_PUB, SUB_MAX_DAYS, SUB_MIN_ID, check, payload, format, today, pem, PUB, machine, machineCode, machineBytes, revokedIds, dayDate };
+module.exports = { renew, SUB_BOT, SUB_PUB, PRO_PUB, SUB_MAX_DAYS, SUB_MIN_ID, check, payload, format, today, pem, PUB, machine, machineCode, machineBytes, revokedIds, dayDate };

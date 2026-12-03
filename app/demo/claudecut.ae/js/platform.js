@@ -140,7 +140,7 @@ function findAgy() {
 }
 
 function findNode() {
-  return which('node') || first(MAC ? ['/opt/homebrew/bin/node', '/usr/local/bin/node'] : ['C:\\Program Files\\nodejs\\node.exe']);
+  return which('node') || first(MAC ? ['/opt/homebrew/bin/node', '/usr/local/bin/node'] : ['C:\\Program Files\\nodejs\\node.exe', path.join(process.env.LOCALAPPDATA || '', 'Programs', 'nodejs', 'node.exe')]);   // 03.12: без админа KE Studio ставит Node в личную папку
 }
 
 // Убить процесс со всеми дочерними (claude → его MCP-node, python → ffmpeg)
@@ -261,13 +261,32 @@ function agyProxy() {
     const v = e.HTTPS_PROXY || e.https_proxy || e.ALL_PROXY || e.all_proxy || e.HTTP_PROXY || e.http_proxy;
     if (/^(https?|socks5h?):\/\//i.test(v || '')) return v;
   } catch (e) {}
-  if (MAC) return '';   // на Mac переменные уже взяты из zsh и scutil в начале файла
+  return winProxy();
+}
+// системный прокси Windows, только чтение реестра; на Mac '' (переменные уже взяты из zsh и scutil в начале файла)
+function winProxy() {
+  if (MAC) return '';
   try {
     const out = require('child_process').execFileSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'], { encoding: 'utf8', timeout: 3000, windowsHide: true });
     const m = /ProxyEnable\s+REG_DWORD\s+0x1\b/i.test(out) && out.match(/ProxyServer\s+REG_SZ\s+(\S+)/i);
     if (m) { const s = m[1].includes('=') ? ((m[1].match(/https=([^;]+)/i) || m[1].match(/http=([^;]+)/i) || [])[1] || '') : m[1]; if (s) return /:\/\//.test(s) ? s : 'http://' + s; }
   } catch (e) {}
   return '';
+}
+// 03.12 аудит: Claude и Codex берут прокси только из переменных, системный прокси Windows не видят: у кого VPN работает
+// «системным прокси», панель писала «Включи VPN» при включённом VPN. Добавляем им системный прокси, только если своего нет
+// нигде (ни в окружении, ни в ~/.claude/settings.json). У монтажёра прокси в settings.json: у него не меняется ничего.
+// Только добавление переменных запускаемой программе: в системе ничего не меняется и не выключается.
+function brainEnv(base) {
+  const env = Object.assign({}, base || process.env);
+  if (MAC || env.HTTPS_PROXY || env.https_proxy || env.ALL_PROXY || env.all_proxy || env.HTTP_PROXY || env.http_proxy) return env;
+  try {
+    const e = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude', 'settings.json'), 'utf8')).env || {};
+    if (e.HTTPS_PROXY || e.https_proxy || e.ALL_PROXY || e.all_proxy || e.HTTP_PROXY || e.http_proxy) return env;
+  } catch (e) {}
+  const px = winProxy();
+  if (px) { env.HTTPS_PROXY = env.HTTP_PROXY = px; env.NO_PROXY = env.NO_PROXY || '127.0.0.1,localhost,::1'; }
+  return env;
 }
 function agyEnv(base) {
   const env = Object.assign({}, base || process.env), px = agyProxy();
@@ -310,4 +329,4 @@ async function netReport(brain, exe, errText) {
   return { line, file, ok: p.ok };
 }
 
-module.exports = { scrub, netTrouble, netReport, probe, spawnProtected, execFileProtected, ffSpawn, ffExecFile, MAC, PYTHON: findPython() || (MAC ? 'python3' : 'python'), findPython, which, findClaude, findCodex, findAgy, agyProxy, agyEnv, agyNet, findNode, killTree, openFile, brainDir };
+module.exports = { brainEnv, winProxy, scrub, netTrouble, netReport, probe, spawnProtected, execFileProtected, ffSpawn, ffExecFile, MAC, PYTHON: findPython() || (MAC ? 'python3' : 'python'), findPython, which, findClaude, findCodex, findAgy, agyProxy, agyEnv, agyNet, findNode, killTree, openFile, brainDir };

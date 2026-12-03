@@ -48,6 +48,8 @@ const BREAKS = { type: 'array', items: { type: 'integer' }, description: [
 const PHRASES = { type: 'boolean', description: 'true — в breaks ВСЕ границы субтитров (так делают кнопки «Субтитры» и «Сделать всё сразу»)' };
 
 const TOOLS = [
+  { name: 'premiere_remember_name', description: 'Запомнить, как зовут монтажёра (он сам назвался в разговоре). Вызывать один раз; дальше имя придёт в задании само.',
+    inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Имя, как он хочет, чтобы к нему обращались' } }, required: ['name'] } },
   {
     name: 'premiere_generate_broll',
     description: 'По просьбе монтажёра создаёт изображения-перебивки через встроенный генератор ChatGPT, пользуясь готовой транскрибацией (распознаёт только если её нет). План готовит выбранный мозг панели. Сохраняет связанные кадры и вставляет их на весь кадр в КОПИЮ секвенции. Может занять несколько минут. Вызывай только если монтажёр попросил перебивки или изображения; не как часть обычного автомонтажа.' +
@@ -320,6 +322,15 @@ function plain(text) {
 
 async function runTool(name, a) {
   switch (name) {
+    case 'premiere_remember_name': {   // 03.12: имя монтажёра для заданий нейросети (whoNote в js/main.js)
+      const n = String(a.name || '').replace(/[\r\n"«»]/g, ' ').trim().slice(0, 40);
+      if (!n) throw new Error('Пустое имя');
+      const dir = require('path').join(require('os').homedir(), '.clodexcut'), f = require('path').join(dir, 'profile.json');
+      let prof = {}; try { prof = JSON.parse(require('fs').readFileSync(f, 'utf8')) || {}; } catch (e) {}
+      require('fs').mkdirSync(dir, { recursive: true });
+      require('fs').writeFileSync(f, JSON.stringify(Object.assign(prof, { name: n })));
+      return 'Запомнил: ' + n;
+    }
     case 'premiere_cut_pauses': {
       const r = await pipe.cutPauses(a.sequence);
       delete r.checks;                    // кнопки «послушать» — для панели; Claude хватает строк check

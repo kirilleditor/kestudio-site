@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; script-src 'self'">
+<title>KE Script</title>
+<script src="i18n.js"></script>
+<script src="../../demo-script.js"></script>
+<script src="look.js"></script>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient></defs></svg>
+<div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="bar">
+  <div class="brand">
+    <div class="tile"><svg viewBox="0 0 24 24"><path d="M6 7h12M6 12h12M6 17h7"/></svg></div>
+    <span class="name"><b>KE</b> Script</span>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Что показывать">
+      <button id="m-all" aria-pressed="true" title="Сценарий целиком: текст, экран, вставки, пометки"><svg class="bi i-doc" viewBox="0 0 24 24"><path d="M6.5 3h7.5L19 8v11.5A1.5 1.5 0 0 1 17.5 21h-11A1.5 1.5 0 0 1 5 19.5v-15A1.5 1.5 0 0 1 6.5 3z"/><path d="M8.5 12.5h7M8.5 16h5"/></svg>Сценарий</button>
+      <button id="m-speech" aria-pressed="false" title="Только то, что ты говоришь в кадр"><svg class="bi i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Только речь</button>
+    </div>
+  </div>
+  <div class="win">
+    <button data-win="min" aria-label="Свернуть"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button data-win="max" aria-label="Развернуть"><svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5"/></svg></button>
+    <button data-win="close" aria-label="Закрыть"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="nav" aria-label="Сценарии"></nav>
+  <main id="main"><div id="view" class="view"></div></main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="parse.js"></script>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
