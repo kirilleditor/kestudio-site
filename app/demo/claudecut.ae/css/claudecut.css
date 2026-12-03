@@ -104,7 +104,7 @@
   #checkMenu .menu-item { display: flex; gap: 8px; align-items: center; }
   #checkMenu .menu-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #checkMenu .menu-item .nm small { display: block; font: 10px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-  #checkMenu .menu-item .pr { flex: none; font: 10.5px var(--mono); color: var(--muted); }
+  #checkMenu .menu-item .pr { flex: none; font: 11.5px var(--mono); color: var(--muted); }
   #checkMenu .menu-item.cur .pr { color: var(--accent); }
   #checkMenu .menu-item.fix .nm { color: var(--accent); font-weight: 700; }
   #checkMenu .sep { height: 1px; background: var(--line); margin: 4px 6px; }
@@ -299,7 +299,7 @@
     display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
     padding: 4px 10px; border-radius: 999px;
     background: rgba(var(--g-rgb), 0.15); box-shadow: inset 0 0 0 1px var(--accent-glow);
-    font: 10.5px var(--mono); color: var(--soft);
+    font: 11.5px var(--mono); color: var(--soft);
   }
   .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
@@ -353,10 +353,28 @@
   .steps.exp6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .exp-item, .eng-item { display: flex; gap: 8px; align-items: center; }
   .exp-item .nm, .eng-item .nm { flex: 1; }
-  .exp-item .pr, .eng-item .pr { font: 10.5px var(--mono); color: var(--muted); }
+  .exp-item .pr, .eng-item .pr { font: 11.5px var(--mono); color: var(--muted); }
   .eng-item.on .pr { color: var(--accent); }
   .exp-item.on .pr { color: var(--accent); }
   .exp-note { padding: 2px 10px 8px; font-size: 11px; color: var(--muted); }
+  /* 03.12 как в Premiere: поле ника вотермарки и «Состояние» (тихо: серая точка = не знаю, зелёная = есть, янтарная = нет) */
+  .wm-nick { display: flex; align-items: center; gap: 8px; padding: 2px 4px 8px; font-size: 12px; color: var(--muted); }
+  .wm-nick input { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--line, rgba(255,255,255,.14)); background: transparent; color: inherit; font: inherit; }
+  .wm-nick input:focus { outline: none; border-color: var(--accent); }
+  .st-sum { display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,.07); font-weight: 600; }
+  .st-sum .st-dot { width: 7px; height: 7px; background: #6fcf97; opacity: .9; }
+  .st-sum.bad .st-dot { background: #e0b25c; }
+  .st-row { padding: 4px 10px; }
+  .st-top { display: flex; align-items: center; gap: 8px; }
+  .st-top .nm { flex: 1; }
+  .st-top .pr { font: 11.5px var(--mono); color: var(--muted); text-align: right; }
+  .st-row small { display: block; padding-left: 14px; font-size: 11px; color: var(--muted); }
+  .st-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .5; flex: none; }
+  .st-row.ok .st-dot { background: #6fcf97; opacity: .9; }
+  .st-row.bad .st-dot { background: #e0b25c; opacity: 1; }
+  .st-row.bad .pr, .st-row.bad small { color: #e0b25c; }
+  #menuBtn { position: relative; }
+  #menuBtn.st-warn::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #e0b25c; }
   .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   @media (max-width: 420px) { .step { font-size: 10.5px; } }
   .step { position: relative; padding: 9px 4px 8px; border-radius: 11px; background: transparent;
@@ -408,9 +426,11 @@
   .msg.me { align-self: flex-end; max-width: 88%; background: var(--tint); border: 1px solid var(--line-strong); }
   .msg.ai { background: var(--card); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
   .msg.done { border-color: rgba(var(--a-rgb), 0.45); }
+  .ke-ecode { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; font-size: 10px; line-height: 16px; letter-spacing: .02em; white-space: nowrap; opacity: .7; background: rgba(255,255,255,.1); cursor: copy; }   /* 03.12 код ошибки (js/oshibki.js), клик копирует */
+  .ke-ecode.copied::after { content: " ✓"; }
   .msg.err { background: rgba(255, 122, 138, 0.08); border: 1px solid rgba(255, 122, 138, 0.35); color: #ffc9cf; }
   .msg b { color: var(--accent); font-weight: 700; }
-  .picker .pick-title { font: 10.5px var(--mono); color: var(--muted); margin-bottom: 7px; }
+  .picker .pick-title { font: 11.5px var(--mono); color: var(--muted); margin-bottom: 7px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip {
     height: 26px; padding: 0 10px; border-radius: 999px; background: transparent;
@@ -432,7 +452,7 @@
   .msg.checks.collapsed .chev { transform: rotate(-90deg); }
   .checks-title { flex: 1; min-width: 0; font-weight: 700; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .msg.checks.all-done .checks-title { color: var(--soft); }
-  .checks-count { flex: none; font: 10.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
+  .checks-count { flex: none; font: 11.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
   .msg.checks.all-done .checks-count { color: var(--accent); border-color: rgba(var(--a-rgb), .45); }
   .checks-body { padding: 0 6px 8px; }
   .msg.checks.collapsed .checks-body { display: none; }
@@ -456,7 +476,7 @@
   .check-item.k-cut .kind { background: #7fd6ff; }
   .check-row .tc { grid-row: span 2; font: 11px var(--mono); color: var(--accent); padding-top: 1px; min-width: 50px; }
   .check-row .what { font-size: 12px; }
-  .check-row .why { font: 10.5px var(--mono); color: var(--muted); }
+  .check-row .why { font: 11.5px var(--mono); color: var(--muted); }
   .check-item.seen .check-row { opacity: .6; }
   .check-item.gone .what { text-decoration: line-through; }
   .check-done { flex: none; width: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px;
@@ -484,7 +504,7 @@
   .cap-bar .cap-go:disabled { opacity: .4; cursor: default; background: transparent; }
   .check-item.done .check-row { opacity: .35; }
   .check-item.done .what { text-decoration: line-through; }
-  .check-note { font: 10.5px var(--mono); color: var(--muted); margin-top: 7px; padding: 0 5px; white-space: normal; }
+  .check-note { font: 11.5px var(--mono); color: var(--muted); margin-top: 7px; padding: 0 5px; white-space: normal; }
   .check-legend { display: flex; gap: 10px; flex-wrap: wrap; }
   .check-legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--accent); }
   .check-legend .lt i { background: #ffc46b; }
@@ -502,9 +522,10 @@
   .run2:hover:not(:disabled) { border-color: var(--accent); background: rgba(var(--g-rgb), .12); }
   .run2:active:not(:disabled) { transform: translateY(1px) scale(.97); }
   .run2:disabled { opacity: .4; }
-  .tool { font: 10.5px var(--mono); color: var(--muted); padding-left: 4px; }
+  .tool { font: 11.5px var(--mono); color: var(--muted); padding-left: 4px; }
   .tool::before { content: "→ "; color: var(--accent); }
-  .hint { font: 10.5px var(--mono); color: var(--muted); text-align: center; padding: 4px 0; }
+  /* 02.12 его слова «текст какой-то странно выглядящий… пиксели мерещатся»: моно-подписи 10,5 → 11,5 px во всей панели */
+  .hint { font: 11.5px var(--mono); color: var(--muted); text-align: center; padding: 4px 0; }
   code { font: 11px var(--mono); background: rgba(0, 0, 0, 0.35); padding: 1px 5px; border-radius: 5px; }
 
   /* ---------- ввод ---------- */
@@ -549,7 +570,7 @@
 
   .send svg { width: 14px; height: 14px; }
   .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 22px; }
-  #busy { flex: 1; font: 10.5px var(--mono); color: var(--soft); }
+  #busy { flex: 1; font: 11.5px var(--mono); color: var(--soft); }
   #busy:not(:empty)::before {
     content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%;
     background: var(--accent); vertical-align: middle; animation: blink 1s ease-in-out infinite;
@@ -557,7 +578,7 @@
   @keyframes blink { 50% { opacity: .25; } }
   .ghost {
     height: 24px; padding: 0 10px; border-radius: 999px; background: transparent;
-    border: 1px solid var(--line); color: var(--soft); font: 10.5px var(--mono);
+    border: 1px solid var(--line); color: var(--soft); font: 11.5px var(--mono);
   }
   .ghost:hover:not(:disabled) { border-color: var(--line-hover); color: var(--text); }
   .ghost:disabled { opacity: 0; }
@@ -570,7 +591,7 @@
   /* знак мозга (монтажёр, 23.10.2026): Claude — звёздочка Anthropic, Codex — знак OpenAI, цвет — акцент стиля.
      Настройки стиля → «Логотип»: стеклянная плитка слева или чип с моделью справа */
   .mk { display: block; fill: var(--accent); animation: markIn .6s ease-in-out; }
-  :root.codex .mk-claude, :root:not(.codex) .mk-codex { display: none; }
+  :root.codex .mk-claude, :root.agy .mk-claude, :root:not(.codex) .mk-codex, :root:not(.agy) .mk-agy { display: none; }   /* 02.12 третий мозг Antigravity */
   /* пропорции от названия (19px, заглавные ~13,5px): плитка и чип одной высоты 22px, знак 13px; по центру букв ставит js alignMarks */
   .brand-tile, .brand-chip { height: 22px; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
     border: 1px solid rgba(var(--a-rgb), .38); background: linear-gradient(145deg, rgba(var(--a-rgb), .24), rgba(var(--a-rgb), .06));
@@ -621,19 +642,19 @@
   .msg.scenes { border-color: rgba(var(--a-rgb), .45); white-space: normal; padding: 0 0 6px; overflow: hidden; }
   .scenes-head { display: flex; align-items: center; gap: 8px; padding: 8px 11px; }
   .scenes-head b { flex: 1; color: var(--accent); }
-  .scenes-head span { font: 10.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
+  .scenes-head span { font: 11.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
   .sc { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; margin: 0 6px 4px; padding: 6px 7px; border-radius: 7px;
     background: rgba(var(--a-rgb), .07); border: 1px solid rgba(var(--a-rgb), .12); }
   .sc .n { grid-row: span 3; font: 11px var(--mono); color: var(--accent); padding-top: 1px; }
   .sc .t { font-size: 12px; }
   .sc .cl { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; align-items: center; }
-  .sc .clip { font: 10.5px var(--mono); padding: 1px 7px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
+  .sc .clip { font: 11.5px var(--mono); padding: 1px 7px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
   .sc .clip.alt { background: transparent; color: var(--soft); border: 1px solid var(--line-strong); }
   .sc .tag { font: 10px var(--mono); padding: 1px 6px; border-radius: 6px; color: #7fd6ff; border: 1px solid rgba(127, 214, 255, .35); }
-  .sc .miss { grid-column: 2; margin-top: 4px; font: 10.5px var(--mono); color: #ff9aa6; }
+  .sc .miss { grid-column: 2; margin-top: 4px; font: 11.5px var(--mono); color: #ff9aa6; }
   .sc.bad { background: rgba(255, 122, 138, .07); border-color: rgba(255, 122, 138, .3); }
   .sc.bad .n { color: #ff9aa6; }
-  .scenes-note { font: 10.5px var(--mono); color: var(--muted); padding: 4px 13px 4px; }
+  .scenes-note { font: 11.5px var(--mono); color: var(--muted); padding: 4px 13px 4px; }
   .scenes-note i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 4px; }
   .sb-story { padding: 0 13px 8px; color: var(--soft); font-size: 12px; line-height: 1.5; }
   .sb-ask { margin: 0 11px 8px; padding: 7px 10px; border-radius: 8px; background: rgba(var(--a-rgb), .08); color: var(--soft); font-size: 11.5px; }
@@ -767,3 +788,9 @@ footer .meter { margin-bottom:6px; }
 /* 15.11 его слова: «включаешь… непонятно, включено или нет». Включено = полоса залита цветом темы целиком, как в iOS; выключено = тёмная полоса, белый кружок слева */
 .opt.toggle input[type=checkbox]:not(:checked), .tl-check input[type=checkbox]:not(:checked), #gfxMenu .gfx-mg input[type=checkbox]:not(:checked) { background: rgba(255, 255, 255, .12) !important; }
 .opt.toggle input[type=checkbox]:checked::before, .tl-check input[type=checkbox]:checked::before, #gfxMenu .gfx-mg input[type=checkbox]:checked::before { box-shadow: 0 1px 3px rgba(0,0,0,.45) !important; }
+
+/* 02.12 его слова про счётчик денег: «справа появляется дешёвая… прокрутка вниз… сделать дорого, либо вообще её убрать»:
+   полосы у меню нет, листается колесом; если ниже есть ещё, низ меню мягко гаснет (класс more ставит скрипт) */
+.menu { scrollbar-width: none; }
+.menu::-webkit-scrollbar { display: none; }
+.menu.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }

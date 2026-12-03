@@ -18,7 +18,7 @@
     const w = document.createElement('div');
     w.id = 'ccWelcome';
     w.innerHTML = `<div class="wl-card" role="dialog" aria-modal="true" aria-labelledby="wlTitle">
-      <div class="wl-marks" aria-hidden="true"><span><svg><use href="#mk-claude"/></svg></span><span><svg><use href="#mk-codex"/></svg></span></div>
+      <div class="wl-marks" aria-hidden="true"><span><svg><use href="#mk-claude"/></svg></span><span class="wl-mid"><svg><use href="#mk-agy"/></svg></span><span><svg><use href="#mk-codex"/></svg></span></div>
       <h2 id="wlTitle">Привет! Это ClodexCut</h2>
       <p class="wl-sub">от kirilleditor</p>
       <div class="wl-rows">${ROWS.map(([t, d], i) => `<div class="wl-row" style="--i:${i}"><b>${t}</b><small>${d}</small></div>`).join('')}</div>

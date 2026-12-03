@@ -131,6 +131,33 @@ async function runTool(name, a) {
   }
 }
 
+// 02.12 монтаж монтажёра на Antigravity не порезался: agy иногда обнуляет вложенные аргументы (keep и fixes пришли null,
+// пробой воспроизведено без Premiere), а строки доходят всегда. Для agy объекты и массивы объявляем JSON-строкой;
+// строку на месте объекта/массива разбираем обратно для любого мозга (Gemini и сама иногда так шлёт)
+const AGY = process.env.CC_ENGINE === 'agy';
+function propsOf(name) { const t = TOOLS.find((x) => x.name === name); return (t && t.inputSchema && t.inputSchema.properties) || {}; }
+const deep = (s) => s && (s.type === 'array' || s.type === 'object');
+function listTools() {
+  if (!AGY) return TOOLS;
+  return TOOLS.map((t) => {
+    const p = (t.inputSchema && t.inputSchema.properties) || {}, q = {};
+    for (const k in p) q[k] = deep(p[k]) ? { type: 'string', description: 'JSON-строкой (' + JSON.stringify(Object.assign({}, p[k], { description: undefined })) + '). ' + (p[k].description || '') } : p[k];
+    return Object.assign({}, t, { inputSchema: Object.assign({}, t.inputSchema, { properties: q }) });
+  });
+}
+function fixArgs(name, a) {
+  const p = propsOf(name), t = TOOLS.find((x) => x.name === name), req = (t.inputSchema && t.inputSchema.required) || [];
+  for (const k in a) {
+    if (a[k] === null) { delete a[k]; continue; }
+    if (typeof a[k] === 'string' && deep(p[k])) {
+      try { a[k] = JSON.parse(a[k]); } catch (e) { throw new Error(k + ': не разобрал JSON (' + e.message + '). Передай ' + k + ' JSON-строкой без лишнего текста.'); }
+    }
+  }
+  const miss = req.filter((k) => a[k] === undefined);
+  if (miss.length) throw new Error('Пришло пустым: ' + miss.join(', ') + '. Ничего не изменено. Повтори вызов, передав ' + miss.join(', ') + ' JSON-строкой, например keep: "[[40,53],[63,82]]".');
+  return a;
+}
+
 function send(msg) { process.stdout.write(JSON.stringify(msg) + '\n'); }
 readline.createInterface({ input: process.stdin }).on('line', async (line) => {
   let msg;
@@ -141,12 +168,12 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
     send({ jsonrpc: '2.0', id, result: { protocolVersion: (params && params.protocolVersion) || '2024-11-05',
       capabilities: { tools: {} }, serverInfo: { name: 'ae', version: '0.1.0' } } });
   } else if (method === 'tools/list') {
-    send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });
+    send({ jsonrpc: '2.0', id, result: { tools: listTools() } });
   } else if (method === 'tools/call') {
     const name = params && params.name;
     if (!TOOLS.some((t) => t.name === name)) { send({ jsonrpc: '2.0', id, error: { code: -32602, message: 'Unknown tool: ' + name } }); return; }
     let text, isError = false;
-    try { text = await runTool(name, params.arguments || {}); } catch (e) { text = String(e.message || e); isError = true; }
+    try { text = await runTool(name, fixArgs(name, params.arguments || {})); } catch (e) { text = String(e.message || e); isError = true; }
     if (text && typeof text === 'object' && text.content) send({ jsonrpc: '2.0', id, result: { content: text.content, isError } });   // картинка
     else send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text }], isError } });
   } else if (method === 'ping') {

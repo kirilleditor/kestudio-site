@@ -471,23 +471,133 @@ html.intro .waves i, html.intro-out .waves i { animation-play-state: paused; }
    Круг 2 (его слова: «иконки… интереснее, продающие»; «ролики обучения… отдельный блок… видео квадратиком… поровнее») */
 .app-ic.mat-ic { background: radial-gradient(circle at 34% 72%, #2e2616 0%, #15161c 74%); box-shadow: inset 0 .5px 0 rgba(255,255,255,.22), 0 8px 18px -10px rgba(0,0,0,.9); }
 .app-ic.mat-ic svg { width: 30px; height: 30px; overflow: visible; }
-.card.mat.off { opacity: 1; cursor: default; } .card.mat.off .names, .card.mat.off p { opacity: .62; }   /* «Скоро»: текст тише, значок яркий */
+/* 01.12 его слова: «золотые иконки только… у того, что Pro… поинтереснее, визуальнее выделяться… бесплатно… возможно, синеньким»:
+   своя плитка у каждого уровня, тонкая цветная рамка и мягкое свечение снизу, при наведении свечение ярче */
+.app-ic.mat-ic.pro { background: radial-gradient(circle at 32% 78%, #3d2e12 0%, #17161a 70%); box-shadow: inset 0 0 0 1px rgba(242,181,74,.38), inset 0 .5px 0 rgba(255,241,201,.4), 0 10px 22px -12px rgba(242,181,74,.6); }
+.app-ic.mat-ic.free { background: radial-gradient(circle at 32% 78%, #12294f 0%, #14171e 70%); box-shadow: inset 0 0 0 1px rgba(79,150,255,.38), inset 0 .5px 0 rgba(207,230,255,.36), 0 10px 22px -12px rgba(63,140,255,.6); }
+.app-ic.mat-ic { transition: box-shadow .5s cubic-bezier(.22,.8,.24,1); }
+.card.mat:hover .app-ic.mat-ic.pro { box-shadow: inset 0 0 0 1px rgba(242,181,74,.6), inset 0 .5px 0 rgba(255,241,201,.5), 0 12px 26px -10px rgba(242,181,74,.85); }
+.card.mat:hover .app-ic.mat-ic.free { box-shadow: inset 0 0 0 1px rgba(79,150,255,.6), inset 0 .5px 0 rgba(207,230,255,.5), 0 12px 26px -10px rgba(63,140,255,.85); }
+.mat-tier.pro h2 { color: #e9c57f; } .mat-tier.free h2 { color: #8fbcff; }
+.card.mat.off { opacity: 1; } .card.mat.off .names, .card.mat.off p { opacity: .62; }   /* «Скоро»: текст тише, значок яркий */
 .mat-ic .cl { fill: rgba(255,255,255,.34); }
 .mat-ic .tr { stroke: rgba(255,255,255,.22); stroke-width: 1.4; stroke-linecap: round; }
 .mat-ic .bk { fill: rgba(255,255,255,.08); stroke: rgba(255,255,255,.3); stroke-width: 1; }
 .mat-ic .wv rect, .mat-ic .fa, .mat-ic .fb, .mat-ic .ph, .mat-ic .rec, .mat-ic .k1, .mat-ic .k2, .mat-ic .k3, .mat-ic .bk, .mat-ic .fr { transition: transform .6s cubic-bezier(.22,.8,.24,1); transform-box: fill-box; transform-origin: center; }
-.card.mat:not(.off):hover .mat-ic .ph { transform: translateX(3px); }
-.card.mat:not(.off):hover .mat-ic .rec { transform: rotate(160deg); }
-.card.mat:not(.off):hover .mat-ic .k1 { transform: translateY(-3px); } .card.mat:not(.off):hover .mat-ic .k2 { transform: translateY(3px); } .card.mat:not(.off):hover .mat-ic .k3 { transform: translateY(-2px); }
-.card.mat:not(.off):hover .mat-ic .wv rect { transform: scaleY(1.18); } .card.mat:not(.off):hover .mat-ic .fa { transform: translateX(-1px); } .card.mat:not(.off):hover .mat-ic .fb { transform: translateX(1px); }
-.card.mat:not(.off):hover .mat-ic .bk { transform: rotate(-6deg) translate(-1px, -1px); } .card.mat:not(.off):hover .mat-ic .fr { transform: translate(1px, 1px); }
+.card.mat:hover .mat-ic .ph { transform: translateX(3px); }
+.card.mat:hover .mat-ic .rec { transform: rotate(160deg); }
+.card.mat:hover .mat-ic .k1 { transform: translateY(-3px); } .card.mat:hover .mat-ic .k2 { transform: translateY(3px); } .card.mat:hover .mat-ic .k3 { transform: translateY(-2px); }
+.card.mat:hover .mat-ic .wv rect { transform: scaleY(1.18); } .card.mat:hover .mat-ic .fa { transform: translateX(-1px); } .card.mat:hover .mat-ic .fb { transform: translateX(1px); }
+.card.mat:hover .mat-ic .bk { transform: rotate(-6deg) translate(-1px, -1px); } .card.mat:hover .mat-ic .fr { transform: translate(1px, 1px); }
 .lessons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 1vw, 16px); }   /* круг 4 (его слова: «окно большое… растягивалось»): 3 в ряд на всю ширину окна */
-.lesson { cursor: default; user-select: none; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); overflow: hidden; box-shadow: inset 0 .5px 0 rgba(255,255,255,.12); }
+.lesson { cursor: pointer; user-select: none; transition: transform .35s cubic-bezier(.22,.8,.24,1), border-color .35s; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); overflow: hidden; box-shadow: inset 0 .5px 0 rgba(255,255,255,.12); }
 .lesson .thumb { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; background: radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.07), rgba(0,0,0,.28)); border-bottom: 1px solid var(--line); }
 .lesson .n { position: absolute; left: 12px; top: 10px; font: 700 11px var(--mono); letter-spacing: .06em; color: var(--muted); }
-.lesson .play { width: clamp(46px, 4.2vw, 68px); height: clamp(46px, 4.2vw, 68px); border-radius: 50%; display: grid; place-items: center; background: rgba(240,205,135,.1); border: 1px solid rgba(240,205,135,.38); transition: transform .5s cubic-bezier(.22,.8,.24,1); }
+.lesson .play { width: clamp(46px, 4.2vw, 68px); height: clamp(46px, 4.2vw, 68px); border-radius: 50%; display: grid; place-items: center; background: rgba(240,205,135,.1); border: 1px solid rgba(240,205,135,.38); transition: transform .5s cubic-bezier(.22,.8,.24,1), background .35s; }
 .lesson .play svg { width: 56%; height: 56%; margin-left: 2px; }
+.lesson:hover { border-color: rgba(240,205,135,.28); }   /* круг 7 (его слова: «чтобы это кликалось, просто там ничего не открывалось»): отклик есть, открыть пока нечего */
+.lesson:hover .play { transform: scale(1.08); background: rgba(240,205,135,.16); }
+.lesson:active { transform: scale(.985); }
 .lesson .cap { display: flex; flex-direction: column; gap: 4px; padding: 11px 14px 13px; }
 .lesson .cap b { font: 700 clamp(13px, 1.05vw, 16px)/1.3 var(--sans); }
 .lesson .cap small { font-size: clamp(12px, .9vw, 13.5px); color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .mat-ic *, .lesson .play { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .mat-ic *, .lesson, .lesson .play { transition: none !important; } }
+
+/* 01.12 вечер его слова: «кнопка… растягиваться и постоянно дергаться… не показываются проценты… не по центру карточки»:
+   кнопка скачивания держит ширину и цвет (style.width из app.js dlStart), внутри кольцо, которое заполняется как в App Store;
+   размер ещё неизвестен = крутится дуга; всё скачано (ставлю / сохраняю) = кольцо целое и тихо дышит. Проценты слева, цифры одной ширины */
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+.btn.dl, .btn.dl:disabled { position: relative; color: transparent; opacity: 1; cursor: default; transition: --p .45s cubic-bezier(.22,.8,.24,1); }
+.btn.dl::before { content: ""; position: absolute; left: 50%; top: 50%; width: 17px; height: 17px; margin: -8.5px 0 0 -8.5px; border-radius: 50%;
+  background: conic-gradient(#111 calc(var(--p) * 360deg), rgba(0,0,0,.16) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px)); }
+.btn.dl:not(.known)::before { background: conic-gradient(#111 0 90deg, rgba(0,0,0,.16) 0); animation: spin .9s linear infinite; }
+.btn.dl.full::before { animation: dlPulse 1.3s ease-in-out infinite; }
+@keyframes dlPulse { 50% { opacity: .45; } }
+html.lt .btn.dl::before { background: conic-gradient(#fff calc(var(--p) * 360deg), rgba(255,255,255,.22) 0); }
+html.lt .btn.dl:not(.known)::before { background: conic-gradient(#fff 0 90deg, rgba(255,255,255,.22) 0); }
+.state.dl-st { color: var(--text); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .btn.dl::before { animation: none !important; } }
+/* пустая строка сообщения не занимает место: ряд кнопок по центру между чертой и краем карточки; сообщение раскрывается плавно */
+.card { padding-bottom: 12px; }
+.card .msg { min-height: 0; max-height: 0; margin-top: 0; opacity: 0; overflow: hidden; transition: max-height .35s cubic-bezier(.22,.8,.24,1), margin-top .35s cubic-bezier(.22,.8,.24,1), opacity .25s; }
+.card .msg:not(:empty) { max-height: 64px; margin-top: 6px; opacity: 1; }
+/* «Получить в Telegram» (01.12 вечер его слова: «дешево, очень много пространства… иконку Телеграма и… кратко»): круглая кнопка-значок */
+.tg-b { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: linear-gradient(160deg, #3fb5ea, #1d8ec4);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.12), 0 8px 18px -10px rgba(36,160,222,.9); transition: transform .35s cubic-bezier(.3,1.4,.5,1), box-shadow .35s; }
+.tg-b svg { width: 17px; height: 17px; margin: 1px 2px 0 0; transition: transform .45s cubic-bezier(.3,1.5,.5,1); }
+.tg-b:hover { box-shadow: inset 0 .5px 0 rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.18), 0 0 22px -4px rgba(56,176,232,.75); }
+.tg-b:hover svg { transform: translate(1.5px, -1.5px); }
+.tg-b:active { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) { .tg-b, .tg-b svg { transition: none; } }
+/* «Обучение» дороже (01.12 вечер): шапка курса и плитки с номером */
+.learn-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 4px 0 clamp(14px, 1.6vw, 22px); padding: clamp(18px, 1.8vw, 26px) clamp(18px, 2vw, 28px);
+  border-radius: 20px; border: 1px solid rgba(240,205,135,.2); background: radial-gradient(120% 160% at 0% 0%, rgba(240,205,135,.12), transparent 55%), var(--glass); box-shadow: inset 0 .5px 0 rgba(255,236,190,.18); }
+.lh-tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 8px; border-radius: 99px; font: 600 11.5px var(--sans); color: #f0d08f; background: rgba(240,205,135,.1); border: 1px solid rgba(240,205,135,.3); }
+.lh-tag svg, .lesson .soon svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.learn-hero h2 { margin: 12px 0 6px; font: 800 clamp(22px, 2.1vw, 32px)/1.1 var(--sans); letter-spacing: -.03em; color: var(--text); text-transform: none; }
+.learn-hero p { margin: 0; color: var(--muted); font-size: clamp(13px, 1vw, 15px); }
+.lh-n { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.lh-n b { font: 800 clamp(34px, 3.2vw, 52px)/1 var(--sans); letter-spacing: -.04em; background: linear-gradient(160deg, #fff1c9, #f2b54a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lh-n small { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.lesson .thumb { overflow: hidden; background: radial-gradient(90% 120% at 85% 110%, rgba(240,205,135,.1), transparent 60%), radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.07), rgba(0,0,0,.28)); }
+.lesson .n { display: none; }
+.lesson .big { position: absolute; left: clamp(12px, 1.2vw, 18px); bottom: clamp(-14px, -1vw, -8px); font: 800 clamp(64px, 7vw, 120px)/1 var(--sans); letter-spacing: -.05em;
+  color: transparent; -webkit-text-stroke: 1px rgba(240,205,135,.22); pointer-events: none; transition: -webkit-text-stroke-color .35s; }
+.lesson:hover .big { -webkit-text-stroke-color: rgba(240,205,135,.4); }
+.lesson .soon { position: absolute; right: 12px; top: 10px; display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px 0 7px; border-radius: 99px;
+  font: 600 11px var(--sans); color: rgba(235,235,245,.7); background: rgba(0,0,0,.28); border: 1px solid var(--line); backdrop-filter: blur(8px); }
+.lesson .cap { gap: 3px; }
+.lesson .cap small { order: -1; font: 600 11px var(--mono); letter-spacing: .04em; color: rgba(240,205,135,.7); }
+html.lt .learn-hero h2 { color: var(--text); }
+/* 03.12: старое правило светлых «Скоро» снято, см. блок «Обучение в светлых темах» в конце файла */
+/* знакомство первого запуска и папка KE Hub (01.12 вечер) */
+.hello-card { width: min(480px, calc(100vw - 64px)); gap: 0; }
+.hl-top { display: flex; align-items: center; gap: 14px; }
+.hl-logo { width: 48px; height: 48px; border-radius: 13px; box-shadow: 0 10px 24px -12px rgba(0,0,0,.9); }
+.hl-top h4 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+.hl-top p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.hl-rows { display: flex; flex-direction: column; margin: 18px 0 14px; border-top: 1px solid var(--line); }
+.hl-r { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.hl-r b { font-weight: 700; } .hl-r span { color: var(--muted); }
+.hl-hub { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--line); }
+.hl-fold { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: radial-gradient(circle at 32% 78%, #12294f 0%, #14171e 70%); box-shadow: inset 0 0 0 1px rgba(79,150,255,.38); }
+.hl-fold svg { width: 19px; height: 19px; fill: none; stroke: #8fbcff; stroke-width: 1.7; stroke-linejoin: round; }
+.hl-hx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
+.hl-hx span { color: var(--muted); }
+.hl-hx code { margin-top: 3px; font: 500 11.5px var(--mono); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hl-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.hl-btns .btn, .hl-btns .ghost { height: 34px; }
+html.lt .hl-hub { background: rgba(0,0,0,.03); }
+/* «Материалы» круг 2 (01.12 вечер): ряд Pro и ряд бесплатного разделены без слов, тонкой чертой с воздухом */
+.mat-tier + .mat-tier { margin-top: 22px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.07); }
+html.lt .mat-tier + .mat-tier { border-top-color: rgba(0,0,0,.08); }
+.mat-tier .grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }   /* три карточки ряда на всю ширину, черта ровно по ним */
+/* круг 3 (01.12 вечер): Telegram = обычная «Скачать», внутри круглый значок Telegram */
+.btn.tg-btn { display: inline-flex; align-items: center; gap: 7px; padding: 0 14px 0 7px; }
+.tg-btn .tg-i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; background: linear-gradient(160deg, #3fb5ea, #1d8ec4);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.45); transition: transform .45s cubic-bezier(.3,1.5,.5,1); }
+.tg-btn .tg-i svg { width: 12px; height: 12px; margin: 1px 1px 0 0; }
+.tg-btn:hover .tg-i { transform: rotate(-12deg) scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .tg-btn .tg-i { transition: none; } }
+/* 03.12 его слова: «Кнопка "Понятно"… шрифт то ли не тот… то ли она слишком узкая… текстом в ней впритык»: на всю ширину окна, выше и спокойнее, как кнопка листа в macOS */
+.news-card .btn { flex: none; align-self: stretch; height: 42px; padding: 0 22px; border-radius: 12px; font: 600 14px/1 var(--sans); letter-spacing: -.01em; }
+.news-card .btn:focus, .news-card .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 16%, transparent); }   /* фокус ставит окно само (Enter закрывает): тихое кольцо в цвет темы вместо жёлтой рамки Chromium   /* длинная сводка сжимала кнопку по высоте (flex), отсюда «текст впритык» */
+/* 03.12 понятные ошибки (ui/oshibki.js): настоящий код маленькой серой меткой, клик копирует код и сырой текст (для нейросети или автора) */
+.ke-ecode { display: inline-block; margin-left: 6px; padding: 0 6px; height: 16px; line-height: 16px; border-radius: 5px; vertical-align: 1px; white-space: nowrap;
+  font: 600 10px/16px var(--sans); letter-spacing: .02em; color: var(--soft); background: rgba(127,127,127,.16); cursor: copy; }
+.ke-ecode:hover { color: var(--muted); background: rgba(127,127,127,.26); }
+.ke-ecode.copied::after { content: " ✓"; }
+/* 03.12 «Обучение» в светлых темах (его слова: «в обучении значки теряются и дизайн выглядит слабо»): плитка урока тёмная, как значки
+   материалов и ключа, золото на ней читается как в тёмной; текст вне плитки тёмным золотом. Только html.lt, общий #mg не трогаем */
+html.lt .learn-hero { border-color: rgba(190,140,50,.32); background: radial-gradient(120% 160% at 0% 0%, rgba(232,180,80,.2), transparent 55%), rgba(255,255,255,.62);
+  box-shadow: inset 0 .5px 0 #fff, 0 10px 30px -22px rgba(120,80,20,.45); }
+html.lt .lh-tag { color: #8a5f14; background: rgba(232,180,80,.16); border-color: rgba(190,140,50,.42); }
+html.lt .lh-n b { background: linear-gradient(160deg, #e3a83f, #94620f); -webkit-background-clip: text; background-clip: text; }
+html.lt .lesson { background: rgba(255,255,255,.7); border-color: rgba(0,0,0,.08); box-shadow: inset 0 .5px 0 #fff, 0 10px 26px -20px rgba(0,0,0,.35); }
+html.lt .lesson:hover { border-color: rgba(190,140,50,.45); }
+html.lt .lesson .thumb { border-bottom-color: rgba(0,0,0,.08);
+  background: radial-gradient(90% 120% at 85% 110%, rgba(240,205,135,.16), transparent 60%), radial-gradient(120% 90% at 30% 20%, rgba(255,255,255,.09), transparent 70%), linear-gradient(160deg, #2b2d33, #121317); }
+html.lt .lesson .big { -webkit-text-stroke-color: rgba(240,205,135,.3); }
+html.lt .lesson:hover .big { -webkit-text-stroke-color: rgba(240,205,135,.5); }
+html.lt .lesson .soon { background: rgba(0,0,0,.32); color: rgba(235,235,245,.78); border-color: rgba(255,255,255,.1); }
+html.lt .lesson .cap small { color: #a0721f; }

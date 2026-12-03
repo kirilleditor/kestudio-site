@@ -12,7 +12,7 @@
   const save = () => { try { localStorage.setItem('cc.timer', JSON.stringify(st)); } catch (e) {} };
   const ms = () => st.acc + (st.since ? Date.now() - st.since : 0);
   const fmt = (t) => {
-    const s = Math.floor(t / 1000);
+    const s = Math.ceil(t / 1000);   // 02.12: идущая секунда считается сразу, 0:00:00 не стоит первую секунду
     return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
   };
   function draw() {
@@ -22,21 +22,37 @@
     play.innerHTML = st.since ? PAUSE : PLAY;
     play.title = (st.since ? 'Пауза' : 'Старт') + ' · ' + out.textContent;
   }
+  // 02.12 его слова: «нажимаешь на таймер, он запускается спустя полторы секунды, а надо сразу». Раньше цифры обновлял setInterval
+  // раз в секунду по своему расписанию, и первая «1» появлялась через 1–2 с. Теперь следующее обновление ровно на смене секунды
+  let tickT = 0;
+  function tick() {
+    clearTimeout(tickT);
+    if (!st.since) return;
+    out.textContent = fmt(ms()); play.title = 'Пауза · ' + out.textContent;
+    tickT = setTimeout(tick, 1000 - (ms() % 1000) + 15);
+  }
   play.addEventListener('click', () => {
     if (st.since) { st.acc += Date.now() - st.since; st.since = 0; } else st.since = Date.now();
-    save(); draw();
+    save(); draw(); tick();
+    if (st.since) { clearTimeout(tickT); tickT = setTimeout(tick, 30); }   // через 30 мс уже 0:00:01
   });
-  $('tReset').addEventListener('click', () => { st.acc = 0; st.since = 0; save(); draw(); });
+  $('tReset').addEventListener('click', () => { st.acc = 0; st.since = 0; save(); draw(); tick(); });
   $('tQuiet').addEventListener('click', () => { st.quiet = !st.quiet; save(); draw(); });
   for (const b of box.querySelectorAll('button')) b.addEventListener('mousedown', (e) => e.preventDefault());
   draw();
-  setInterval(() => { if (st.since) { out.textContent = fmt(ms()); play.title = 'Пауза · ' + out.textContent; } }, 1000);
+  tick();
 
   /* ---------- вотермарка: та же картинка, что в Premiere (premiere-panel/assets, рисует watermark.py под размер композиции) ---------- */
   // в мозге — premiere-panel/assets, в установке у других — соседнее расширение Premiere-панели (15.11)
   const WM_DIR = [path.join(WORKDIR, '.claude', 'premiere-panel', 'assets'), path.join(EXT_DIR, '..', 'com.kirill.chernovik', 'assets'), path.join(EXT_DIR, 'pp', 'assets')].find((d) => fs.existsSync(d)) || path.join(WORKDIR, '.claude', 'premiere-panel', 'assets');
   const menu = $('wmMenu'), btn = $('wmBtn'), status = $('wmStatus');
-  let on = null, busy = false;
+  let on = null, onTag = null, busy = false;   // onTag: ник стоящей (метка), другой ник = заменить, а не снять
+  // 03.12 его слова «Сделай всё тоже самое и для ae»: свой ник на вотермарке, как в Premiere (wm-ui.js); поле общее по смыслу, ключ свой
+  const nickEl = $('wmNick');
+  try { nickEl.value = localStorage.getItem('cc.wmNick') || ''; } catch (e) {}
+  nickEl.addEventListener('input', () => { try { localStorage.setItem('cc.wmNick', nickEl.value.trim()); } catch (e) {} });
+  const nick = () => nickEl.value.split(/\s+/).filter(Boolean).join(' ').slice(0, 24);
+  const tagOf = (n) => n.toLowerCase() === 'kirilleditor' ? '' : '-' + require('crypto').createHash('sha1').update(n).digest('hex').slice(0, 8);
   const say = (t, err) => { status.textContent = t || ''; status.classList.toggle('err', !!err); };
   const hide = () => { menu.hidden = true; btn.classList.remove('open'); };
   const paint = () => {
@@ -44,25 +60,28 @@
     for (const b of menu.querySelectorAll('[data-wm]')) b.classList.toggle('on', b.dataset.wm === on);
     $('wmOff').hidden = !on;
   };
-  const wm = (kind) => window.ccTool('watermark', { kind, dir: WM_DIR.split(path.sep).join('/') });
-  const drawPng = (w, h, kind, file) => new Promise((resolve, reject) => execFile(PLAT.PYTHON,
-    [path.join(WM_DIR, 'watermark.py'), String(w), String(h), kind, file],
+  const wm = (kind, tag) => window.ccTool('watermark', { kind, tag: tag || '', dir: WM_DIR.split(path.sep).join('/') });
+  const drawPng = (w, h, kind, file, nk) => new Promise((resolve, reject) => execFile(PLAT.PYTHON,
+    [path.join(WM_DIR, 'watermark.py'), String(w), String(h), kind, file, nk],
     { env: Object.assign({}, process.env, { PYTHONIOENCODING: 'utf-8' }), windowsHide: true, timeout: 120000 },
     (err, so, se) => (err ? reject(new Error('watermark.py: ' + String(se || err.message).trim().split('\n').pop())) : resolve())));
 
   async function pick(kind) {
     if (busy) return;
+    const nk = nick();
+    if (kind !== 'off' && !nk) { say('Впиши свой ник сверху: он будет на вотермарке.', true); nickEl.focus(); return; }
     busy = true; btn.classList.add('busy'); say(kind === 'off' ? 'Убираю…' : 'Ставлю…');
     for (const b of menu.querySelectorAll('button')) b.disabled = true;
     try {
-      let r = await wm(kind);
+      const tag = tagOf(nk);
+      let r = await wm(kind, tag);
       if (r.need) {
         say('Рисую под кадр ' + r.w + '×' + r.h + '…');
-        await drawPng(r.w, r.h, kind, r.need);
-        r = await wm(kind);
+        await drawPng(r.w, r.h, kind, r.need, nk);
+        r = await wm(kind, tag);
         if (r.need) throw new Error('Не нарисовалась картинка ' + r.need);
       }
-      on = r.on || null; paint();
+      on = r.on || null; onTag = on ? tag : null; paint();
       say(on ? 'Стоит сверху на всю композицию. Для финала убери.' : 'Убрал.');
     } catch (e) { say(String(e.message || e), true); }
     finally { busy = false; btn.classList.remove('busy'); for (const b of menu.querySelectorAll('button')) b.disabled = false; }
@@ -74,7 +93,7 @@
     for (const m of document.querySelectorAll('.menu')) if (m !== menu) m.hidden = true;
     let r;
     try { r = await wm('state'); } catch (err) { add('msg err', esc('Вотермарка: ' + (err.message || err))); return; }
-    on = r.on || null;
+    on = r.on || null; onTag = r.onTag;
     $('wmSeq').textContent = r.comp + ' · ' + r.w + '×' + r.h;
     say(''); paint();
     btn.classList.add('open'); menu.hidden = false;
@@ -84,7 +103,8 @@
   document.addEventListener('click', hide);
   for (const b of menu.querySelectorAll('[data-wm]')) {
     b.addEventListener('mousedown', (e) => e.preventDefault());
-    b.addEventListener('click', () => pick(b.dataset.wm));
+    // повторное нажатие того же вида с тем же ником снимает; другой ник = заменить
+    b.addEventListener('click', () => pick(b.dataset.wm !== 'off' && b.dataset.wm === on && onTag === tagOf(nick()) ? 'off' : b.dataset.wm));
   }
 
 })();
@@ -112,3 +132,12 @@
 })();
 
 /* 14.11 его слова: «мне важны пропорции… чат в инструментах не нужен». Класс body.tools-open ставит setMode в main.js (в том же кадре) */
+
+// 02.12: меню без полосы прокрутки; где есть что листать ниже, низ гаснет (.menu.more в стилях)
+(() => {
+  const fade = (m) => m.classList.toggle('more', m.scrollHeight - m.scrollTop - m.clientHeight > 2);
+  document.addEventListener('scroll', (e) => { const m = e.target; if (m.classList && m.classList.contains('menu')) fade(m); }, true);
+  new MutationObserver((l) => { for (const r of l) { const m = r.target.closest && r.target.closest('.menu'); if (m && !m.hidden) fade(m); } })
+    .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('resize', () => { for (const m of document.querySelectorAll('.menu:not([hidden])')) fade(m); });
+})();

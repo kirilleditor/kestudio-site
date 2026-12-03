@@ -132,6 +132,13 @@ function findCodex() {
   return best ? best.exe : first([path.join(os.homedir(), '.codex', 'bin', 'codex.exe'), path.join(os.homedir(), '.local', 'bin', 'codex.exe')]) || which('codex');
 }
 
+// 02.12 третий мозг Antigravity (его «встраивай»): консольный agy ставит официальный установщик Google
+// (antigravity.google/docs/getting-started?tab=cli): Windows %LOCALAPPDATA%\agy\bin, Mac ~/.local/bin
+function findAgy() {
+  return first(MAC ? [path.join(os.homedir(), '.local', 'bin', 'agy'), '/opt/homebrew/bin/agy', '/usr/local/bin/agy']
+    : [path.join(process.env.LOCALAPPDATA || '', 'agy', 'bin', 'agy.exe')]) || which('agy');
+}
+
 function findNode() {
   return which('node') || first(MAC ? ['/opt/homebrew/bin/node', '/usr/local/bin/node'] : ['C:\\Program Files\\nodejs\\node.exe']);
 }
@@ -244,6 +251,31 @@ function probe(host, ms) {
   });
   return Promise.all([direct, via]).then(([d, v]) => ({ direct: d, via: v, ok: d === 'да' || v === 'да' }));
 }
+// 02.12 agy (Antigravity) ходит в сеть только через прокси из переменных окружения, а Premiere и KE Studio запускаются без них.
+// Проба в его терминале: напрямую до Google выхода нет, agy без прокси падает через 92 с («plan model not specified»).
+// Берём по порядку: переменные процесса → прокси, который человек дал Claude Code (~/.claude/settings.json env) → системный прокси Windows
+function agyProxy() {
+  const own = proxyUrl(); if (own) return own;
+  try {
+    const e = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude', 'settings.json'), 'utf8')).env || {};
+    const v = e.HTTPS_PROXY || e.https_proxy || e.ALL_PROXY || e.all_proxy || e.HTTP_PROXY || e.http_proxy;
+    if (/^(https?|socks5h?):\/\//i.test(v || '')) return v;
+  } catch (e) {}
+  if (MAC) return '';   // на Mac переменные уже взяты из zsh и scutil в начале файла
+  try {
+    const out = require('child_process').execFileSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'], { encoding: 'utf8', timeout: 3000, windowsHide: true });
+    const m = /ProxyEnable\s+REG_DWORD\s+0x1\b/i.test(out) && out.match(/ProxyServer\s+REG_SZ\s+(\S+)/i);
+    if (m) { const s = m[1].includes('=') ? ((m[1].match(/https=([^;]+)/i) || m[1].match(/http=([^;]+)/i) || [])[1] || '') : m[1]; if (s) return /:\/\//.test(s) ? s : 'http://' + s; }
+  } catch (e) {}
+  return '';
+}
+function agyEnv(base) {
+  const env = Object.assign({}, base || process.env), px = agyProxy();
+  if (px && !env.HTTPS_PROXY && !env.https_proxy) { env.HTTPS_PROXY = env.HTTP_PROXY = px; env.NO_PROXY = env.NO_PROXY || '127.0.0.1,localhost,::1'; }
+  return env;
+}
+// agy без сети не пишет «connection», а падает так: считаем это обрывом связи (netReport)
+const agyNet = (t) => /plan model not specified|timeout waiting for cascade/i.test(String(t || ''));
 // 29.11 аудит Codex А-W3: отчёт человек может переслать автору. Без личного: домашняя папка и имя учётки, ключи и токены,
 // логины в адресах, почта, внутренние адреса сети (10.*, 192.168.*, 172.16–31.*) заменяются заглушками
 function scrub(t) {
@@ -259,9 +291,10 @@ function scrub(t) {
   if (user && user.length > 2) s = s.replace(new RegExp('(?<![\\p{L}\\p{N}_])' + esc(user) + '(?![\\p{L}\\p{N}_])', 'giu'), '[учётка]');
   return s;
 }
-// brain: 'codex' | 'claude'. → { line: строка человеку, file: путь отчёта, ok: достаёт ли до сервера }
+// brain: 'codex' | 'claude' | 'agy'. → { line: строка человеку, file: путь отчёта, ok: достаёт ли до сервера }
+// 02.12: сервер agy взят из его cli.log (туда идут все вызовы модели)
 async function netReport(brain, exe, errText) {
-  const codex = brain === 'codex', host = codex ? 'chatgpt.com' : 'api.anthropic.com', who = codex ? 'Codex' : 'Claude';
+  const [host, who] = { codex: ['chatgpt.com', 'Codex'], agy: ['daily-cloudcode-pa.googleapis.com', 'Antigravity'] }[brain] || ['api.anthropic.com', 'Claude'];
   const p = await probe(host).catch(() => ({ direct: '?', via: '?', ok: false }));
   let sys = '';
   if (MAC) { try { sys = require('child_process').execFileSync('/usr/sbin/scutil', ['--proxy'], { encoding: 'utf8', timeout: 3000 }).replace(/\s+/g, ' ').slice(0, 400); } catch (e) {} }
@@ -277,4 +310,4 @@ async function netReport(brain, exe, errText) {
   return { line, file, ok: p.ok };
 }
 
-module.exports = { scrub, netTrouble, netReport, probe, spawnProtected, execFileProtected, ffSpawn, ffExecFile, MAC, PYTHON: findPython() || (MAC ? 'python3' : 'python'), findPython, which, findClaude, findCodex, findNode, killTree, openFile, brainDir };
+module.exports = { scrub, netTrouble, netReport, probe, spawnProtected, execFileProtected, ffSpawn, ffExecFile, MAC, PYTHON: findPython() || (MAC ? 'python3' : 'python'), findPython, which, findClaude, findCodex, findAgy, agyProxy, agyEnv, agyNet, findNode, killTree, openFile, brainDir };

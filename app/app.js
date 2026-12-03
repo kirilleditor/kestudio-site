@@ -13,7 +13,7 @@ const DEMO = {
     { id: 'vignette', adobe: 1, kind: 'Плагин', name: 'KE Vignette', sub: 'для After Effects', icon: 'Ae', desc: 'Виньетка: форма, мягкий край, цвет и размытие краёв', status: 'none' },
     { id: 'glassload', kind: 'Программа', name: 'Glassload', sub: 'Загрузчик', img: 'glassload.png', icon: 'GL', dark: true, desc: 'Качает почти всё по ссылке, даже огромные исходники', status: 'unavailable', why: 'Нет в этой сборке' },
   ],
-  setup: { claude: { found: true, logged: true, path: '~/.local/bin/claude' }, codex: { found: false }, node: { found: true }, python: { found: true }, ffmpeg: { found: false },
+  setup: { claude: { found: true, logged: true, path: '~/.local/bin/claude' }, antigravity: { found: false }, codex: { found: false }, node: { found: true }, python: { found: true }, ffmpeg: { found: false },
     pkgs: { checked: true, miss: ['mediapipe'] }, whisper: { found: false }, fonts: { available: 46, installed: 46 }, remotion: { found: false },
     panelFonts: [{ name: 'Golos Text', use: 'Стиль «KE Studio 1», стили текста в AE', kind: 'free' }, { name: 'Bebas Neue Cyrillic', use: 'Стиль «KE Studio 4»', kind: 'self' },
       { name: 'Tactic Sans Extended', use: 'Графика в Premiere и AE', kind: 'paid' }], freeFonts: { missing: 3 } },
@@ -36,7 +36,7 @@ let S = null;
 function keyTerm() {
   const u = S && S.key && S.key.until; if (!u) return 'KE Studio Pro навсегда';
   const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(u), d = m ? (LANG === 'en' ? `${m[2]}/${m[3]}/${m[1]}` : `${m[3]}.${m[2]}.${m[1]}`) : u;
-  return (S.key.sub ? T('Подписка KE PRIVATE до') : T('KE Studio Pro до')) + ' ' + d;
+  return (S.key.sub ? T('Подписка Pro до') : T('KE Studio Pro до')) + ' ' + d;
 }
 // 26.11 «Написать автору» (было «Идея или ошибка»): только с ключом Pro; ссылка внизу не скрывается: маленькая, не мешает (27.11 его слова)
 let FB_KIND = 'bug';
@@ -83,7 +83,13 @@ function drawApps() {
 // («можно загрузить ещё и в Codex, и в Antigravity»); значки «интереснее, продающие»: своя тёмная плитка, один золотой акцент
 // (как ключ в «Настройке»), при наведении предмет оживает; ролики обучения отдельным блоком плиток-видео по 3 в ряд
 // круг 6 (его слова: «в материал я бы добавил ещё шрифты. И SFX… если у нас есть музыка, ещё саунд-эффекты»)
-const MAT_CATS = [['skill', 'Скиллы для нейросетей'], ['music', 'Музыка'], ['sfx', 'Звуки'], ['presets', 'Пресеты'], ['graphics', 'Графика'], ['fonts', 'Шрифты']];
+// 01.12 после выпуска 40 его слова: «музыка, звуки, шрифты… как будто бы у нас будет куча музыки… Нет, это все одни материалы… сверху должно
+// быть сразу все то, что Pro, и бесплатное под тем… золотые иконки только… у того, что Pro… то, что бесплатно… по-другому. Возможно, синеньким»:
+// два раздела вместо разделов по категориям; значок Pro золотой (#mg), бесплатный синий (#mb, ui/index.html), у обоих своя рамка и свечение
+const MAT_TIERS = [['pro', 'KE Studio Pro', ['skill', 'presets', 'graphics']], ['free', 'Бесплатно', ['music', 'sfx', 'fonts']]];   // заголовков в окне нет (01.12 вечер), порядок и цвет значка
+const TG_SVG = '<svg viewBox="0 0 24 24"><path d="M20.6 4.3 3.4 11c-1 .4-.9 1.4.1 1.7l4.3 1.3 1.7 5.2c.3.8 1.2.9 1.7.3l2.4-2.4 4.4 3.2c.7.5 1.6.1 1.8-.7l2.9-13.2c.2-1-.7-1.5-1.5-1.1z" fill="#fff"/><path d="m8.1 13.9 9.3-6.3-7 7.1-.3 3.3z" fill="#cfe8f6"/></svg>';
+const MAT_FREE = new Set(MAT_TIERS[1][2]);
+const matIc = (cat) => (MAT_FREE.has(cat) ? (MAT_IC[cat] || '').replace(/url\(#mg\)/g, 'url(#mb)') : MAT_IC[cat] || '');
 const GOLD = '';   // золотой градиент #mg один на страницу (ui/index.html): внутри скрытой вкладки он не рисуется на других вкладках
 const MAT_IC = {
   // таймлайн: три клипа на дорожках и золотая линия воспроизведения (при наведении едет)
@@ -107,27 +113,39 @@ const LESSONS = ['Как пользоваться KE Studio', 'Скилл мон
   'Куда вложить первые деньги', 'Где искать клиентов'];   // круг 5: шестой про клиентов; рабочее место внутри «первых денег», в названии не раскрываем (его слова: «смысл смотреть, когда уже сам написан»)
 function drawMats() {
   const card = (m) => {
-    const st = m.status, lock = m.locked && st !== 'unavailable';
-    const state = st === 'unavailable' ? `<span class="state off">${esc(m.why || 'Скоро')}</span>` : lock ? '<span class="state off"><i></i>Недоступно в бесплатной версии</span>'
+    const st = m.status, tgOnly = m.tg && st === 'unavailable', lock = m.locked && st !== 'unavailable';   // 01.12: есть Telegram = не «Скоро», а кнопка, и без Pro (его выбор)
+    // 01.12 вечер его слова: «получить в Telegram… выглядит дешево, очень много пространства… показать иконку Телеграма и… кратко»: круглая кнопка-значок
+    // круг 3 его слова: «не просто значок… написать еще „скачать“… одна такая кнопочка, внутри которой Телеграм»
+    const tg = m.tg && (tgOnly || !lock) ? `<button class="btn tg-btn" data-act="mat-tg" title="Получить в Telegram"><span class="tg-i">${TG_SVG}</span><span>Скачать</span></button>` : '';
+    // 01.12 вечер его слова: «у людей, у которых нет доступа… такая же штука, как у Claude Code»: «Только в KE Studio Pro» и золотая «Ключ»
+    const state = tgOnly && !lock ? '<span class="state off">В Telegram</span>' : st === 'unavailable' && !lock ? `<span class="state off">${esc(m.why || 'Скоро')}</span>` : lock ? '<span class="state off"><i></i>Только в KE Studio Pro</span>'
       : st === 'installed' ? '<span class="state ok"><i></i>Скачано</span>' : st === 'update' ? '<span class="state warn"><i></i>Есть обновление</span>'
       : `<span class="state off">Не скачано${m.size ? ' · ' + mb(m.size) : ''}</span>`;
     const main = lock || st === 'unavailable' ? '' : st === 'update' ? 'Обновить' : st === 'none' ? 'Скачать' : '';
     const open = !lock && (st === 'installed' || st === 'update') ? '<button class="ghost" data-act="mat-open">Открыть</button>' : '';
-    return `<article class="card mat${st === 'unavailable' ? ' off' : ''}" data-id="${esc(m.id)}" data-mat="1">
-      <div class="head"><div class="app-ic mat-ic">${MAT_IC[m.cat] || ''}</div><div class="names"><h3>${esc(m.name)}</h3><div class="for">${esc(m.sub || '')}</div></div></div>
+    return `<article class="card mat${st === 'unavailable' && !tgOnly ? ' off' : ''}" data-id="${esc(m.id)}" data-mat="1">
+      <div class="head"><div class="app-ic mat-ic ${MAT_FREE.has(m.cat) ? 'free' : 'pro'}">${matIc(m.cat)}</div><div class="names"><h3>${esc(m.name)}</h3><div class="for">${esc(m.sub || '')}</div></div></div>
       <p>${esc(m.desc)}</p>
-      <div class="act">${state}<div class="btns">${open}${main ? `<button class="btn" data-act="install">${main}</button>` : ''}</div></div>
+      <div class="act">${state}<div class="btns">${open}${tg}${main ? `<button class="btn" data-act="install">${main}</button>` : ''}${lock ? `<button class="btn-key" data-act="pro">${KEY_SVG}<span>Ключ</span></button>` : ''}</div></div>
       <div class="msg"></div>
     </article>`;
   };
-  // категории с материалами идут своими разделами, пустые собраны в один ряд «Скоро» (столбик пустых разделов растягивал окно)
-  const list = S.mats || [], has = (k) => list.some((m) => m.cat === k), sec = (h, inner, cls) => `<section class="sec"><h2>${esc(h)}</h2><div class="${cls || 'grid'}">${inner}</div></section>`;
-  const soon = MAT_CATS.filter(([k]) => !has(k)).map(([k, h]) => card({ id: 'soon-' + k, cat: k, name: MAT_SOON[k][0], sub: MAT_SOON[k][2] || h, desc: MAT_SOON[k][1], status: 'unavailable', why: 'Скоро' })).join('');
-  $('mats').innerHTML = MAT_CATS.filter(([k]) => has(k)).map(([k, h]) => sec(h, list.filter((m) => m.cat === k).map(card).join(''))).join('') + (soon ? sec('Скоро', soon) : '');
+  // 01.12 вечер его слова: «в материалах убрать бесплатно и Case Studio Pro»: без заголовков; значки Pro золотые, бесплатные синие
+  const list = (S.mats || []).filter((m) => !m.lang || m.lang === LANG);
+  const soon = (k) => card({ id: 'soon-' + k, cat: k, name: MAT_SOON[k][0], sub: MAT_SOON[k][2], desc: MAT_SOON[k][1], status: 'unavailable', why: 'Скоро' });
+  // круг 2 его слова: «про — это одна строка… бесплатная — это строка под про… разделение не должно писаться словами»: два ряда, между ними тонкая черта
+  $('mats').innerHTML = MAT_TIERS.map(([t, , cats]) => `<section class="sec mat-tier ${t}"><div class="grid">${cats.map((k) => {
+    const own = list.filter((m) => m.cat === k); return own.length ? own.map(card).join('') : soon(k); }).join('')}</div></section>`).join('');
 }
+// 01.12 вечер его слова: «пространство свободное… чтобы это выглядело подороже, потому что… доступ к обучению продаваться отдельно от
+// KE Studio Pro»: шапка курса (золотая пометка «отдельный курс», сколько уроков), плитки с крупным номером и замком «Скоро». Цены и кнопки
+// покупки нет: как платить, он ещё не решил
+const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
 function drawLearn() {
-  $('learn').innerHTML = '<div class="lessons">' + LESSONS.map((t, i) => `<article class="lesson"><div class="thumb"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="play"><svg viewBox="0 0 24 24">${GOLD}<path d="M9.5 7.2v9.6l7.6-4.8z" fill="url(#mg)"/></svg></span></div>
-    <div class="cap"><b>${esc(t)}</b><small>Скоро</small></div></article>`).join('') + '</div>';
+  $('learn').innerHTML = `<div class="learn-hero"><div class="lh-tx"><span class="lh-tag">${LOCK_SVG}<span>Скоро · отдельный курс</span></span><h2>Обучение KE Studio</h2>
+    <p>Шесть уроков: KE Studio, нейросети, логика монтажа, первые деньги и клиенты</p></div><div class="lh-n"><b>${LESSONS.length}</b><small>уроков</small></div></div>
+    <div class="lessons">` + LESSONS.map((t, i) => `<article class="lesson"><div class="thumb"><span class="big" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><span class="soon">${LOCK_SVG}<span>Скоро</span></span><span class="play"><svg viewBox="0 0 24 24">${GOLD}<path d="M9.5 7.2v9.6l7.6-4.8z" fill="url(#mg)"/></svg></span></div>
+    <div class="cap"><small>Урок ${i + 1}</small><b>${esc(t)}</b></div></article>`).join('') + '</div>';
 }
 
 function row(k, title, sub, pill, btn) {
@@ -148,10 +166,11 @@ const IC = {
   // 17.11 его слова: «у инструментов тёмная подложка, а у кодекса и Клода нет… они очень сильно выделяются»: все значки на одной плитке
   claude: '<span class="s-ic s-brand"><img src="logo-claude.webp" alt=""></span>',
   codex: '<span class="s-ic s-brand"><img src="logo-codex.webp" alt=""></span>',
-  // 01.12: знак Antigravity нарисован простой аркой в его цветах, без чужой картинки
-  antigravity: '<span class="s-ic s-brand"><svg viewBox="0 0 24 24" width="22" height="22"><defs><linearGradient id="agg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#4f8cff"/><stop offset=".55" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient></defs><path d="M4.5 19.5C6 12 8.6 5 12 5s6 7 7.5 14.5" fill="none" stroke="url(#agg)" stroke-width="3" stroke-linecap="round"/></svg></span>',
+  // 02.12 его слова: «иконку такую же, какая у антигравити»: настоящий знак из установки Antigravity, как у Claude и Codex
+  antigravity: '<span class="s-ic s-brand"><img src="logo-antigravity.svg" alt=""></span>',
   // 17.11 его слова: «иконки инструментов и ключа в нашем стиле, чтобы не выглядели настолько обычно». Как значки эффектов: тёмная плитка,
   // предмет со светом, при наведении на строку оживает. Инструменты = три ползунка настройки, ключ = золотой ключ
+  hub: '<span class="s-ic s-lang"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10h17"/></svg></span>',
   tools: '<span class="s-ic s-tools"><i></i><i></i><i></i></span>',
   key: '<span class="s-ic s-key"><svg viewBox="0 0 24 24"><defs><linearGradient id="kg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient></defs><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg></span>',
   // 24.11 его слова: «сделать им нормальную иконку… чтобы как остальные были»: та же тёмная плитка, что у «Языка» и «Инструментов»
@@ -163,7 +182,9 @@ const btn = (act, t) => `<button class="ghost" data-act="${act}">${esc(t)}</butt
 // сообщение под списком «Настройки» (итог проверки связи, «промпт скопирован»): переживает перерисовку
 let NOTE = null, KEY_SEEN = false;
 const LINK = {};   // итог проверки связи по каждой нейросети: 'ok' | 'bad'
-function say(text, err) { NOTE = text ? { text, err: !!err } : null; const m = $('setupMsg'); m.hidden = !NOTE; m.textContent = NOTE ? NOTE.text : ''; m.className = 'setup-msg' + (NOTE && NOTE.err ? ' err' : ''); }
+// 03.12 его слова: «все ошибки не должны быть непонятными… как для человека… что вот произошло, что сделать»: сырой текст через ui/oshibki.js
+const errHtml = (why) => (window.KE_ERR ? window.KE_ERR.html(why, LANG) : esc(why)), errText = (why) => T(window.KE_ERR ? window.KE_ERR.human(why, LANG).text : String(why || ''));
+function say(text, err) { NOTE = text ? { text, err: !!err } : null; const m = $('setupMsg'); m.hidden = !NOTE; if (NOTE && NOTE.err) m.innerHTML = errHtml(NOTE.text); else m.textContent = NOTE ? NOTE.text : ''; m.className = 'setup-msg' + (NOTE && NOTE.err ? ' err' : ''); }
 
 // 18.11 его слова: «сменить тему… с полностью тёмной на более светлую… 4 темы… возможность сменить значок KE Studio… 4 вариации…
 // это всё на версии Pro. На обычной такого нельзя». Строка «Вид» над ключом: в Pro выбор, без ключа тихая пометка «В KE Studio Pro»
@@ -258,9 +279,9 @@ function drawSetup() {
   const fx = document.activeElement && document.activeElement.id === 'lkText' ? document.activeElement.selectionStart : -1;
   $('setup').innerHTML = [
     brain('claude', 'Claude Code'),
-    // 01.12 его слова: «добавить мозг антигравити… сразу после Claude кода, а кодекс будет третий… пока мы идеально не настроим… soon».
-    // Готов движок = заменить строку на brain('antigravity', 'Antigravity') и научить engine.js находить его, как Claude и Codex
-    row('antigravity', 'Antigravity', 'В разработке, скоро можно будет подключить', pill('off', 'Скоро')),
+    // 01.12 его слова: «добавить мозг антигравити… сразу после Claude кода, а кодекс будет третий». 02.12 «Да, встраивай»: консольный
+    // Antigravity (agy) подключается так же, как Claude и Codex (engine.js BRAIN.antigravity)
+    s.antigravity ? brain('antigravity', 'Antigravity') : '',
     // 15.11 его слова: «кодекс — это не запасной мозг. Это мозг, который человек может включить просто потому, что захочет… Это его выбор»
     brain('codex', 'Codex'),
     tools,
@@ -268,6 +289,8 @@ function drawSetup() {
     // 17.11 его слова: «чтобы человек чувствовал, что у него есть ключ к крутому продукту… не кричащее… выглядело дорого»; потом: «кружочек
     // зелёный и надпись „активен“ зелёной… ключ в самый низ… „ключ № 1“ убрать». У активного ключа тонкая золотая кромка и один тихий
     // блик при открытии, статус как у всех строк
+    // 01.12 вечер его слова: «куда это скачивается, непонятно… папку K-Hub»: где лежит всё скачанное, открыть и сменить
+    row('hub', 'KE Hub', S.hub ? S.hub.dir : '', '', btn('hub-open', 'Открыть') + btn('hub-pick', 'Изменить')),
     look(),
     // 19.11 его слова: «два варианта на английском и на русском»: язык по системе, здесь можно сменить; названия языков не переводятся.
     // Место (его слова тем же днём): «в самом низу, но выше ключа. То есть под видом»
@@ -335,29 +358,43 @@ async function showManual() {
 }
 
 try { if ((new URLSearchParams(location.search).get('pro') || localStorage.getItem('ke.pro')) === '1') { $('brand').classList.add('pro'); document.title = 'KE Studio Pro'; } } catch (e) {}   // до первого состояния: как в прошлый раз
-async function refresh(force) { S = await A.state(force === true); document.documentElement.classList.toggle('os-mac', S.os === 'mac'); drawApps(); drawMats(); drawLearn(); drawSetup(); }
-A.onSynced(() => refresh());   // облако ответило позже, чем нарисовалось окно
-// лёгкая сборка качает продукт: на кнопке видно, сколько скачано
-// 20.11 (отчёт с Мака): «9%» одним куском; размер ещё неизвестен: «Скачиваю…»; скачано всё: «Устанавливаю…»
-A.onProgress((p) => { const b = document.querySelector(`.card[data-id="${p.id}"] [data-act=install]`); if (!b) return;
-  b.textContent = !p.total ? T('Скачиваю…') : p.done >= p.total ? T(b.closest('.mat') ? 'Сохраняю…' : 'Устанавливаю…') : T('Скачиваю ' + Math.floor(p.done / p.total * 100) + '%'); });
+// 01.12 вечер его слова: «карточки… исчезают и появляются заново»: то же состояние = окно не перерисовываем
+let LAST = '';
+async function refresh(force, quiet) { const n = await A.state(force === true), j = JSON.stringify(n) + LANG; S = n; if (quiet && j === LAST) return; LAST = j;   // quiet: сам по таймеру или облаку
+  document.documentElement.classList.toggle('os-mac', S.os === 'mac'); drawApps(); drawMats(); drawLearn(); drawSetup();
+  for (const id in DL) { const b = document.querySelector(`.card[data-id="${id}"] [data-act=install]`); if (b) { dlStart(b); dlProg(DL[id]); } } }
+A.onSynced(() => { if (!document.querySelector('.dl')) refresh(false, true); });   // облако ответило позже; идёт скачивание = перерисует его конец
+// 01.12 вечер его слова: «нажимаешь „Скачать“… кнопка начинает растягиваться и постоянно дергаться… не показываются проценты… либо плавно
+// растягиваться… либо вообще не меняться»: кнопка держит свою ширину и заполняется полосой, проценты пишутся слева вместо статуса
+// (цифры одной ширины). Размер ещё неизвестен: «Скачиваю…» и бегущий блик; скачано всё: «Устанавливаю…» / «Сохраняю…»
+const DL = {};   // идущие скачивания: перерисовка окна (другая загрузка кончилась, язык, ключ) возвращает им кольцо и проценты
+function dlStart(b) {
+  DL[b.closest('.card').dataset.id] = DL[b.closest('.card').dataset.id] || { id: b.closest('.card').dataset.id, done: 0, total: 0 };
+  b.style.width = b.getBoundingClientRect().width + 'px'; b.classList.add('dl'); b.disabled = true; b.setAttribute('aria-busy', 'true');
+  const st = b.closest('.card').querySelector('.act .state'); if (st) { st.className = 'state dl-st'; st.textContent = T('Скачиваю…'); }
+}
+function dlProg(p) { if (DL[p.id]) DL[p.id] = p; const c = document.querySelector(`.card[data-id="${p.id}"]`), b = c && c.querySelector('.dl'); if (!b) return;
+  const st = c.querySelector('.dl-st'), all = p.total && p.done >= p.total, pc = p.total ? Math.min(100, Math.floor(p.done / p.total * 100)) : 0;
+  b.classList.toggle('known', !!p.total); b.classList.toggle('full', !!all); b.style.setProperty('--p', (p.total ? pc : 0) / 100);
+  if (st) st.textContent = !p.total ? T('Скачиваю…') : all ? T(c.classList.contains('mat') ? 'Сохраняю…' : 'Устанавливаю…') : T('Скачиваю ' + pc + '%'); }
+A.onProgress(dlProg);   // dlProg отдельно: проверка снимками зовёт её с выдуманным ходом
 
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-fold]')) { e.preventDefault(); e.target.click(); } });   // иконка-переключатель с клавиатуры
 // 29.11 аудит Codex А-U3: карточка открывается и с клавиатуры (Tab, Enter или пробел); окна поверх закрываются Escape, фокус в окно и обратно
 document.addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('article.card')) { e.preventDefault(); e.target.click(); return; }
   if (e.key === 'Tab') {   // Tab ходит по кругу внутри открытого окна, на фон не уходит (проверка 29.11)
-    const box = ['newsBox', 'fbBox'].map($).find((x) => x && !x.hidden); if (!box) return;
+    const box = ['newsBox', 'fbBox', 'helloBox'].map($).find((x) => x && !x.hidden); if (!box) return;
     const f = [...box.querySelectorAll('button, textarea, input, [tabindex="0"]')].filter((x) => !x.disabled && x.offsetParent); if (!f.length) return;
     const i = f.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i < 0 || i === f.length - 1 ? 0 : i + 1);
     e.preventDefault(); f[n].focus(); return;
   }
   if (e.key !== 'Escape') return;
-  for (const [id, act] of [['newsBox', 'news-close'], ['fbBox', 'fb-close']]) if (!$(id).hidden) { e.stopPropagation(); const b = $(id).querySelector(`button[data-act="${act}"]`) || $(id); b.click(); return; }
+  for (const [id, act] of [['newsBox', 'news-close'], ['fbBox', 'fb-close'], ['helloBox', 'hub-later']]) if (!$(id).hidden) { e.stopPropagation(); const b = $(id).querySelector(`button[data-act="${act}"]`) || $(id); b.click(); return; }
 }, true);
 const dlgObs = new MutationObserver((ms) => { for (const m of ms) { const el = m.target; if (el.hidden) { if (el.__from && el.__from.isConnected) el.__from.focus(); }
   else { el.__from = document.activeElement; const f = el.querySelector('textarea, button.btn, button'); if (f) setTimeout(() => f.focus(), 0); } } });
-for (const id of ['newsBox', 'fbBox']) dlgObs.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+for (const id of ['newsBox', 'fbBox', 'helloBox']) dlgObs.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
 // свой текст вместо «Pro»: меняется сразу при наборе, образцы в строке «Надпись» тоже
 document.addEventListener('input', (e) => { if (e.target.id !== 'lkText' || !window.KE_LOOK) return; KE_LOOK.set('text', e.target.value);
   for (const sp of document.querySelectorAll('.pv:not(.pv-net) span')) sp.textContent = KE_LOOK.badgeText(); });
@@ -375,24 +412,28 @@ document.addEventListener('click', async (e) => {
   if (t.classList.contains('news') && e.target !== t) return;
   const act = t.dataset.act, card = t.closest('.card'), msg = card && card.querySelector('.msg');
   if (act === 'pro') return openKey();
+  if (act === 'hub-make' || act === 'hub-later') { const r = await A.hub(act === 'hub-make' ? 'make' : 'later'); if (r && !r.ok) { $('hubPath').textContent = errText(r.why); return; } $('helloBox').hidden = true; return refresh(); }
+  if (act === 'hub-pick') { const r = await A.hub('pick'); if (r && r.ok) { $('hubPath').textContent = r.dir; refresh(); } else if (r && r.why) say(r.why, true); return; }
+  if (act === 'hub-open') { const r = await A.hub('open'); if (r && !r.ok) say(r.why, true); return refresh(); }
   if (card && card.dataset.mat) {   // 01.12 «Материалы»: «Скачать» / «Обновить» качает бот по ключу, «Открыть» = папка в Загрузках
-    const id = card.dataset.id, put = (r, ok) => { const m = document.querySelector(`.card[data-id="${id}"] .msg`); if (!m) return; m.textContent = r.ok ? ok : r.why; m.className = 'msg' + (r.ok ? '' : ' err');
+    const id = card.dataset.id, put = (r, ok) => { const m = document.querySelector(`.card[data-id="${id}"] .msg`); if (!m) return; if (r.ok) m.textContent = ok; else m.innerHTML = errHtml(r.why); m.className = 'msg' + (r.ok ? '' : ' err');
       if (r.ok) setTimeout(() => { if (m.isConnected && m.textContent === ok) m.textContent = ''; }, 5000); };
     if (act === 'mat-open') { const r = await A.mat('open', id).catch((err) => ({ ok: false, why: err.message })); if (!r.ok) put(r); return; }
+    if (act === 'mat-tg') { const r = await A.mat('tg', id).catch((err) => ({ ok: false, why: err.message })); put(r, 'Открыл Telegram'); return; }
     if (act !== 'install') return;
-    t.classList.add('busy'); t.disabled = true; t.textContent = T('Скачиваю…');
-    const r = await A.mat('get', id).catch((err) => ({ ok: false, why: err.message }));
+    dlStart(t);
+    const r = await A.mat('get', id).catch((err) => ({ ok: false, why: err.message })); delete DL[id];
     await refresh(); put(r, r.note || 'Готово');
     return;
   }
   if (card) {
     const id = card.dataset.id;
     if (act === 'remove' && !confirm(T('Удалить ' + card.querySelector('h3').textContent + ' · ' + card.querySelector('.for').textContent + '?'))) return;
-    t.classList.add('busy'); t.disabled = true;
-    const r = await (act === "install" ? A.install(id) : A.remove(id)).catch((err) => ({ ok: false, why: err.message }));
+    if (act === 'install') dlStart(t); else { t.classList.add('busy'); t.disabled = true; }
+    const r = await (act === "install" ? A.install(id) : A.remove(id)).catch((err) => ({ ok: false, why: err.message })); delete DL[id];
     await refresh();
     const m = document.querySelector(`.card[data-id="${id}"] .msg`);
-    if (m) { m.textContent = r.ok ? (r.note || (act === 'install' ? 'Готово. Перезапусти программу Adobe' : 'Удалено')) : r.why; m.className = 'msg' + (r.ok ? '' : ' err'); }
+    if (m) { if (r.ok) m.textContent = r.note || (act === 'install' ? 'Готово. Перезапусти программу Adobe' : 'Удалено'); else m.innerHTML = errHtml(r.why); m.className = 'msg' + (r.ok ? '' : ' err'); }
     // 20.11 его слова: после установки сообщение о папке висит и раздувает карточку → убрать через 5 с (ошибки и «перезапусти Adobe» остаются)
     if (m && r.ok && r.note) { const was = m.textContent; setTimeout(() => { if (m.isConnected && m.textContent === was) m.textContent = ''; }, 5000); }
     return;
@@ -409,7 +450,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'manual-close') { $('manBox').hidden = true; return; }
   if (act === 'news') return showNews();
   if (act === 'author') return A.link('author');
-  if (act === 'news-close') { $('newsBox').hidden = true; return; }
+  if (act === 'news-close') { $('newsBox').hidden = true; if (HELLO_WAIT) { HELLO_WAIT = false; $('helloBox').hidden = false; } return; }
   if (act === 'fb') { $('fbErr').textContent = ''; $('fbErr').classList.remove('ok'); $('fbBox').hidden = false; return setTimeout(() => $('fbText').focus(), 50); }
   if (act === 'fb-kind') { FB_KIND = t.dataset.k; for (const b of $('fbKind').children) b.classList.toggle('on', b === t); for (const p of document.querySelectorAll('.fb-t')) p.hidden = p.dataset.k !== FB_KIND;
     $('fbText').placeholder = FB_KIND === 'idea' ? 'Например: хочу, чтобы панель Premiere сама подбирала музыку под настроение ролика' : 'Например: ClodexCut для After Effects, «Субтитры из SRT». Выбрал файл, нажал «Поставить», появилась ошибка «…», субтитров нет'; return; }
@@ -418,7 +459,7 @@ document.addEventListener('click', async (e) => {
     t.classList.add('busy'); t.disabled = true; $('fbErr').textContent = '';
     const r = await A.feedback($('fbText').value, '', FB_KIND).catch((err) => ({ ok: false, why: err.message }));
     t.classList.remove('busy'); t.disabled = false;
-    $('fbErr').textContent = r.ok ? r.note : r.why; $('fbErr').classList.toggle('ok', !!r.ok);
+    if (r.ok) $('fbErr').textContent = r.note; else $('fbErr').innerHTML = errHtml(r.why); $('fbErr').classList.toggle('ok', !!r.ok);
     if (r.ok) { $('fbText').value = ''; setTimeout(() => { $('fbBox').hidden = true; $('fbErr').textContent = ''; }, 1600); }
     return;
   }
@@ -437,10 +478,11 @@ document.addEventListener('click', async (e) => {
   if (k === 'get') { const r = await A.getBrain(what, LANG); return say(r && r.ok === false ? r.why : r && r.open ? 'Открыл официальную страницу установки' : 'Открыл терминал с официальным установщиком. Когда закончит, нажми «Проверить обновления»', r && r.ok === false); }
   if (k === 'check') {
     // настоящий короткий вопрос нейросети: до 2 минут
-    t.disabled = true; t.textContent = 'Проверяю…'; say('Спрашиваю ' + (what === 'codex' ? 'Codex' : 'Claude Code') + ', это до двух минут');
+    const nm = { codex: 'Codex', antigravity: 'Antigravity' }[what] || 'Claude Code';
+    t.disabled = true; t.textContent = 'Проверяю…'; say('Спрашиваю ' + nm + ', это до двух минут');
     const r = await A.check(what).catch((err) => ({ ok: false, why: err.message }));
     LINK[what] = r.ok ? 'ok' : 'bad'; drawSetup();
-    return say(r.ok ? (what === 'codex' ? 'Codex' : 'Claude Code') + ' ответил: связь есть' : r.why, !r.ok);
+    return say(r.ok ? nm + ' ответил: связь есть' : r.why, !r.ok);
   }
 });
 // 23.11 поле ключа: при вставке ключ раскладывается по группам, 25 делений загораются золотом, целый ключ = золотая кнопка и блик
@@ -461,7 +503,7 @@ $('keyGo').addEventListener('click', async () => {
   const b = $('keyGo'); if (b.classList.contains('busy')) return; b.classList.add('busy');
   const r = await A.key($('keyIn').value).catch((err) => ({ ok: false, why: err.message }));
   b.classList.remove('busy');
-  if (!r.ok) { $('keyErr').textContent = r.why; $('keyBox').classList.remove('nope'); void $('keyBox').offsetWidth; $('keyBox').classList.add('nope'); return; }
+  if (!r.ok) { $('keyErr').innerHTML = errHtml(r.why); $('keyBox').classList.remove('nope'); void $('keyBox').offsetWidth; $('keyBox').classList.add('nope'); return; }
   keyDone();
 });
 function keyDone() {
@@ -473,7 +515,7 @@ $('keyTg').addEventListener('click', async () => {
   const b = $('keyTg'); if (b.classList.contains('busy')) return; b.classList.add('busy'); b.textContent = 'Жду ключ из Telegram…'; $('keyErr').textContent = '';
   const r = await A.tgKey().catch((err) => ({ ok: false, why: err.message }));
   b.classList.remove('busy'); b.textContent = 'Получить Pro';
-  if (!r.ok) { $('keyErr').textContent = r.why; return; }
+  if (!r.ok) { $('keyErr').innerHTML = errHtml(r.why); return; }
   $('keyBox').classList.add('full'); keyDone();
 });
 $('keyIn').addEventListener('input', (e) => { $('keyErr').textContent = ''; keyMeter(/^insertFrom(Paste|Drop)/.test(e.inputType || '')); });
@@ -495,14 +537,14 @@ $('refresh').addEventListener('click', async (e) => {
 $('clean').addEventListener('click', async () => {
   if (!confirm(T('Удалить все продукты KE Studio и поставить заново? Ключ и твои стили сохранятся.'))) return;
   const r = await A.clean(); refresh();
-  if (r && !r.ok) alert(T(r.why));   // 26.11: раньше результат молча терялся
+  if (r && !r.ok) alert(errText(r.why));   // 26.11: раньше результат молча терялся
 });
 // 17.11 его слова: «чтобы проверить обновление, мне нужно было нажать „Проверить снова“. Нужно, чтобы обновления автоматически сами
 // проверялись… вышло, и человек сразу видел». Каталог спрашиваем сами: каждые 5 минут и когда окно снова стало активным
 // (движок ходит в облако не чаще раза в минуту). Пока идёт установка или открыто окно ввода ключа, не перерисовываем
-const quietNow = () => !document.querySelector('.btn.busy') && $('keyBox').hidden && $('manBox').hidden && $('newsBox').hidden && $('fbBox').hidden;
+const quietNow = () => !document.querySelector('.btn.busy, .dl') && $('keyBox').hidden && $('manBox').hidden && $('newsBox').hidden && $('fbBox').hidden && $('helloBox').hidden;
 let lastAuto = Date.now();
-const autoCheck = () => { if (Date.now() - lastAuto < 65000 || !quietNow()) return; lastAuto = Date.now(); refresh(); };
+const autoCheck = () => { if (Date.now() - lastAuto < 65000 || !quietNow()) return; lastAuto = Date.now(); refresh(false, true); };
 setInterval(autoCheck, 5 * 60000);
 addEventListener('focus', autoCheck);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(); });
@@ -519,4 +561,11 @@ $('wMin').addEventListener('click', () => A.win('min'));
 $('proTop').addEventListener('click', () => { openKey(); $('keyTg').click(); });
 $('wClose').addEventListener('click', () => A.win('close'));
 // 23.11: KE Studio перезапустили, пока «Нейросетью» ещё ставит в терминале: продолжаем ждать метку. Только после refresh: до него S = null
-refresh().then(() => A.toolsRun && A.toolsRun()).then((r) => { if (r && r.state === 'run') { TRUN = r; drawSetup(); watchTools(); } }).catch(() => {});
+// 01.12 вечер знакомство первого запуска с папкой KE Hub: один раз (engine hub.json seen), после заставки; в снимках проверки только с --hello
+let HELLO_WAIT = false;
+function helloOnce() {
+  if (!S.hub || S.hub.seen || !A.hub || /[?&]shot=1/.test(location.search)) return;
+  $('hubPath').textContent = S.hub.dir;
+  Promise.race([window.KE_INTRO, new Promise((r) => setTimeout(r, 4000))]).then(() => { if ($('newsBox').hidden) $('helloBox').hidden = false; else HELLO_WAIT = true; });   // сводка открыта: знакомство после неё
+}
+refresh().then(helloOnce).then(() => A.toolsRun && A.toolsRun()).then((r) => { if (r && r.state === 'run') { TRUN = r; drawSetup(); watchTools(); } }).catch(() => {});

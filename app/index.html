@@ -19,7 +19,7 @@
 </head>
 <body>
   <!-- 01.12 золотой градиент значков «Материалов» и «Обучения»: один на страницу и в видимом месте (из скрытой вкладки url(#mg) не рисуется) -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient></defs></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient><linearGradient id="mb" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#3f8cff"/><stop offset="1" stop-color="#cfe6ff"/></linearGradient></defs></svg><!-- 01.12 #mb: синий для бесплатных материалов (золото только у Pro) -->
   <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
   <header class="bar">
     <div class="brand" id="brand" role="button" tabindex="0" aria-label="KE Studio: KirillEditor Studio"><span class="logo-t" aria-hidden="true"><img src="logo-mark.png" alt=""></span><b aria-hidden="true">K<span class="bx">irill</span>E<span class="bx">ditor</span> Studio<span class="pro" data-i18n-skip>Pro</span></b></div>
@@ -67,6 +67,20 @@
     <div class="foot-l"><span class="dot" id="keyDot"></span><span id="footNote">Ключ не введён</span><button class="link new" id="studioNew" data-act="studio" hidden title="KE Studio обновит сам себя и перезапустится">Вышла новая версия · Обновить</button></div>
     <div class="links"><button class="link fb-link" id="fbLink" data-act="fb" hidden title="Нашёл ошибку или есть идея для KE Studio Pro? Напиши мне"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2 6.8 9.2M14 2 9.6 14l-2.8-4.8L2 6.4z"/></svg>Написать автору</button><button class="link" id="refresh" title="Спросить облако о новых версиях и заново проверить установленное">Проверить обновления</button><button class="link" id="clean">Переустановить начисто</button></div>
   </footer>
+  <!-- 01.12 вечер знакомство первого запуска (его слова: «простенькое, не пугающее, с мало текстом, но понятное… быструю настройку… папку K-Hub»):
+       один раз, пока не нажали «Создать KE Hub» или «Позже» (engine.js hub.json seen); тот же вид, что у сводки -->
+  <div class="news" id="helloBox" hidden><div class="news-card hello-card">
+    <div class="hl-top"><img class="hl-logo" src="logo-mark.png" alt=""><div><h4>Добро пожаловать в KE Studio</h4><p>Всё для монтажа в одном окне</p></div></div>
+    <div class="hl-rows">
+      <div class="hl-r"><b>Продукты</b><span>Плагины для Premiere и After Effects и программы</span></div>
+      <div class="hl-r"><b>Материалы</b><span>Звуки, шрифты, музыка и скиллы</span></div>
+      <div class="hl-r"><b>Обучение</b><span>Уроки по монтажу и нейросетям</span></div>
+    </div>
+    <div class="hl-hub"><span class="hl-fold"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10h17"/></svg></span>
+      <div class="hl-hx"><b>Папка KE Hub</b><span>Всё скачанное ляжет сюда, каждое в свою папку</span><code id="hubPath" data-i18n-skip></code></div>
+      <button class="link" data-act="hub-pick">Изменить</button></div>
+    <div class="hl-btns"><button class="ghost" data-act="hub-later">Позже</button><button class="btn" data-act="hub-make">Создать KE Hub</button></div>
+  </div></div>
   <!-- сводка обновлений: тихое окно поверх, закрывается кнопкой или кликом мимо -->
   <div class="news" id="newsBox" hidden data-act="news-close"><div class="news-card"><div id="newsBody"></div><button class="btn" data-act="news-close">Понятно</button></div></div>
   <!-- 26.11 обратная связь (его слова: «уместно… чтобы не отвлекала… только у подписчиков Pro… могли её скрыть… лучшая идея… бесплатный месяц»):
@@ -81,6 +95,7 @@
     <div class="fb-foot"><small class="fb-soft">Пожалуйста, без спама: одно подробное сообщение лучше десяти коротких. Вместе с текстом уйдут версия KE Studio, система, код компьютера и, если Pro через Telegram, твой ник.</small></div>
   </div></div>
   <script src="news.js"></script>
+  <script src="oshibki.js"></script>
   <script src="app.js"></script>
   <script src="details.js"></script>
   <script src="fxdemo.js"></script>

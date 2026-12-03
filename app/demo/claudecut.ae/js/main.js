@@ -88,11 +88,17 @@ const log = $('log');
 const input = $('input');
 let child = null, running = null, sessionId = null;
 // У каждого мозга свой разговор (монтажёр, 26.10.2026: при смене мозга прошлый чат пропадал); ключ Claude прежний
-const sKey = (k) => k + (engine === 'codex' ? '_codex' : '');
+const sKey = (k) => k + (engine === 'claude' ? '' : '_' + engine);
 
 function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
 function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 function add(cls, html) {
+  // 03.12 понятные ошибки (js/oshibki.js, его слова: «все ошибки не должны быть непонятными… что вот произошло, что сделать»): сырой текст
+  // (ECONNRESET, 503, EPERM…) → что случилось и что сделать, настоящий код маленькой меткой; понятный русский текст не трогаем
+  if (/\berr\b/.test(cls) && window.KE_ERR) {
+    const t = String(html).replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    if (window.KE_ERR.human(t).code) html = window.KE_ERR.html(t);
+  }
   const el = document.createElement('div');
   el.className = cls;
   el.innerHTML = html;
@@ -675,6 +681,7 @@ const PANEL_EFFORT = 'high';
 const CODEX_MODEL = 'gpt-6.2-sol';
 let engine = 'claude';
 try { engine = localStorage.getItem('cc.engine') || 'claude'; } catch (e) {}
+if (!['claude', 'agy', 'codex'].includes(engine)) engine = 'claude';
 // config.toml монтажёра не грузим; MCP After Effects — через -c; файлы только читать
 function codexArgs(nodeExe) {
   const str = (s) => JSON.stringify(s.replace(/\\/g, '/'));
@@ -703,6 +710,65 @@ function handleCodexEvent(ev, state) {
   }
   // shortcut: полоса контекста для Codex не считается, как и в Premiere-панели
 }
+// 02.12 третий мозг Antigravity (консольный agy), как в Premiere-панели (premiere-panel/js/main.js handleAgyEvent): MCP из
+// <папка запуска>/.agents/mcp_config.json (своя временная папка, не мозг), разрешения на запуск через --settings, поток stream-json,
+// продолжение --conversation, промпт через stdin. Читать можно, команды, запись и сеть запрещены
+// 02.12 его слова: «в модели нужно поставить по умолчанию модели… Claude Opus 5.5, Antigravity… Gemini Neon или оркестратор, Codex Sol 6.2».
+// Antigravity: Gemini 4 Neon (High). Проба 02.12 на одном вызове инструмента: Neon 40 с и 28 тыс. токенов, Orchestrator (Neon) 49 с и 55 тыс.
+// Нет такой модели в аккаунте человека (agy: «invalid model selection») = дальше без --model, по его настройке Antigravity
+const AGY_MODEL = 'gemini-4-neon-high';
+let agyNoModel = false;
+const AGY_NOMODEL_RE = /invalid model selection|not recognized as a known model/i;
+const AGY_NOMODEL_HINT = 'Gemini 4 Neon нет в твоём аккаунте Antigravity: дальше беру модель из его настроек. Отправь ещё раз.';
+const AGY_SRV = 'ke_ae';   // не «ae»: у человека в Antigravity может быть свой сервер с этим именем
+function agyDir(nodeExe) {
+  const dir = path.join(os.tmpdir(), 'clodexcut-ae-agy'), cfg = path.join(dir, '.agents', 'mcp_config.json');
+  fs.mkdirSync(path.dirname(cfg), { recursive: true });
+  fs.writeFileSync(cfg, JSON.stringify({ mcpServers: { [AGY_SRV]: { command: nodeExe, args: [MCP_SCRIPT], timeoutSeconds: 4200, env: { CC_PORT: String(PORT), CC_TOKEN: TOKEN, CC_ENGINE: 'agy' } } } }), { mode: 0o600 });
+  try { fs.chmodSync(cfg, 0o600); } catch (e) {}
+  return dir;
+}
+// чужие MCP человека запрещаем явно (без правила agy в -p обрывает весь ход без ответа, проба 02.12 в Premiere-панели)
+function agyOthers() {
+  try { return fs.readdirSync(path.join(os.homedir(), '.gemini', 'antigravity-cli', 'mcp')).filter((n) => n !== AGY_SRV).map((n) => `mcp(${n}/*)`); } catch (e) { return []; }
+}
+function agyArgs(resume) {
+  return [...(agyNoModel ? [] : ['--model', AGY_MODEL]), '--output-format', 'stream-json', '--input-format', 'stream-json', '--disable-slash-commands',
+    '--add-dir', WORKDIR, '--add-dir', AE.WORK, '--add-dir', path.join(EXT_DIR, 'presets'),
+    '--settings', JSON.stringify({ permissions: { allow: [`mcp(${AGY_SRV}/*)`, 'read_file(*)'], deny: ['command(*)', 'write_file(*)', 'read_url(*)', 'execute_url(*)'].concat(agyOthers()) } }),
+    ...(resume ? ['--conversation', resume] : [])];
+}
+const AGY_LOGIN = 'Antigravity не вошёл в аккаунт: открой KE Studio → «Настройка» → Antigravity → «Войти» и войди через Google.';
+function handleAgyEvent(ev, state) {
+  const u = ev.step_update, r = ev.result;
+  const cid = (u && u.conversation_id) || (r && r.conversation_id);
+  if (cid && cid !== sessionId) { sessionId = cid; try { localStorage.setItem(sKey('cc.session'), sessionId); } catch (e) {} }
+  if (u && u.step_type === 'tool' && u.state === 'ACTIVE' && u.tool_info) {
+    const p = u.tool_info.parameters || {};
+    if (u.tool_name === 'read_file' && /antigravity-cli[\\/]+mcp[\\/]/i.test(p.Path || '')) return;   // agy сам читает описание инструмента
+    const label = u.tool_name === 'call_mcp_tool' ? TOOL_LABELS['mcp__ae__' + p.ToolName] || p.ToolName || 'инструмент' : 'читаю файлы';
+    add('tool', esc(label));
+    setBusy(label[0].toUpperCase() + label.slice(1) + '…');
+  } else if (u && u.step_type === 'agent_response') {
+    state.parts = state.parts || {};
+    state.parts[u.step_index] = (state.parts[u.step_index] || '') + (u.text_delta || '');
+    const t = state.parts[u.step_index].trim();
+    if (u.state === 'DONE' && t) { add('msg ai', md(t)); state.said = true; }
+  } else if (r) {
+    if (r.status === 'SUCCESS') { if (!state.said && r.response) add('msg ai', md(r.response)); return; }
+    const m = String((r.error && (r.error.message || r.error)) || r.status || 'ошибка Antigravity');
+    if (/authenticat|log ?in|sign ?in/i.test(m)) add('msg err', AGY_LOGIN);
+    else if (PLAT.netTrouble(m)) state.net = (state.net || '') + m + ' | ';
+    else add('msg err', esc(m));
+    if (/quota|RESOURCE_EXHAUSTED|429|rate limit/i.test(m)) add('hint', 'Лимиты Antigravity кончились: подожди сброса или переключи мозг (≡ → Мозг).');
+  }
+}
+const ENGINES = ['claude', 'agy', 'codex'];   // по кругу в ≡ → «Мозг», порядок как в KE Studio
+const ENG_NAME = { claude: 'Claude', agy: 'Antigravity', codex: 'Codex' };
+const ENG_MODEL = { claude: 'Opus', agy: 'Gemini', codex: /sol/.test(CODEX_MODEL) ? 'Sol' : 'Astra' };   // коротко, в плитке шапки
+const ENG_FULL = { claude: 'Opus 5.5', agy: 'Gemini 4 Neon', codex: /sol/.test(CODEX_MODEL) ? 'GPT-6.2 Sol' : 'GPT-6.2 Astra' };   // полностью, в меню «Мозг»
+const NO_EXE = { claude: 'Не нашёл Claude Code (claude.exe) на компьютере.', codex: 'Не нашёл Codex (codex.exe) на компьютере.',
+  agy: 'Не нашёл Antigravity (agy) на компьютере. Если он уже стоял, подожди минуту и повтори. Не помогло: поставь его в KE Studio → «Настройка».' };
 const chatLogs = {};                                  // журнал мозга, пока думает другой
 function setEngine(e) {
   const keep = chatLogs[engine] = document.createDocumentFragment();
@@ -720,22 +786,23 @@ function setEngine(e) {
 }
 function showEngine() {
   const codex = engine === 'codex';
-  input.placeholder = input.placeholder.replace(/Claude|Codex/, codex ? 'Codex' : 'Claude');
-  for (const l of document.querySelectorAll('.eng-name')) l.textContent = codex ? 'Codex' : 'Claude';
-  for (const l of document.querySelectorAll('.eng-model')) l.textContent = codex ? (/sol/.test(CODEX_MODEL) ? 'Sol' : 'Astra') : 'Opus';
+  input.placeholder = input.placeholder.replace(/Claude|Codex|Antigravity/, ENG_NAME[engine]);
+  for (const l of document.querySelectorAll('.eng-name')) l.textContent = ENG_NAME[engine];
+  for (const l of document.querySelectorAll('.eng-model')) l.textContent = ENG_MODEL[engine];
   document.documentElement.classList.toggle('codex', codex);
+  document.documentElement.classList.toggle('agy', engine === 'agy');   // 02.12: знак «A» Antigravity
   applyLook();
-  $('engineBtn').querySelector('.pr').textContent = codex ? 'Codex' : 'Claude';
-  $('engineBtn').classList.toggle('on', codex);
+  $('engineBtn').querySelector('.pr').textContent = ENG_NAME[engine];
+  $('engineBtn').classList.toggle('on', engine !== 'claude');
 }
 
 // fresh — новая сессия (кнопки: каждая задача с чистого листа, так дешевле); чат продолжает текущую
 function runClaude(prompt, fresh) {
-  const codex = engine === 'codex';
+  const codex = engine === 'codex', agy = engine === 'agy';
   if (!bridgeOk) { add('msg err', esc(BRIDGE_DOWN)); return Promise.resolve(-1); }
   if (!licOk()) { add('msg err', esc(NO_KEY)); return Promise.resolve(-1); }
-  const claudeExe = codex ? findCodex() : findClaude(), nodeExe = findNode();
-  if (!claudeExe) { add('msg err', codex ? 'Не нашёл Codex (codex.exe) на компьютере.' : 'Не нашёл Claude Code (claude.exe) на компьютере.'); return Promise.resolve(-1); }
+  const claudeExe = codex ? findCodex() : agy ? PLAT.findAgy() : findClaude(), nodeExe = findNode();
+  if (!claudeExe) { add('msg err', NO_EXE[engine]); return Promise.resolve(-1); }
   if (!nodeExe) { add('msg err', 'Не нашёл Node.js (node.exe) — он нужен для связи Claude с After Effects.'); return Promise.resolve(-1); }
   setRunning('claude');
   setBusy('Думаю…');
@@ -754,15 +821,24 @@ function runClaude(prompt, fresh) {
     args = ['exec', ...(resume ? ['resume', sessionId] : []), ...codexArgs(nodeExe), '-'];
     if (!resume) prompt = SYSTEM_PROMPT + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;   // у Codex нет --append-system-prompt
   }
-  const onEvent = codex ? handleCodexEvent : handleEvent;
+  let cwd = WORKDIR;
+  if (agy) {
+    const resume = sessionId && !fresh;
+    args = agyArgs(resume ? sessionId : null);
+    if (!resume) prompt = `Папка правил и навыков: ${WORKDIR}. Пути в правилах считай от неё.\n\n` + SYSTEM_PROMPT + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
+    prompt = JSON.stringify({ event: 'user', message: { content: prompt } }) + '\n';
+    cwd = agyDir(nodeExe);
+  }
+  const onEvent = codex ? handleCodexEvent : agy ? handleAgyEvent : handleEvent;
   const env = Object.assign({}, process.env);
   for (const k of Object.keys(env)) if (/^CLAUDE_?CODE/i.test(k)) delete env[k];
   env.ENABLE_TOOL_SEARCH = 'false';
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1';             // AGENTS.md и память второго мозга графике не нужны:
   env.CLAUDE_CODE_DISABLE_CLAUDE_MDS = '1';              // правила даёт SYSTEM_PROMPT (базовый контекст 17k → 3,3k)
+  if (agy) Object.assign(env, PLAT.agyEnv(env));   // 02.12: agy без прокси из окружения не выходит в сеть
 
   return new Promise((resolve) => {
-    child = (codex ? spawn : PLAT.spawnProtected)(claudeExe, args, { cwd: WORKDIR, env, windowsHide: true });
+    child = (codex || agy ? spawn : PLAT.spawnProtected)(claudeExe, args, { cwd, env, windowsHide: true });
     const state = { said: false };
     let buf = '', errText = '';
     child.stdout.setEncoding('utf8');
@@ -777,12 +853,14 @@ function runClaude(prompt, fresh) {
     });
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', (c) => (errText += c));
-    child.on('error', (e) => { add('msg err', esc(`Не удалось запустить ${codex ? 'Codex' : 'Claude'}: ` + e.message)); child = null; setRunning(null); resolve(-1); });
+    child.on('error', (e) => { add('msg err', esc(`Не удалось запустить ${ENG_NAME[engine]}: ` + e.message)); child = null; setRunning(null); resolve(-1); });
     child.on('close', (code) => {
-      const netErr = (state.net || '') + (PLAT.netTrouble(errText) ? errText : '');
-      if (netErr && !state.said) PLAT.netReport(codex ? 'codex' : 'claude', claudeExe, netErr).then((r) => add('msg err', esc(r.line)));
-      else if (code && !state.said && errText.trim()) add('msg err', esc(errText.trim().slice(-600)));
-      if (code && /No conversation found|no (thread|session|rollout) found/i.test(errText)) { sessionId = null; try { localStorage.removeItem(sKey('cc.session')); } catch (e) {} }
+      const netErr = (state.net || '') + (PLAT.netTrouble(errText) || (agy && PLAT.agyNet(errText)) ? errText : '');
+      if (netErr && !state.said) PLAT.netReport(codex ? 'codex' : agy ? 'agy' : 'claude', claudeExe, netErr).then((r) => add('msg err', esc(r.line)));
+      // agy: инструмент без разрешения в -p = код 0 без ответа, причина только в stderr: показываем, а не молчим
+      else if (agy && AGY_NOMODEL_RE.test(errText) && !agyNoModel) { agyNoModel = true; add('hint', AGY_NOMODEL_HINT); }
+      else if ((code || agy) && !state.said && errText.trim()) add('msg err', esc(agy && /authenticat/i.test(errText) ? AGY_LOGIN : errText.trim().slice(-600)));
+      if (code && /No conversation found|no (thread|session|rollout) found|conversation.{0,40}not found/i.test(errText)) { sessionId = null; try { localStorage.removeItem(sKey('cc.session')); } catch (e) {} }
       child = null;
       setRunning(null);
       resolve(code);
@@ -1019,6 +1097,8 @@ function showMenu(open) {
   $('menuBtn').classList.toggle('open', open);
   $('menuMain').hidden = false;
   $('menuLook').hidden = true;
+  $('menuEng').hidden = true;
+  $('menuState').hidden = true;
 }
 $('menuBtn').addEventListener('click', (e) => { e.stopPropagation(); showMenu($('menu').hidden); });
 $('menu').addEventListener('click', (e) => e.stopPropagation());
@@ -1026,11 +1106,25 @@ document.addEventListener('click', () => showMenu(false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') showMenu(false); });
 $('openLook').addEventListener('click', () => { $('menuMain').hidden = true; $('menuLook').hidden = false; });
 $('lookBack').addEventListener('click', () => { $('menuMain').hidden = false; $('menuLook').hidden = true; });
-$('engineBtn').addEventListener('click', () => {
+// 02.12 его слова: «когда нажимаешь на Brain… чтобы появлялось, какой выбрать, а не просто переключатель… раньше было 2, а сейчас 3»:
+// список, как у «Языка»: у выбранного галочка и модель, у неустановленного «не стоит»
+function paintEng() {
+  const has = { claude: !!findClaude(), agy: !!PLAT.findAgy(), codex: !!findCodex() };
+  for (const b of document.querySelectorAll('.eng-opt')) {
+    const e = b.dataset.eng;
+    b.classList.toggle('on', e === engine);
+    b.querySelector('.pr').textContent = e === engine ? '✓ ' + ENG_FULL[e] : has[e] ? ENG_FULL[e] : 'не стоит';
+  }
+}
+$('engineBtn').addEventListener('click', () => { paintEng(); $('menuMain').hidden = true; $('menuEng').hidden = false; });
+$('engBack').addEventListener('click', () => { $('menuMain').hidden = false; $('menuEng').hidden = true; });
+for (const b of document.querySelectorAll('.eng-opt')) b.addEventListener('click', () => {
   showMenu(false);
-  if (running) return;
-  setEngine(engine === 'codex' ? 'claude' : 'codex');
-  add('hint', engine === 'codex' ? 'Теперь думает Codex (GPT-6.2 Sol)' : 'Теперь думает Claude (Opus)');
+  const e = b.dataset.eng;
+  if (running || e === engine) return;
+  setEngine(e);
+  add('hint', `Теперь думает ${ENG_NAME[engine]} (${ENG_FULL[engine]})`);
+  if (window.statePaint) window.statePaint();
 });
 showEngine();
 $('newChat').addEventListener('click', () => {

@@ -221,6 +221,7 @@ html.fs-open { overflow: hidden; }
 .plan:not(.p) .plan-ics img { width: 52px; height: 52px; border-radius: 13px; }
 .plan:not(.p) .btn { order: 2; margin-top: 0; }
 .plan .fine { margin-top: 16px; font-size: 15px; opacity: .75; }
+.plan.p .fine { order: 1; margin: auto 0 22px; } .plan.p .btn { order: 2; margin-top: 0; }   /* 03.12 его слова: «Download и Get Pro не на одном уровне»: строка под Pro встала над кнопкой, обе кнопки внизу карточек */
 
 /* ---------- вопросы ---------- */
 .faq { padding-top: 96px; scroll-margin-top: 84px; display: grid; grid-template-columns: 5fr 7fr; gap: 64px; }
@@ -485,7 +486,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
       </div>
       <div class="rv" style="--i:1">
         <div class="rec" id="ui">
-          <video id="recV" src="img/run-en.mp4?v=14" poster="img/run-en.jpg" muted playsinline preload="none" aria-label="Screen recording: ClodexCut edits a video in Premiere Pro"></video>
+          <video id="recV" src="img/run-en.mp4?v=15" poster="img/run-en.jpg" muted playsinline preload="none" aria-label="Screen recording: ClodexCut edits a video in Premiere Pro"></video>
           <p class="hint" aria-hidden="true" data-ru="Нажми Run">Press Run</p>
           <button type="button" class="runhot" id="runMon" aria-label="Run"></button>
           <button type="button" class="btn btn-sm btn-d again" id="again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg><span data-ru="Ещё раз">Again</span></button>
@@ -649,7 +650,11 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
       var pos = ((i - at + 4) % 3) - 1, c = cards[k];
       var x = pos * cw * (small ? .92 : .74) * e + drag, z = pos ? -320 * e - 40 : 0, ry = -pos * 34 * e, rx = 22 * (1 - e), y = 70 * (1 - e);
       c.style.transform = 'translate3d(' + x + 'px,' + y + 'px,' + z + 'px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) scale(' + (pos ? .86 : 1) + ')';
-      c.style.zIndex = pos ? 1 : 2; c.classList.toggle('on', !pos);
+      // 03.12 его слова: «третий скролл вправо либо первый влево… панель переезжает как-то не очень… застревает»: окно, что перелетает с края на край,
+      // шло на одном слое с соседним, и AE (последнее в разметке) проезжало поверх. Его выбор «A»: путь и скорость те же, перелетает под обоими окнами
+      var wrap = c._pos !== undefined && Math.abs(pos - c._pos) === 2 && !dragging && !anim; c._pos = pos;
+      clearTimeout(c._zT); c.style.zIndex = pos ? (wrap ? 0 : 1) : 2; c.classList.toggle('on', !pos);
+      if (wrap) c._zT = setTimeout(function () { c.style.zIndex = 1; }, 900);
       c.style.transition = dragging || anim ? 'none' : 'transform .9s cubic-bezier(.2,.7,.2,1)';
       c.style.willChange = dragging || anim ? 'transform' : 'auto';   // круг 17: после движения окно перерисовывается чётко, без мыла
     });
@@ -676,7 +681,8 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   // круг 19 (его слова 01.12: «первый запуск очень тормозит… заставка… микролаг»): живые окна грузятся после заставки и веера, до этого на них снимок.
   // Замер: три окна во время заставки = 87 файлов, 3,4 МБ и задачи до 390 мс, полёт знака на телефоне замирал на 0,5–0,7 с
   var live = !root.classList.contains('intro'), wait = {};
-  function goLive() { if (live) return; live = true; Object.keys(wait).forEach(load); startPre(); }
+  // 03.12 замер (телефон, CPU ×4): три окна разом = рывок 352–364 мс после заставки; центральное сразу, боковые через 0,9 с каждое = худший 188–212 мс
+  function goLive() { if (live) return; live = true; Object.keys(wait).sort(function (x) { return x === ORDER[at] ? -1 : 1; }).forEach(function (k, i) { setTimeout(function () { load(k); }, i * 900); }); startPre(); }
   setTimeout(goLive, 8000);   // на случай, если веер не раскрылся (окно не на экране)
   function load(k) {
     if (!live) { wait[k] = 1; return; }
@@ -693,7 +699,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     fr.src = K[k].src();
   }
   // круг 16–17 (его слова 01.12: «хочет пролистнуть вниз… задевает панель… пролистывается приложение», «по-прежнему не ушла»): колесо и свайп тачпада
-  // над живым окном всегда листают страницу, даже после клика внутри окна. Внутри окна прокручивать нечего важного, клики и наведение работают
+  // над живым окном листают страницу. С 03.12 исключение: список под мышью, которому есть куда ехать (innerScroll в wheelGuard)
   var passT = 0;
   function passWheel(e) {
     var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
@@ -728,10 +734,19 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     } catch (e) {} };
     run(); setTimeout(run, 1500);   // списки дорисовываются после загрузки
   }
+  function innerScroll(w, el, dy) {
+    for (; el && el.nodeType === 1; el = el.parentElement) {
+      var cs = w.getComputedStyle(el);
+      if (/auto|scroll/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1 && (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : dy < 0 && el.scrollTop > 0)) return true;
+    }
+    return false;
+  }
   function wheelGuard(w, c) {
     try {
       if (!w || w.__keWheel) return; w.__keWheel = 1;
-      w.addEventListener('wheel', function (e) { if (e.ctrlKey) return; e.preventDefault(); passWheel(e); }, { passive: false, capture: true });
+      // 03.12 его слова: «прокрутить вниз… кейс-студия Pro… не крутится… работает только ползунок справа»: в окнах теперь есть что листать
+      // (Материалы, Обучение, список продуктов). Колесо листает то, что под мышью, пока ему есть куда ехать; у края и посреди прокрутки страницы листаем страницу
+      w.addEventListener('wheel', function (e) { if (e.ctrlKey) return; if (!root.classList.contains('wheel-pass') && innerScroll(w, e.target, e.deltaY)) return; e.preventDefault(); passWheel(e); }, { passive: false, capture: true });
       var hook = function (f) { f.addEventListener('load', function () { wheelGuard(f.contentWindow, c); }); wheelGuard(f.contentWindow, c); };   // панель внутри описания KE Studio
       w.document.querySelectorAll('iframe').forEach(hook);
       new w.MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.tagName === 'IFRAME') hook(n); else if (n.querySelectorAll) n.querySelectorAll('iframe').forEach(hook); }); }); }).observe(w.document.documentElement, { childList: true, subtree: true });
@@ -872,7 +887,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.setAttribute('aria-pressed', b.dataset.l === l); });
     document.getElementById('again').setAttribute('aria-label', T('Again', 'Ещё раз'));
     cards.ks.querySelector('.poster').src = 'img/w-home-' + l + '.webp'; cards.pr.querySelector('.poster').src = 'img/c-pr-' + l + '.webp?v=17'; cards.ae.querySelector('.poster').src = 'img/c-ae-' + l + '.webp?v=17';
-    if (vid.getAttribute('src') !== 'img/run-' + l + '.mp4?v=14') { vid.poster = 'img/run-' + l + '.jpg'; vid.src = 'img/run-' + l + '.mp4?v=14'; if (state === 1) { state = 0; } }
+    if (vid.getAttribute('src') !== 'img/run-' + l + '.mp4?v=15') { vid.poster = 'img/run-' + l + '.jpg'; vid.src = 'img/run-' + l + '.mp4?v=15'; if (state === 1) { state = 0; } }
     [].forEach.call(fImgs, function (x) { x.src = 'img/w-' + x.dataset.s + '-' + l + '.webp'; });
     freeDesc();
     if (fx) { root.classList.remove('swap'); void root.offsetWidth; root.classList.add('swap');
@@ -904,6 +919,17 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
   [].forEach.call(document.querySelectorAll('.rv'), function (el) { io.observe(el); });
 })();
+// 03.12 его слова: «если есть Telegram на компе… открывался бы сразу в приложении… если нет… сайт». На компе ссылка t.me сначала зовёт
+// приложение (tg://); не открылось (окно не ушло в фон за 1,6 с), тогда страница t.me. На телефоне t.me и так открывает приложение
+if (!matchMedia('(hover: none)').matches) document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href^="https://t.me/"]'); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  var m = a.getAttribute('href').match(/^https:\/\/t\.me\/([A-Za-z0-9_]{4,})\/?$/); if (!m) return;
+  e.preventDefault();
+  var gone = false, mark = function () { gone = true; };
+  addEventListener('blur', mark, { once: true }); document.addEventListener('visibilitychange', mark, { once: true });
+  location.href = 'tg://resolve?domain=' + m[1];
+  setTimeout(function () { removeEventListener('blur', mark); document.removeEventListener('visibilitychange', mark); if (!gone && document.hasFocus() && !window.open(a.href, '_blank')) location.href = a.href; }, 1600);   // окно заблокировали (Firefox, Safari): t.me в этой вкладке
+});
 </script>
 </body>
 </html>

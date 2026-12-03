@@ -82,3 +82,17 @@
     if (mouseButton === mouse.button) endMouse('pointerup', mouse);
   }, true);
 })();
+
+/* 02.12 его слова: «выделяю текст… зайду мышкой за края карточки и уже за краями отожму выделение, то она пропадёт… так вообще
+   сделать везде». После такого жеста браузер шлёт click общему предку, и меню закрывались как от щелчка снаружи. Жест, начатый
+   внутри меню или окна, снаружи его ничего не закрывает; обычный щелчок снаружи закрывает, как раньше. */
+(() => {
+  const POP = '.menu, [role="dialog"], [class*="modal"], [class*="popup"], [class*="sheet"]';
+  let downIn = null;
+  window.addEventListener('mousedown', (e) => { downIn = e.target && e.target.closest ? e.target.closest(POP) : null; }, true);
+  window.addEventListener('click', (e) => {
+    const d = downIn; downIn = null;
+    if (d && e.isTrusted && d.isConnected && !d.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+  window.addEventListener('mouseup', () => setTimeout(() => { downIn = null; }, 0), true);   // отпустили за окном панели: click не придёт
+})();

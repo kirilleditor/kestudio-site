@@ -117,7 +117,7 @@
   #checkMenu .menu-item { display: flex; gap: 8px; align-items: center; }
   #checkMenu .menu-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #checkMenu .menu-item .nm small { display: block; font: 10px var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-  #checkMenu .menu-item .pr { flex: none; font: 10.5px var(--mono); color: var(--muted); }
+  #checkMenu .menu-item .pr { flex: none; font: 11.5px var(--mono); color: var(--muted); }
   #checkMenu .menu-item.cur .pr { color: var(--accent); }
   #checkMenu .menu-item.fix .nm { color: var(--accent); font-weight: 700; }
   #checkMenu .sep { height: 1px; background: var(--line); margin: 4px 6px; }
@@ -135,6 +135,11 @@
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(var(--g-rgb), 0.12);
   }
   .menu[hidden], .menu [hidden] { display: none; }
+  /* 02.12 его слова про счётчик денег: «справа появляется дешёвая… прокрутка вниз… сделать дорого, либо вообще её убрать»:
+     полосы у меню нет, листается колесом; если ниже есть ещё, низ меню мягко гаснет (класс more ставит скрипт) */
+  .menu { scrollbar-width: none; }
+  .menu::-webkit-scrollbar { display: none; }
+  .menu.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 34px), transparent); mask-image: linear-gradient(#000 calc(100% - 34px), transparent); }
   .sp-own { display: flex; gap: 6px; padding: 6px 8px 4px; align-items: center; }
   .sp-own input { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--line-strong);
     background: var(--field); color: var(--text); font: 12px 'DM Mono', monospace; outline: none; }
@@ -159,6 +164,9 @@
   #wmMenu .menu-item b { display: block; font-weight: 600; }
   #wmMenu .menu-item small { display: block; font-size: 11px; color: var(--muted); }
   #wmMenu .menu-item.on b { color: var(--accent); }
+  .wm-nick { display: flex; align-items: center; gap: 8px; padding: 2px 4px 8px; font-size: 12px; color: var(--muted); }
+  .wm-nick input { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 7px; border: 1px solid var(--line, rgba(255,255,255,.14)); background: transparent; color: inherit; font: inherit; }
+  .wm-nick input:focus { outline: none; border-color: var(--accent); }
   #wmMenu .menu-item.on b::after { content: ' · стоит'; font-weight: 400; color: var(--muted); }
   #wmMenu .gfx-status { margin: 6px 4px 0; }
   /* замок в углу шага «Музыка»: закрыт — дорожки с музыкой запираются (резы видео их не задевают) */
@@ -272,6 +280,16 @@
   #rawSub { margin-top: -2px; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #rawLike:not(:empty) { margin-top: 7px; }
   #rawLike .pc small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+  /* 02.12 его слова: «счётчик денег… не помещается немного… прокрутка… дёшево». Три плашки «как этот ролик» были в сетке на 6 колонок
+     (втиснуты слева), теперь на всю ширину; меню плотнее на несколько пикселей; «Сохранить» прилипает к низу, если окно ниже меню */
+  #rawLike { grid-template-columns: repeat(3, 1fr); }
+  #priceMenu .pk + .pk { padding-top: 8px; }
+  #priceMenu .pk { margin-bottom: 8px; }
+  #priceMenu.more { -webkit-mask-image: none; mask-image: none; }
+  #priceMenu .pf-row { position: sticky; bottom: -10px; margin: 0 -12px -10px; padding: 8px 12px 10px; background: inherit; -webkit-backdrop-filter: inherit; backdrop-filter: inherit; border-radius: 0 0 13px 13px; }
+  :root.kit #priceMenu .pf-row { border-radius: 0 0 14px 14px; }
+  #priceMenu.more .pf-row { background-color: rgba(var(--f-rgb), .92); }
+  #priceMenu.more .pf-row { box-shadow: 0 -14px 18px -10px rgba(0, 0, 0, .55); }
   #priceNotes { display: block; width: 100%; margin-top: 4px; height: 30px; }
   .pcs { display: flex; flex-wrap: wrap; gap: 5px; }
   .pc { padding: 4px 9px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--soft); font-size: 12px; white-space: nowrap; }
@@ -324,7 +342,7 @@
     display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
     padding: 4px 10px; border-radius: 999px;
     background: rgba(var(--g-rgb), 0.15); box-shadow: inset 0 0 0 1px var(--accent-glow);
-    font: 10.5px var(--mono); color: var(--soft);
+    font: 11.5px var(--mono); color: var(--soft);
   }
   .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: none; }
@@ -378,10 +396,25 @@
   .steps.exp6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .exp-item, .eng-item { display: flex; gap: 8px; align-items: center; }
   .exp-item .nm, .eng-item .nm { flex: 1; }
-  .exp-item .pr, .eng-item .pr { font: 10.5px var(--mono); color: var(--muted); }
+  .exp-item .pr, .eng-item .pr { font: 11.5px var(--mono); color: var(--muted); }
   .eng-item.on .pr { color: var(--accent); }
   .exp-item.on .pr { color: var(--accent); }
   .exp-note { padding: 2px 10px 8px; font-size: 11px; color: var(--muted); }
+  /* «Состояние» 02.12: тихо, без красного: серая точка = не знаю, зелёная = есть, янтарная = нет */
+  .st-sum { display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,.07); font-weight: 600; }
+  .st-sum .st-dot { width: 7px; height: 7px; background: #6fcf97; opacity: .9; }
+  .st-sum.bad .st-dot { background: #e0b25c; }
+  .st-row { padding: 4px 10px; }
+  .st-top { display: flex; align-items: center; gap: 8px; }
+  .st-top .nm { flex: 1; }
+  .st-top .pr { font: 11.5px var(--mono); color: var(--muted); text-align: right; }
+  .st-row small { display: block; padding-left: 14px; font-size: 11px; color: var(--muted); }
+  .st-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .5; flex: none; }
+  .st-row.ok .st-dot { background: #6fcf97; opacity: .9; }
+  .st-row.bad .st-dot { background: #e0b25c; opacity: 1; }
+  .st-row.bad .pr, .st-row.bad small { color: #e0b25c; }
+  #menuBtn { position: relative; }
+  #menuBtn.st-warn::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #e0b25c; }
   .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   @media (max-width: 420px) { .step { font-size: 10.5px; } }
   #steps .step, #steps .step * { -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }   /* 23.11 Mac: удержание не уходит в выделение и родной перенос */
@@ -434,9 +467,11 @@
   .msg.me { align-self: flex-end; max-width: 88%; background: var(--tint); border: 1px solid var(--line-strong); }
   .msg.ai { background: var(--card); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
   .msg.done { border-color: rgba(var(--a-rgb), 0.45); }
+  .ke-ecode { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; font-size: 10px; line-height: 16px; letter-spacing: .02em; white-space: nowrap; opacity: .7; background: rgba(255,255,255,.1); cursor: copy; }   /* 03.12 код ошибки (js/oshibki.js), клик копирует */
+  .ke-ecode.copied::after { content: " ✓"; }
   .msg.err { background: rgba(255, 122, 138, 0.08); border: 1px solid rgba(255, 122, 138, 0.35); color: #ffc9cf; }
   .msg b { color: var(--accent); font-weight: 700; }
-  .picker .pick-title { font: 10.5px var(--mono); color: var(--muted); margin-bottom: 7px; }
+  .picker .pick-title { font: 11.5px var(--mono); color: var(--muted); margin-bottom: 7px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip {
     height: 26px; padding: 0 10px; border-radius: 999px; background: transparent;
@@ -458,7 +493,7 @@
   .msg.checks.collapsed .chev { transform: rotate(-90deg); }
   .checks-title { flex: 1; min-width: 0; font-weight: 700; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .msg.checks.all-done .checks-title { color: var(--soft); }
-  .checks-count { flex: none; font: 10.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
+  .checks-count { flex: none; font: 11.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
   .msg.checks.all-done .checks-count { color: var(--accent); border-color: rgba(var(--a-rgb), .45); }
   .checks-body { padding: 0 6px 8px; }
   .msg.checks.collapsed .checks-body { display: none; }
@@ -482,7 +517,7 @@
   .check-item.k-cut .kind { background: #7fd6ff; }
   .check-row .tc { grid-row: span 2; font: 11px var(--mono); color: var(--accent); padding-top: 1px; min-width: 50px; }
   .check-row .what { font-size: 12px; }
-  .check-row .why { font: 10.5px var(--mono); color: var(--muted); }
+  .check-row .why { font: 11.5px var(--mono); color: var(--muted); }
   .check-item.seen .check-row { opacity: .6; }
   .check-item.gone .what { text-decoration: line-through; }
   .check-done { flex: none; width: 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px;
@@ -510,7 +545,7 @@
   .cap-bar .cap-go:disabled { opacity: .4; cursor: default; background: transparent; }
   .check-item.done .check-row { opacity: .35; }
   .check-item.done .what { text-decoration: line-through; }
-  .check-note { font: 10.5px var(--mono); color: var(--muted); margin-top: 7px; padding: 0 5px; white-space: normal; }
+  .check-note { font: 11.5px var(--mono); color: var(--muted); margin-top: 7px; padding: 0 5px; white-space: normal; }
   .check-legend { display: flex; gap: 10px; flex-wrap: wrap; }
   .check-legend i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: var(--accent); }
   .check-legend .lt i { background: #ffc46b; }
@@ -528,9 +563,10 @@
   .run2:hover:not(:disabled) { border-color: var(--accent); background: rgba(var(--g-rgb), .12); }
   .run2:active:not(:disabled) { transform: translateY(1px) scale(.97); }
   .run2:disabled { opacity: .4; }
-  .tool { font: 10.5px var(--mono); color: var(--muted); padding-left: 4px; }
+  .tool { font: 11.5px var(--mono); color: var(--muted); padding-left: 4px; }
   .tool::before { content: "→ "; color: var(--accent); }
-  .hint { font: 10.5px var(--mono); color: var(--muted); text-align: center; padding: 4px 0; }
+  /* 02.12 его слова «текст какой-то странно выглядящий… пиксели мерещатся»: моно-подписи 10,5 → 11,5 px во всей панели */
+  .hint { font: 11.5px var(--mono); color: var(--muted); text-align: center; padding: 4px 0; }
   code { font: 11px var(--mono); background: rgba(0, 0, 0, 0.35); padding: 1px 5px; border-radius: 5px; }
 
   /* ---------- ввод ---------- */
@@ -575,7 +611,7 @@
 
   .send svg { width: 14px; height: 14px; }
   .row { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 22px; }
-  #busy { flex: 1; font: 10.5px var(--mono); color: var(--soft); }
+  #busy { flex: 1; font: 11.5px var(--mono); color: var(--soft); }
   #busy:not(:empty)::before {
     content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%;
     background: var(--accent); vertical-align: middle; animation: blink 1s ease-in-out infinite;
@@ -583,7 +619,7 @@
   @keyframes blink { 50% { opacity: .25; } }
   .ghost {
     height: 24px; padding: 0 10px; border-radius: 999px; background: transparent;
-    border: 1px solid var(--line); color: var(--soft); font: 10.5px var(--mono);
+    border: 1px solid var(--line); color: var(--soft); font: 11.5px var(--mono);
   }
   .ghost:hover:not(:disabled) { border-color: var(--line-hover); color: var(--text); }
   .ghost:disabled { opacity: 0; }
@@ -596,7 +632,7 @@
   /* знак мозга (монтажёр, 23.10.2026): Claude — звёздочка Anthropic, Codex — знак OpenAI, цвет — акцент стиля.
      Настройки стиля → «Логотип»: стеклянная плитка слева или чип с моделью справа */
   .mk { display: block; fill: var(--accent); animation: markIn .6s ease-in-out; }
-  :root.codex .mk-claude, :root:not(.codex) .mk-codex { display: none; }
+  :root.codex .mk-claude, :root.agy .mk-claude, :root:not(.codex) .mk-codex, :root:not(.agy) .mk-agy { display: none; }   /* 02.12 третий мозг Antigravity: его знак «A» */
   /* пропорции от названия (19px, заглавные ~13,5px): плитка и чип одной высоты 22px, знак 13px; по центру букв ставит js alignMarks */
   .brand-tile, .brand-chip { height: 22px; flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
     border: 1px solid rgba(var(--a-rgb), .38); background: linear-gradient(145deg, rgba(var(--a-rgb), .24), rgba(var(--a-rgb), .06));
@@ -646,19 +682,19 @@
   .msg.scenes { border-color: rgba(var(--a-rgb), .45); white-space: normal; padding: 0 0 6px; overflow: hidden; }
   .scenes-head { display: flex; align-items: center; gap: 8px; padding: 8px 11px; }
   .scenes-head b { flex: 1; color: var(--accent); }
-  .scenes-head span { font: 10.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
+  .scenes-head span { font: 11.5px var(--mono); color: var(--soft); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line-strong); }
   .sc { display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; margin: 0 6px 4px; padding: 6px 7px; border-radius: 7px;
     background: rgba(var(--a-rgb), .07); border: 1px solid rgba(var(--a-rgb), .12); }
   .sc .n { grid-row: span 3; font: 11px var(--mono); color: var(--accent); padding-top: 1px; }
   .sc .t { font-size: 12px; }
   .sc .cl { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; align-items: center; }
-  .sc .clip { font: 10.5px var(--mono); padding: 1px 7px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
+  .sc .clip { font: 11.5px var(--mono); padding: 1px 7px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); }
   .sc .clip.alt { background: transparent; color: var(--soft); border: 1px solid var(--line-strong); }
   .sc .tag { font: 10px var(--mono); padding: 1px 6px; border-radius: 6px; color: #7fd6ff; border: 1px solid rgba(127, 214, 255, .35); }
-  .sc .miss { grid-column: 2; margin-top: 4px; font: 10.5px var(--mono); color: #ff9aa6; }
+  .sc .miss { grid-column: 2; margin-top: 4px; font: 11.5px var(--mono); color: #ff9aa6; }
   .sc.bad { background: rgba(255, 122, 138, .07); border-color: rgba(255, 122, 138, .3); }
   .sc.bad .n { color: #ff9aa6; }
-  .scenes-note { font: 10.5px var(--mono); color: var(--muted); padding: 4px 13px 4px; }
+  .scenes-note { font: 11.5px var(--mono); color: var(--muted); padding: 4px 13px 4px; }
   .scenes-note i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 4px; }
   .sb-story { padding: 0 13px 8px; color: var(--soft); font-size: 12px; line-height: 1.5; }
   .sb-ask { margin: 0 11px 8px; padding: 7px 10px; border-radius: 8px; background: rgba(var(--a-rgb), .08); color: var(--soft); font-size: 11.5px; }
@@ -717,8 +753,8 @@
 <body>
   <header class="top">
     <div class="brand">
-      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mk-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol><symbol id="mk-codex" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol></svg>
-      <button class="logo mode-btn" id="modeBtn"><span class="brand-tile" aria-hidden="true"><svg class="mk mk-claude"><use href="#mk-claude"/></svg><svg class="mk mk-codex"><use href="#mk-codex"/></svg></span><span><span class="eng-name-fixed">Clodex</span><span class="acc">Cut</span></span><span class="brand-chip"><svg class="mk mk-claude"><use href="#mk-claude"/></svg><svg class="mk mk-codex"><use href="#mk-codex"/></svg><span class="eng-model">Opus</span></span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mk-claude" viewBox="0 0 24 24"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol><symbol id="mk-codex" viewBox="0 0 24 24"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></symbol><symbol id="mk-agy" viewBox="0 0 96 96"><path d="M85.973 89.344c5.25 3.937 13.125 1.312 5.907-5.906-21.657-21-17.063-78.75-43.97-78.75-26.905 0-22.312 57.75-43.968 78.75-7.875 7.874.656 9.843 5.906 5.906C30.192 75.563 28.88 51.28 47.911 51.28c19.031 0 17.719 24.282 38.062 38.063Z"/></symbol></svg>
+      <button class="logo mode-btn" id="modeBtn"><span class="brand-tile" aria-hidden="true"><svg class="mk mk-claude"><use href="#mk-claude"/></svg><svg class="mk mk-codex"><use href="#mk-codex"/></svg><svg class="mk mk-agy"><use href="#mk-agy"/></svg></span><span><span class="eng-name-fixed">Clodex</span><span class="acc">Cut</span></span><span class="brand-chip"><svg class="mk mk-claude"><use href="#mk-claude"/></svg><svg class="mk mk-codex"><use href="#mk-codex"/></svg><svg class="mk mk-agy"><use href="#mk-agy"/></svg><span class="eng-model">Opus</span></span><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button>
       <div id="modeMenu" class="menu" hidden></div>
     </div>
     <div class="checks-bar" id="checksBar" data-task="reels">
@@ -740,8 +776,9 @@
       <button id="wmBtn" class="icon-btn" title="Вотермарка для превью клиенту"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="1.8" y="1.8" width="12.4" height="12.4" rx="2.4"/><path d="M8.2 1.8l6 6M10.8 1.8l3.4 3.4" stroke-linecap="round"/><circle cx="5" cy="9" r=".7" fill="currentColor" stroke="none"/><circle cx="8" cy="12" r=".7" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r=".7" fill="currentColor" stroke="none"/></svg></button>
       <div id="wmMenu" class="menu" hidden>
         <div class="menu-sec" id="wmSeq"></div>
-        <button class="menu-item" data-wm="A3"><b>Стекло + монограмма</b><small>основная · лента в углах, мелкие K по кадру</small></button>
-        <button class="menu-item" data-wm="A4"><b>Стекло + слова</b><small>лента в углах, мелкое kirilleditor по кадру</small></button>
+        <label class="wm-nick">Ник <input id="wmNick" maxlength="24" spellcheck="false" placeholder="твой ник"></label>
+        <button class="menu-item" data-wm="A3"><b>Стекло + монограмма</b><small>основная · лента в углах, первая буква ника по кадру</small></button>
+        <button class="menu-item" data-wm="A4"><b>Стекло + слова</b><small>лента в углах, мелкий ник по кадру</small></button>
         <button class="menu-item back" data-wm="off" id="wmOff">Убрать вотермарку</button>
         <div class="gfx-status" id="wmStatus"></div>
       </div>
@@ -804,20 +841,35 @@
       </button>
       <div id="menu" class="menu" hidden>
         <div id="menuMain">
-          <button class="menu-item" id="newChat">Новый разговор</button>
-          <button class="menu-item" id="collectBtn" title="Собрать проекты с исходниками в папку">Собрать проекты</button>
+          <button class="menu-item" id="newChat" title="Чистый разговор: для новой задачи или если ИИ путается">Новый разговор</button>
+          <button class="menu-item" id="collectBtn" title="Как Project Manager: все открытые проекты с исходниками в папку">Собрать проекты</button>
           <button class="menu-item" id="openLook">Настройки стиля</button>
           <button class="menu-item" id="openDirs">Мои папки</button>
           <button class="menu-item" id="openExp">Экспериментальное</button>
-          <button class="menu-item eng-item" id="engineBtn" title="Кто думает в панели. Codex — когда кончились лимиты Claude"><span class="nm">Мозг</span><span class="pr">Claude</span></button>
+          <button class="menu-item" id="openState" title="Что работает, а чего не хватает">Состояние</button>
+          <button class="menu-item eng-item" id="engineBtn" title="Выбрать, кто думает в панели: Claude, Antigravity или Codex"><span class="nm">Мозг</span><span class="pr">Claude</span></button>
         </div>
         <div id="menuExp" hidden>
           <button class="menu-item back" id="expBack">← Экспериментальное</button>
-          <div class="exp-note">Включённые функции появляются среди шагов.</div>
+          <div class="exp-note">Включённые функции появляются среди шагов и кнопок сверху.</div>
           <button class="menu-item exp-item" data-exp="sfx"><span class="nm">SFX — звуки на акценты</span><span class="pr">выкл</span></button>
           <button class="menu-item exp-item" data-exp="broll"><span class="nm">B-roll — перебивки</span><span class="pr">выкл</span></button>
+          <button class="menu-item exp-item" data-exp="gfx"><span class="nm">Графика — слова, счётчик, логотип</span><span class="pr">выкл</span></button>
+          <button class="menu-item exp-item" data-exp="speed"><span class="nm">Ускорение голоса</span><span class="pr">выкл</span></button>
+          <button class="menu-item exp-item" data-exp="sync"><span class="nm">Синхрон видео по звуку</span><span class="pr">выкл</span></button>
+        </div>
+        <div id="menuState" hidden>
+          <button class="menu-item back" id="stateBack">← Состояние</button>
+          <div id="stateRows"></div>
+          <button class="menu-item" id="statePing" title="Короткий запрос, до минуты">Проверить связь</button>
         </div>
         <div id="menuDirs" hidden></div>
+        <div id="menuEng" hidden>
+          <button class="menu-item back" id="engBack">← Мозг</button>
+          <button class="menu-item eng-item eng-opt" data-eng="claude"><span class="nm">Claude</span><span class="pr"></span></button>
+          <button class="menu-item eng-item eng-opt" data-eng="agy"><span class="nm">Antigravity</span><span class="pr"></span></button>
+          <button class="menu-item eng-item eng-opt" data-eng="codex"><span class="nm">Codex</span><span class="pr"></span></button>
+        </div>
         <div id="menuLook" hidden>
           <button class="menu-item back" id="lookBack">← Настройки стиля</button>
           <div class="menu-sec">Цвет</div>
@@ -935,6 +987,7 @@
   </footer>
   <script src="js/pointer-shim.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/oshibki.js"></script>
   <script src="js/currency.js"></script>
   <script src="js/main.js"></script>
 <script src="js/look-x.js"></script>
@@ -943,6 +996,7 @@
   <script src="js/broll-ui.js"></script>
   <script src="js/gfx-ui.js"></script>
   <script src="js/wm-ui.js"></script>
+  <script src="js/state-ui.js"></script>
   <script src="js/speed-ui.js"></script>
   <script src="js/sync-ui.js"></script>
   <script src="js/folders.js"></script>

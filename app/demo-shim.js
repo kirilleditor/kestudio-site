@@ -73,7 +73,7 @@
   const hex = (n) => { let s = ''; for (let i = 0; i < n; i++) s += ((Math.random() * 256) | 0).toString(16).padStart(2, '0'); return s; };
   const cryptoMod = {
     randomBytes: (n) => ({ toString: () => hex(n) }), randomUUID: () => hex(4) + '-' + hex(2) + '-' + hex(2) + '-' + hex(2) + '-' + hex(6),
-    createHash: () => { const h = { update: () => h, digest: () => hex(16) }; return h; },
+    createHash: () => { let s = ''; const h = { update: (d) => { s += String(d); return h; }, digest: () => { let a = 0, b = 0, out = ''; for (let i = 0; i < 16; i++) { for (const c of s) { a = (a * 31 + c.charCodeAt(0) + i) >>> 0; b = (b ^ a) >>> 0; } out += (b & 255).toString(16).padStart(2, '0'); } return out; } }; return h; },   // 02.12: одинаковые данные = одинаковый хэш (метка ника в вотермарке)
     createPublicKey: () => ({}), verify: () => true, sign: () => ({ toString: () => '' }),
   };
   const server = () => emitter({ listen(...a) { const cb = a.find((x) => typeof x === 'function'); if (cb) setTimeout(cb, 0); return this; }, close(cb) { if (cb) setTimeout(cb, 0); }, address: () => ({ port: 0, address: '127.0.0.1' }), unref() { return this; }, setTimeout() { return this; } });
@@ -109,16 +109,18 @@
     note('spawn', pathMod.basename(String(cmd)) + ' ' + (args || []).slice(0, 2).join(' '));
     const child = emitter({ pid: 4242, killed: false, stdin: stream(), stdout: stream(), stderr: stream(), kill() { child.killed = true; }, unref() {}, ref() {} });
     let asked = ''; child.stdin.end = (data) => { asked = String(data || ''); }; child.stdin.write = (data) => { asked += String(data || ''); return true; };
-    const a = (args || []).map(String), codex = a[0] === 'exec', one = a.includes('json') && !a.includes('stream-json') && !codex;
+    const a = (args || []).map(String), codex = a[0] === 'exec', agy = a.includes('--input-format'), one = a.includes('json') && !a.includes('stream-json') && !codex;
     const say = () => {
       // без session_id и thread.started: показ не «продолжает прошлый разговор» при следующем открытии
       const text = replyTo(asked);
+      for (const id of Object.keys(CUT)) if ((asked + ' ' + a.join(' ')).includes(id)) CUT[id] = true;
       if (codex) child.stdout.emit('data', JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text } }) + '\n');
+      else if (agy) child.stdout.emit('data', JSON.stringify({ event: 'result', result: { status: 'SUCCESS', response: text } }) + '\n');   // 02.12 Antigravity (agy)
       else if (one) child.stdout.emit('data', JSON.stringify({ is_error: false, result: '[]' }) + '\n');
       else child.stdout.emit('data', JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text }] } }) + '\n');
       child.stdout.emit('end'); child.emit('exit', 0, null); child.emit('close', 0, null);
     };
-    const agent = /claude|codex/i.test(String(cmd));
+    const agent = /claude|codex|agy/i.test(String(cmd));
     setTimeout(agent ? say : () => { child.emit('error', DEMO_ERR()); child.emit('close', 1, null); }, agent ? 700 : 60);
     return child;
   }
@@ -127,11 +129,17 @@
 
   // ---- «хост» Adobe: ответы на chk_* (Premiere), cc_* и cct_* (After Effects). Чего нет в таблице, отвечает пустым объектом ----
   const st = { safezone: false, watermark: null };
+  // 03.12 его слова: «если что-то поменять немножечко… выдаст там паузы, секвенции не порезанные… ничего не было красненького».
+  // Пачка «Все открытые»: после ответа нейросети панель сверяет таймлайн (batch_list). Reels 01 уже порезан (есть что делать субтитрам и зумам),
+  // Reels 02 исходник: «порезан» только для первой сверки после ответа, дальше снова исходник, и показ можно запускать ещё раз
+  const CUT = { 'seq-002': false }, seqName = (id) => (id === 'seq-002' ? 'Reels 02' : SEQ);
+  const cutOnce = (id) => { if (!(id in CUT)) return true; if (CUT[id] === true) CUT[id] = Date.now(); return CUT[id] !== false && Date.now() - CUT[id] < 300; };   // 300 мс: опрос шапки мог съесть отметку раньше сверки
+  const seqItem = (id, sequence, media, dur) => (cutOnce(id) ? { project: PROJECT + '.prproj', sequence, id, media, duration_s: Math.round(dur * 0.72 * 10) / 10, pieces: 14, drafts: 0, zooms: 0 }
+    : { project: PROJECT + '.prproj', sequence, id, media, duration_s: dur, pieces: 1, drafts: 0, zooms: 0 });
   const HOST = window.KE_DEMO_HOST = ID === 'pr' ? {
     active: () => ({ project: PROJECT + '.prproj', sequence: SEQ, id: 'seq-001', safezone: st.safezone, watermark: st.watermark, is_draft: false }),
     status: { open_projects: [{ name: PROJECT + '.prproj', path: '/demo/' + PROJECT + '.prproj', active: true }] },
-    batch_list: { items: [{ project: PROJECT + '.prproj', sequence: SEQ, id: 'seq-001', media: '/demo/C0001.MP4', duration_s: 42.5, pieces: 1, drafts: 0, zooms: 0 },
-      { project: PROJECT + '.prproj', sequence: 'Reels 02', id: 'seq-002', media: '/demo/C0002.MP4', duration_s: 58, pieces: 1, drafts: 0, zooms: 0 }] },
+    batch_list: () => ({ items: [seqItem('seq-001', SEQ, '/demo/C0001.MP4', 58), seqItem('seq-002', 'Reels 02', '/demo/C0002.MP4', 58)] }),
     caption_targets: { projects: [{ project: PROJECT + '.prproj', path: '/demo/' + PROJECT + '.prproj', sequences: [{ id: 'seq-001', name: SEQ, dur: 42.5, pieces: 1, timebase: 30 }] }] },
     safezone: () => ({ on: (st.safezone = !st.safezone) }),
     proj_sel: { items: [] },   // 19.11 «Синхрон»: в показе в окне Project ничего не выделено, панель сама просит выделить
@@ -145,7 +153,7 @@
     safezone: () => ({ on: (st.safezone = !st.safezone) }),
     fonts: { fonts: [] }, captions: { made: 12, preset: '', removed: 0, controls: true, comp: SEQ }, style_from_selected: {}, preview: {},
     // инструменты (cct_*): действие «выполнено», панель показывает то же, что в After Effects
-    watermark: (a) => (a && a.kind && a.kind !== 'state' ? { on: (st.watermark = a.kind === 'off' ? null : a.kind) } : { on: st.watermark, comp: SEQ, w: 1080, h: 1920 }),
+    watermark: (a) => (a && a.kind && a.kind !== 'state' ? { on: (st.watermark = a.kind === 'off' ? null : a.kind), onTag: (st.wmTag = a.tag || '') } : { on: st.watermark, onTag: st.wmTag, comp: SEQ, w: 1080, h: 1920 }),   // 03.12: метка ника, как у AE
     ease_read: { bez: [0.25, 0.1, 0.25, 1] }, glass: { w: 1080, h: 1920 }, active_proj: { dir: '/demo' },
   };
   function hostAnswer(code) {
@@ -161,7 +169,7 @@
   // ---- модули панели ----
   const ok = (v) => Promise.resolve(v);
   const platformMod = {
-    MAC, PYTHON: MAC ? 'python3' : 'python', which: () => null, findPython: () => '/demo/python', findClaude: () => '/demo/claude', findCodex: () => '/demo/codex', findNode: () => '/demo/node',
+    MAC, PYTHON: MAC ? 'python3' : 'python', which: () => null, findPython: () => '/demo/python', findClaude: () => '/demo/claude', findCodex: () => '/demo/codex', findAgy: () => '/demo/agy', findNode: () => '/demo/node',
     killTree() {}, openFile() {}, brainDir: (ext) => pathMod.normalize(ext), spawnProtected: fakeChild, execFileProtected: fakeExec,
     ffSpawn: fakeChild, ffExecFile: fakeExec,   // 20.11: панели зовут ffmpeg через них (platform.js), без них показ падал
     netTrouble: () => false, probe: () => ok({ direct: 'да', via: 'прокси не задан', ok: true }), netReport: () => ok({ line: ANSWER, file: '', ok: true }),
@@ -170,8 +178,8 @@
   // шаги монтажа в показе: тот же ход, что в Premiere, с правдоподобным итогом
   const demoPipe = () => new Proxy({
     clipInfo: () => ok({ id: 'seq-001', sequence: SEQ, media: '/demo/C0001.MP4', duration_s: 42.5 }), prepare: () => ok({}), transcribe: () => ok({ words: '' }),
-    cutPauses: () => ok({ sequence: SEQ, before_s: 58, after_s: 41, pieces: 14, breaths: 0, cuts_missed: [], backup: '', checks: null }),
-    transcript: () => ok(EN ? 'Hi. This is a panel preview.' : 'Привет. Это предпоказ панели.'), draftChecks: () => ok(null), addZooms: () => ok({ sequence: SEQ, zooms: 6, track: 'V2', scale: 130, faces_found: 1 }),
+    cutPauses: (seq) => ok({ sequence: seqName(seq), before_s: 58, after_s: 41, pieces: 14, breaths: 0, cuts_missed: [], backup: '', checks: null }),
+    transcript: () => ok(EN ? 'Hi. This is a panel preview.' : 'Привет. Это предпоказ панели.'), draftChecks: () => ok(null), addZooms: (seq) => ok({ sequence: seqName(seq), zooms: 6, track: 'V2', scale: 130, faces_found: 1 }),
     relocate: () => ok({}),
     readCaptions: () => ok(ID === 'pr' && window.KE_PR_TOUR_CHECK ? [{ id: 'seq-001', sequence: SEQ, project: PROJECT }] : []),
     timelineChecks: () => ok({ end: 42.5, places: ID === 'pr' && window.KE_PR_TOUR_CHECK ? [
@@ -262,6 +270,19 @@
     set('placeholder', HINT);
     Object.defineProperty(inp, 'placeholder', { get: () => HINT, set() {}, configurable: true });
     inp.setAttribute = (a, v) => (String(a).toLowerCase() === 'placeholder' ? undefined : set(a, v));
+  });
+  // 03.12 (его слова выше): в показе нет ошибок. Что панель всё же покрасила (кнопка, которой в показе нечего делать, «Делать нечего»,
+  // строка статуса графики и вотермарки), заменяем спокойной строкой «это предпоказ»: человек не должен думать, что сломалось
+  const CALM = EN ? 'This is a preview: in ' + APP + ' this works for real.' : 'Это предпоказ: в ' + APP + ' это сработает по-настоящему.';
+  const calm = (el) => {
+    if (el.classList.contains('msg')) { el.className = 'msg ai done'; el.textContent = CALM; return; }
+    el.classList.remove('err'); if (el.textContent.trim()) el.textContent = CALM;
+  };
+  const sweep = (n) => { if (n.nodeType !== 1) return; if (n.classList.contains('err')) calm(n); n.querySelectorAll('.err').forEach(calm); };
+  addEventListener('DOMContentLoaded', () => {
+    sweep(document.body);
+    new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'attributes') sweep(m.target); else m.addedNodes.forEach(sweep); } })
+      .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   });
   // «Сначала» в KE Studio: вернуть показ к виду первого открытия (настройки настоящей панели в программе это не трогает)
   window.KE_DEMO_RESET = () => { try { const re = ID === 'ae' ? /^cc\./ : /^chk\./; for (const k of Object.keys(localStorage)) if (re.test(k) || k === 'clodex.lang') localStorage.removeItem(k); } catch (e) {} };

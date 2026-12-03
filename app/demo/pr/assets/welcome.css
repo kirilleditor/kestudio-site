@@ -62,3 +62,8 @@
 #ccWelcome .wl-mi i { width: 8px; }
 /* 15.11: значок у «Меню» в приветствии убран, строки только текстом и ровные */
 #ccWelcome .wl-mi { display: none; }
+
+/* 02.12 его слова: «в приветственной… добавить ещё антигравити, там иконки только кодекса и Клода». Три плитки веером:
+   Claude слева с наклоном, Antigravity посередине ровно и поверх, Codex справа с наклоном; при наведении все поднимаются одинаково */
+#ccWelcome .wl-marks span.wl-mid { transform: rotate(0deg); position: relative; z-index: 1; }
+#ccWelcome .wl-marks span.wl-mid:hover { transform: translateY(-3px) rotate(0deg); z-index: 2; }

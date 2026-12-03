@@ -40,7 +40,7 @@
 .tl-ease { grid-area: ease; } .tl-pre { grid-area: pre; } .tl-shake { grid-area: shake; } .tl-anch { grid-area: anch; }
 .tl-card { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 12px; border-radius: 12px; border: 1px solid var(--line);
   background: rgba(var(--f-rgb), .55); min-width: 0; }
-.tl-card h4 { margin: 0; font: 10.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 400; }
+.tl-card h4 { margin: 0; font: 11.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 400; }
 .tl-anch { align-self: stretch; align-items: center; }
 .tl-anch h4 { align-self: flex-start; }
 
@@ -77,13 +77,13 @@
 .ez-curve { stroke: var(--accent); stroke-width: 2.6; fill: none; stroke-linecap: round; }
 .ez-end { fill: var(--muted); }
 .ez-h { fill: var(--accent); stroke: rgb(var(--f-rgb)); stroke-width: 2; cursor: grab; }
-.ez-v { font: 10.5px var(--mono); color: var(--muted); white-space: nowrap; }
+.ez-v { font: 11.5px var(--mono); color: var(--muted); white-space: nowrap; }
 
 /* шейк */
-.tl-sl { display: grid; grid-template-columns: auto 1fr 30px; align-items: center; gap: 6px 8px; font: 10.5px var(--mono); color: var(--muted); }
+.tl-sl { display: grid; grid-template-columns: auto 1fr 30px; align-items: center; gap: 6px 8px; font: 11.5px var(--mono); color: var(--muted); }
 .tl-sl input[type=range] { width: 100%; min-width: 0; accent-color: var(--accent); margin: 0; height: 16px; }
 .tl-sl output { color: var(--text); text-align: right; }
-.tl-check { display: flex; align-items: center; gap: 6px; font: 10.5px var(--mono); color: var(--soft); cursor: pointer; margin-left: 4px; }
+.tl-check { display: flex; align-items: center; gap: 6px; font: 11.5px var(--mono); color: var(--soft); cursor: pointer; margin-left: 4px; }
 .tl-check input { accent-color: var(--accent); margin: 0; }
 
 /* 14.11 его слова: «снизу информация просто теряется… нет места и нельзя посмотреть, что снизу дальше».
@@ -865,10 +865,15 @@ footer .field.say textarea::placeholder { color: transparent; }
 .tl-fill .tpv-loop svg { position: absolute; inset: 10px 14px; width: calc(100% - 28px); height: calc(100% - 20px); }
 .tl-fill .tpv-gl .gl-sh { transform: scale(1.35); }
 .tl-fill .pst-zone { cursor: pointer; border: 1.5px dashed var(--line-strong); background: rgba(var(--c-rgb), .35); color: var(--muted); grid-auto-flow: row; align-content: center; gap: 6px; font: 600 12px var(--sans); }
-.tl-fill .pst-zone svg { width: 26px; height: 26px; justify-self: center; } .tl-fill .pst-zone b { color: var(--soft); font-weight: 600; } .tl-fill .pst-zone span { font: 10.5px var(--mono); }
+.tl-fill .pst-zone svg { width: 26px; height: 26px; justify-self: center; } .tl-fill .pst-zone b { color: var(--soft); font-weight: 600; } .tl-fill .pst-zone span { font: 11.5px var(--mono); }
 .tl-fill .pst-zone:hover { border-color: var(--accent); color: var(--text); }
 .tl-pre .tl-fill, .tl-count .tl-fill { visibility: hidden; }
 .tl-pre.roomy > .ib-row { flex: 1 1 0; min-height: 40px; align-items: stretch; contain: size; }   /* рост не задаёт высоту ряда */
 .tl-pre.roomy > .ib-row > .ib { height: auto; }
 .tl:not(.tl-narrow) .tl-pre.roomy .ib.ib-w { flex-direction: column; gap: 8px; } .tl:not(.tl-narrow) .tl-pre.roomy .ib.ib-w svg { width: 24px; height: 24px; }
 .tl-count.roomy > .cnt { flex: 1 1 0; min-height: 44px; display: grid; place-items: center; font-size: 40px !important; contain: size; }
+
+/* 02.12 его слова: «в приветственной… добавить ещё антигравити, там иконки только кодекса и Клода». Три плитки веером:
+   Claude слева с наклоном, Antigravity посередине ровно и поверх, Codex справа с наклоном; при наведении все поднимаются одинаково */
+#ccWelcome .wl-marks span.wl-mid { transform: rotate(0deg); position: relative; z-index: 1; }
+#ccWelcome .wl-marks span.wl-mid:hover { transform: translateY(-3px) rotate(0deg); z-index: 2; }

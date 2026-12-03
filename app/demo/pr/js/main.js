@@ -94,7 +94,7 @@ let batch = null;            // «Запустить» at work: { stopped, act }
 let sessionId = null;         // грузится ниже, когда известны режим и мозг
 // У каждого режима и мозга свой разговор: ключ «Рилсов» на Claude прежний, у остальных — с id режима и _codex
 // (монтажёр, 26.10.2026: при смене мозга прошлый чат пропадал). Переключение — swapChat.
-const taskKey = (k) => (task === 'reels' ? k : k + '_' + task) + (engine === 'codex' ? '_codex' : '');
+const taskKey = (k) => (task === 'reels' ? k : k + '_' + task) + (engine === 'claude' ? '' : '_' + engine);
 
 /* ---------- UI ---------- */
 function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
@@ -102,6 +102,12 @@ function esc(s) { return String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<'
 function attr(s) { return esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function md(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
 function add(cls, html) {
+  // 03.12 понятные ошибки (js/oshibki.js, его слова: «все ошибки не должны быть непонятными… что вот произошло, что сделать»): сырой текст
+  // (ECONNRESET, 503, EPERM…) → что случилось и что сделать, настоящий код маленькой меткой; понятный русский текст не трогаем
+  if (/\berr\b/.test(cls) && window.KE_ERR) {
+    const t = String(html).replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    if (window.KE_ERR.human(t).code) html = window.KE_ERR.html(t);
+  }
   const el = document.createElement('div');
   el.className = cls;
   el.innerHTML = html;
@@ -988,7 +994,7 @@ async function runSteps(seq, st, it, tag) {
     if (it && task.cuts) {                     // удалось ли — видно по таймлайну: секвенция порезана
       const now = (await host('batch_list')).items.find((x) => x.id === it.id);
       if (!(now && isCut(now))) return taskFail('секвенция не порезана (ответ нейросети выше в чате)');
-    } else if (code) return taskFail((engine === 'codex' ? 'Codex' : 'Claude') + ' завершился с ошибкой (она выше в чате)');
+    } else if (code) return taskFail(ENG_NAME[engine] + ' завершился с ошибкой (она выше в чате)');
     mine.forEach((x) => tried.add(x));
     // сборка шла в процессе Claude — места «послушать» панель берёт из её журнала (draft.json этого запуска)
     if (task.cuts) checks = await pipe.draftChecks(seq, since).catch(() => null);
@@ -1230,6 +1236,7 @@ const CODEX_MODEL = 'gpt-6.2-sol';   // 26.11 монтажёр: «Opus High, л�
 const CODEX_LABEL = /sol/.test(CODEX_MODEL) ? 'Sol' : 'Astra';
 let engine = 'claude';
 try { engine = localStorage.getItem('chk.engine') || 'claude'; } catch (e) {}
+if (!['claude', 'agy', 'codex'].includes(engine)) engine = 'claude';
 
 
 // Свой config.toml монтажёра не грузим (там чужие MCP — как --strict-mcp-config у Claude); файлы только читать.
@@ -1276,6 +1283,79 @@ function handleCodexEvent(ev, state) {
   // shortcut: полоса контекста для Codex не считается (его usage — сумма за ход, базово ~60k), сделать, если понадобится
 }
 
+// 02.12 третий мозг Antigravity (его «Да, встраивай»): консольный agy, вход через Google. Проверено из консоли 02.12: MCP берётся из
+// <папка запуска>/.agents/mcp_config.json, разрешения на один запуск через --settings, поток --output-format stream-json,
+// продолжение --conversation <id>, промпт через stdin (--input-format stream-json: в командной строке Windows лимит 32k).
+// Папка запуска своя во временной: в мозге монтажёра .agents занят навыками, и Antigravity IDE подхватил бы наш токен моста.
+// Мозг даём через --add-dir и строкой в промпте (в правилах пути от него). Модель та, что человек выбрал в самом agy
+const AGY_SRV = 'ke_premiere';   // не «premiere»: у человека в Antigravity может быть свой сервер с этим именем
+const AGY_LABEL = 'Gemini';
+// 02.12 его слова: «в модели нужно поставить по умолчанию модели… Claude Opus 5.5, Antigravity… Gemini Neon или оркестратор, Codex Sol 6.2».
+// Antigravity: Gemini 4 Neon (High). Проба 02.12 на одном вызове инструмента: Neon 40 с и 28 тыс. токенов, Orchestrator (Neon) 49 с и 55 тыс.
+// Нет такой модели в аккаунте человека (agy: «invalid model selection») = дальше без --model, по его настройке Antigravity
+const AGY_MODEL = 'gemini-4-neon-high';
+let agyNoModel = false;
+const AGY_NOMODEL_RE = /invalid model selection|not recognized as a known model/i;
+const AGY_NOMODEL_HINT = 'Gemini 4 Neon нет в твоём аккаунте Antigravity: дальше беру модель из его настроек. Отправь ещё раз.';
+function agyDir(nodeExe, noEs) {
+  const dir = path.join(os.tmpdir(), nodeExe ? 'clodexcut-agy' : 'clodexcut-agy-q');
+  fs.mkdirSync(path.join(dir, '.agents'), { recursive: true });
+  const cfg = path.join(dir, '.agents', 'mcp_config.json');
+  if (!nodeExe) { try { fs.unlinkSync(cfg); } catch (e) {} return dir; }   // тихий ИИ без инструментов
+  fs.writeFileSync(cfg, JSON.stringify({ mcpServers: { [AGY_SRV]: { command: nodeExe, args: [MCP_SCRIPT], timeoutSeconds: 4200,
+    env: { CHK_PORT: String(PORT), CHK_TOKEN: TOKEN, CHK_ENGINE: 'agy', CHK_NO_ES: noEs ? '1' : '0' } } } }), { mode: 0o600 });
+  try { fs.chmodSync(cfg, 0o600); } catch (e) {}   // токен моста только своему пользователю, как chernovik-mcp.json
+  return dir;
+}
+// Как у Claude (--tools Read,Glob,Grep) и Codex (read-only): читать можно, команды, запись и сеть запрещены.
+// Чужие MCP человека запрещаем явно: проба 02.12 — модель полезла в его свой сервер Premiere из Antigravity, без правила agy в -p
+// «спрашивает», спросить некого, и весь ход кончается без ответа; явный запрет модель просто видит и идёт дальше.
+// shortcut: имена серверов из кэша agy (~/.gemini/antigravity-cli/mcp/<сервер>); сервер, которого agy ещё ни разу не запускал, не в списке
+function agyOthers() {
+  try { return fs.readdirSync(path.join(os.homedir(), '.gemini', 'antigravity-cli', 'mcp')).filter((n) => n !== AGY_SRV).map((n) => `mcp(${n}/*)`); } catch (e) { return []; }
+}
+function agyArgs(tools, noEs, resume) {
+  const deny = ['command(*)', 'write_file(*)', 'read_url(*)', 'execute_url(*)'].concat(!tools ? ['read_file(*)', 'mcp(*)'] : agyOthers(), tools && noEs ? [`mcp(${AGY_SRV}/premiere_extendscript)`] : []);
+  return [...(agyNoModel ? [] : ['--model', AGY_MODEL]), '--output-format', 'stream-json', '--input-format', 'stream-json', '--disable-slash-commands', '--add-dir', WORKDIR,
+    '--settings', JSON.stringify({ permissions: { allow: tools ? [`mcp(${AGY_SRV}/*)`, 'read_file(*)'] : [], deny } }),
+    ...(resume ? ['--conversation', resume] : [])];
+}
+const agyLine = (prompt) => JSON.stringify({ event: 'user', message: { content: prompt } }) + '\n';
+const agyNote = () => `Папка правил и навыков: ${WORKDIR}. Пути в правилах считай от неё.\n\n`;
+const agyErr = (r) => String((r.error && (r.error.message || r.error)) || r.status || 'ошибка Antigravity');
+const AGY_LOGIN = 'Antigravity не вошёл в аккаунт: открой KE Studio → «Настройка» → Antigravity → «Войти» и войди через Google.';
+function handleAgyEvent(ev, state) {
+  const u = ev.step_update, r = ev.result;
+  const cid = (u && u.conversation_id) || (r && r.conversation_id);
+  if (cid && cid !== sessionId) { sessionId = cid; try { localStorage.setItem(taskKey('chk.session'), sessionId); } catch (e) {} }
+  if (u && u.step_type === 'tool' && u.state === 'ACTIVE' && u.tool_info) {
+    const p = u.tool_info.parameters || {};
+    if (u.tool_name === 'read_file' && /antigravity-cli[\\/]+mcp[\\/]/i.test(p.Path || '')) return;   // agy сам читает описание инструмента, не показываем
+    const label = u.tool_name === 'call_mcp_tool' ? TOOL_LABELS['mcp__premiere__' + p.ToolName] || p.ToolName || 'инструмент' : 'читаю файлы';
+    add('tool', esc(label));
+    setBusy(label[0].toUpperCase() + label.slice(1) + '…');
+  } else if (u && u.step_type === 'agent_response') {
+    state.parts = state.parts || {};
+    state.parts[u.step_index] = (state.parts[u.step_index] || '') + (u.text_delta || '');
+    const t = state.parts[u.step_index].trim();
+    if (u.state === 'DONE' && t) { if (!state.cap) add('msg ai', md(t)); state.said = true; }
+  } else if (r) {
+    if (r.status === 'SUCCESS') { if (state.cap) state.cap.text = String(r.response || ''); else if (!state.said && r.response) add('msg ai', md(r.response)); return; }
+    const m = agyErr(r);
+    if (/authenticat|log ?in|sign ?in/i.test(m)) add('msg err', AGY_LOGIN);
+    else if (PLAT.netTrouble(m)) state.net = (state.net || '') + m + ' | ';
+    else add('msg err', esc(m));
+    if (/quota|RESOURCE_EXHAUSTED|429|rate limit/i.test(m)) add('hint', 'Лимиты Antigravity кончились: подожди сброса или переключи мозг (≡ → Мозг).');
+  }
+}
+const ENGINES = ['claude', 'agy', 'codex'];   // по кругу в ≡ → «Мозг», порядок как в KE Studio (его слова 01.12)
+const ENG_NAME = { claude: 'Claude', agy: 'Antigravity', codex: 'Codex' };
+const ENG_MODEL = { claude: 'Opus', agy: AGY_LABEL, codex: CODEX_LABEL };   // коротко, в плитке шапки
+const ENG_FULL = { claude: 'Opus 5.5', agy: 'Gemini 4 Neon', codex: /sol/.test(CODEX_MODEL) ? 'GPT-6.2 Sol' : 'GPT-6.2 Astra' };   // полностью, в меню «Мозг»
+function engineExe() { return engine === 'codex' ? findCodex() : engine === 'agy' ? PLAT.findAgy() : findClaude(); }
+const NO_EXE = { claude: 'Не нашёл Claude Code (claude.exe) на компьютере.', codex: 'Не нашёл Codex (codex.exe) на компьютере.',
+  agy: 'Не нашёл Antigravity (agy) на компьютере. Если он уже стоял, подожди минуту и повтори. Не помогло: поставь его в KE Studio → «Настройка».' };
+
 // Сменить режим или мозг: журнал уходит в запас, возвращается журнал и сессия новой пары (режим, мозг)
 const chatLogs = {};
 function swapChat(change) {
@@ -1297,13 +1377,14 @@ function setEngine(e) {
 }
 // Видно, кто думает: знак OpenAI (плитка или чип с моделью) и синяя тема Codex (монтажёр, 23.10.2026). Имя всегда ClodexCut, меняется только значок мозга (монтажёр, 20.11.2026)
 function showEngine() {
-  for (const l of document.querySelectorAll('.eng-model')) l.textContent = engine === 'codex' ? CODEX_LABEL : 'Opus';
+  for (const l of document.querySelectorAll('.eng-model')) l.textContent = ENG_MODEL[engine] || 'Opus';
   document.documentElement.classList.toggle('codex', engine === 'codex');
+  document.documentElement.classList.toggle('agy', engine === 'agy');   // 02.12: знак «A» Antigravity вместо звёздочки
   // 15.11 его слова: «не спроси Claude, а дай задачу… спрашивать можно и в чате, тут мы делаем»
-  input.placeholder = `Дай задачу ${engine === 'codex' ? 'Codex' : 'Claude'}…`;
+  input.placeholder = `Дай задачу ${ENG_NAME[engine]}…`;
   applyLook(look[themeKey()] || look.theme, look.size);
-  $('engineBtn').querySelector('.pr').textContent = engine === 'codex' ? 'Codex' : 'Claude';
-  $('engineBtn').classList.toggle('on', engine === 'codex');
+  $('engineBtn').querySelector('.pr').textContent = ENG_NAME[engine];
+  $('engineBtn').classList.toggle('on', engine !== 'claude');
 }
 
 // Send a prompt to Claude. shown — what the chat bubble says (null: already shown by the button).
@@ -1329,20 +1410,31 @@ function leanEnv() {
   return env;
 }
 
+// 02.12 его B-roll на Antigravity: «Eligibility check failed … loadCodeAssist: Bad Gateway» = разовый сбой связи до Google
+// (через минуту agy отвечал за 25 с). Такой сбой повторяем один раз сами, человеку не показываем
+const AGY_BLIP = /bad gateway|service unavailable|gateway timeout|eligibility check failed/i;
 function askQuiet(prompt, sysFile) {
+  return askQuiet1(prompt, sysFile).catch((e) => {
+    const m = String(e && e.message);
+    if (engine === 'agy' && AGY_NOMODEL_RE.test(m) && !agyNoModel) { agyNoModel = true; return askQuiet1(prompt, sysFile); }
+    return engine === 'agy' && AGY_BLIP.test(m) ? new Promise((r) => setTimeout(r, 3000)).then(() => askQuiet1(prompt, sysFile)) : Promise.reject(e);
+  });
+}
+function askQuiet1(prompt, sysFile) {
   if (!licOk()) return Promise.reject(new Error(NO_KEY));   // 27.11 ревью Codex P1: тихий ИИ только с ключом
-  const codex = engine === 'codex';
-  const exe = codex ? findCodex() : findClaude();
-  if (!exe) return Promise.reject(new Error(codex ? 'Не нашёл Codex (codex.exe) на компьютере.' : 'Не нашёл Claude Code (claude.exe) на компьютере.'));
-  const env = leanEnv();
+  const codex = engine === 'codex', agy = engine === 'agy';
+  const exe = engineExe();
+  if (!exe) return Promise.reject(new Error(NO_EXE[engine]));
+  const env = agy ? PLAT.agyEnv(leanEnv()) : leanEnv();   // 02.12: agy без прокси из окружения не выходит в сеть
   let args = ['-p', '--model', QUIET_MODEL, '--effort', PANEL_EFFORT, '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', ...LEAN_ARGS];
   if (sysFile) args.push('--append-system-prompt-file', sysFile);
-  if (codex) {
-    args = ['exec', ...codexArgs(null), '-'];
-    if (sysFile) prompt = fs.readFileSync(sysFile, 'utf8') + '\n\n' + prompt;   // у Codex нет системного промпта из файла
+  if (codex || agy) {
+    args = codex ? ['exec', ...codexArgs(null), '-'] : agyArgs(false);
+    if (sysFile) prompt = fs.readFileSync(sysFile, 'utf8') + '\n\n' + prompt;   // у Codex и agy нет системного промпта из файла
+    if (agy) prompt = agyLine(agyNote() + prompt);
   }
   return new Promise((resolve, reject) => {
-    const kid = (codex ? spawn : PLAT.spawnProtected)(exe, args, { cwd: WORKDIR, env, windowsHide: true });
+    const kid = (codex || agy ? spawn : PLAT.spawnProtected)(exe, args, { cwd: agy ? agyDir(null) : WORKDIR, env, windowsHide: true });
     quietKids.add(kid);
     let out = '';
     kid.stdout.setEncoding('utf8');
@@ -1357,6 +1449,15 @@ function askQuiet(prompt, sysFile) {
       clearTimeout(timer);
       quietKids.delete(kid);
       if (codex) { const t = lastCodexText(out); if (t || !code) resolve(t); else reject(new Error((err.trim() || 'Codex завершился с кодом ' + code).slice(-300))); return; }
+      if (agy) {
+        let res = null;
+        for (const line of out.split('\n')) { try { const ev = JSON.parse(line); if (ev.result) res = ev.result; } catch (e) {} }
+        if (res && res.status === 'SUCCESS') { resolve(String(res.response || '')); return; }
+        const m = res ? agyErr(res) : err.trim() || 'Antigravity завершился с кодом ' + code;
+        if (AGY_NOMODEL_RE.test(m + err)) { reject(new Error('invalid model selection')); return; }   // хвост m (-300) — список моделей, сама причина в начале
+        if (PLAT.agyNet(m + err) || PLAT.netTrouble(m)) { PLAT.netReport('agy', exe, m + ' ' + err).then((r) => reject(new Error(r.line)), () => reject(new Error(m.slice(-300)))); return; }
+        reject(new Error(/authenticat|log ?in|sign ?in/i.test(m) ? AGY_LOGIN : m.slice(-300))); return;
+      }
       let j = null;
       try { j = JSON.parse(out); } catch (e) {}
       if (j && !j.is_error) { resolve(String(j.result || '')); return; }
@@ -1381,10 +1482,10 @@ async function mapLimit(items, limit, fn) {
 // cap — {} to receive the final answer in cap.text instead of the chat.
 // dirs — папки вне мозга, которые Claude можно читать (режим «Сборка»: кэш кадров, папка сценария).
 function runClaude(prompt, act, fresh, cap, dirs) {
-  const codex = engine === 'codex';
-  const claudeExe = codex ? findCodex() : findClaude();
+  const codex = engine === 'codex', agy = engine === 'agy';
+  const claudeExe = engineExe();
   const nodeExe = findNode();
-  if (!claudeExe) return Promise.reject(new Error(codex ? 'Не нашёл Codex (codex.exe) на компьютере.' : 'Не нашёл Claude Code (claude.exe) на компьютере.'));
+  if (!claudeExe) return Promise.reject(new Error(NO_EXE[engine]));
   if (!nodeExe) return Promise.reject(new Error('Не нашёл Node.js (node.exe) — он нужен для связи Claude с Premiere.'));
   if (!licOk()) return Promise.reject(new Error(NO_KEY));
   if (!bridgeOk) return Promise.reject(new Error(BRIDGE_DOWN));
@@ -1411,14 +1512,24 @@ function runClaude(prompt, act, fresh, cap, dirs) {
     args = ['exec', ...(resume ? ['resume', sessionId] : []), ...codexArgs(nodeExe, act !== 'chat'), '-'];
     if (!resume) prompt = SYSTEM_PROMPT + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
   }
-  const onEvent = codex ? handleCodexEvent : handleEvent;
+  let cwd = WORKDIR;
+  if (agy) {
+    // как у Codex: системный промпт в начало нового разговора; папки «Сборки» (dirs) добавляем к мозгу
+    const resume = sessionId && !fresh;
+    args = agyArgs(true, act !== 'chat', resume ? sessionId : null);
+    for (const d of dirs || []) args.push('--add-dir', d);
+    if (!resume) prompt = agyNote() + SYSTEM_PROMPT + (window.I18N ? I18N.note() : '') + '\n\n' + prompt;
+    prompt = agyLine(prompt);
+    cwd = agyDir(nodeExe, act !== 'chat');
+  }
+  const onEvent = codex ? handleCodexEvent : agy ? handleAgyEvent : handleEvent;
 
-  const env = leanEnv();
+  const env = agy ? PLAT.agyEnv(leanEnv()) : leanEnv();   // 02.12: agy без прокси из окружения не выходит в сеть
   // Premiere tools are few and small: load them up front instead of a ToolSearch round trip in every session
   env.ENABLE_TOOL_SEARCH = 'false';
 
   return new Promise((resolve) => {
-    child = (codex ? spawn : PLAT.spawnProtected)(claudeExe, args, { cwd: WORKDIR, env, windowsHide: true });
+    child = (codex || agy ? spawn : PLAT.spawnProtected)(claudeExe, args, { cwd, env, windowsHide: true });
     const state = { said: false, cap };
     let buf = '';
     let errText = '';
@@ -1436,16 +1547,18 @@ function runClaude(prompt, act, fresh, cap, dirs) {
     child.stderr.setEncoding('utf8');
     child.stderr.on('data', (c) => (errText += c));
     child.on('error', (e) => {
-      add('msg err', esc(`Не удалось запустить ${codex ? 'Codex' : 'Claude'}: ` + e.message));
+      add('msg err', esc(`Не удалось запустить ${ENG_NAME[engine]}: ` + e.message));
       child = null;
       setRunning(null);
       resolve(-1);
     });
     child.on('close', (code) => {
-      const netErr = (state.net || '') + (PLAT.netTrouble(errText) ? errText : '');
-      if (netErr && !state.said) PLAT.netReport(codex ? 'codex' : 'claude', claudeExe, netErr).then((r) => add('msg err', esc(r.line)));
-      else if (code && !state.said && errText.trim()) add('msg err', esc(errText.trim().slice(-600)));
-      if (code && /No conversation found|no (thread|session|rollout) found/i.test(errText)) {
+      const netErr = (state.net || '') + (PLAT.netTrouble(errText) || (agy && PLAT.agyNet(errText)) ? errText : '');
+      if (netErr && !state.said) PLAT.netReport(codex ? 'codex' : agy ? 'agy' : 'claude', claudeExe, netErr).then((r) => add('msg err', esc(r.line)));
+      // agy: инструмент без разрешения в -p = код 0 без ответа, причина только в stderr: показываем, а не молчим
+      else if (agy && AGY_NOMODEL_RE.test(errText) && !agyNoModel) { agyNoModel = true; add('hint', AGY_NOMODEL_HINT); }
+      else if ((code || agy) && !state.said && errText.trim()) add('msg err', esc(agy && /authenticat/i.test(errText) ? AGY_LOGIN : errText.trim().slice(-600)));
+      if (code && /No conversation found|no (thread|session|rollout) found|conversation.{0,40}not found/i.test(errText)) {
         sessionId = null;
         try { localStorage.removeItem(taskKey('chk.session')); } catch (e) {}
       }
@@ -1727,7 +1840,9 @@ function showMenu(open) {
   $('menuMain').hidden = false;
   $('menuLook').hidden = true;
   $('menuExp').hidden = true;
+  $('menuEng').hidden = true;
   $('menuDirs').hidden = true;
+  $('menuState').hidden = true;
 }
 $('menuBtn').addEventListener('click', (e) => { e.stopPropagation(); showMenu($('menu').hidden); });
 $('menu').addEventListener('click', (e) => e.stopPropagation());
@@ -1750,6 +1865,11 @@ function applyExp() {
     if (st) st.hidden = !on;
     if (!on && steps.has(b.dataset.exp)) { steps.delete(b.dataset.exp); saveChoice(); }
   }
+  // 02.12 его слова: «графику… ускорение голоса… синхрон видео тоже в экспериментальное, чтобы появлялось, только если нажимаешь»
+  for (const [k, id] of [['gfx', 'gfxBtn'], ['speed', 'spBtn'], ['sync', 'syncBtn']]) {
+    const b = $(id), box = b && (b.closest('.menu-wrap') || b);
+    if (box) box.style.display = exp.has(k) ? '' : 'none';
+  }
   $('steps').classList.toggle('exp6', !!document.querySelector('.step[data-step="sfx"]:not([hidden])'));
   $('steps').classList.toggle('has-broll', exp.has('broll'));
   $('steps').style.gridTemplateColumns = `repeat(${document.querySelectorAll('.step:not([hidden])').length}, minmax(0, 1fr))`;
@@ -1764,10 +1884,25 @@ for (const b of document.querySelectorAll('.exp-item')) b.addEventListener('clic
 });
 applyExp();
 
-$('engineBtn').addEventListener('click', () => {
-  if (running) return;
-  setEngine(engine === 'codex' ? 'claude' : 'codex');
-  add('hint', engine === 'codex' ? `Теперь думает Codex (${CODEX_LABEL})` : 'Теперь думает Claude (Opus)');
+// 02.12 его слова: «когда нажимаешь на Brain… чтобы появлялось, какой выбрать, а не просто переключатель… раньше было 2, а сейчас 3»:
+// список, как у «Языка»: у выбранного галочка и модель, у неустановленного «не стоит»
+function paintEng() {
+  const has = { claude: !!findClaude(), agy: !!PLAT.findAgy(), codex: !!findCodex() };
+  for (const b of document.querySelectorAll('.eng-opt')) {
+    const e = b.dataset.eng;
+    b.classList.toggle('on', e === engine);
+    b.querySelector('.pr').textContent = e === engine ? '✓ ' + ENG_FULL[e] : has[e] ? ENG_FULL[e] : 'не стоит';
+  }
+}
+$('engineBtn').addEventListener('click', () => { paintEng(); $('menuMain').hidden = true; $('menuEng').hidden = false; });
+$('engBack').addEventListener('click', () => { $('menuMain').hidden = false; $('menuEng').hidden = true; });
+for (const b of document.querySelectorAll('.eng-opt')) b.addEventListener('click', () => {
+  showMenu(false);
+  const e = b.dataset.eng;
+  if (running || e === engine) return;
+  setEngine(e);
+  add('hint', `Теперь думает ${ENG_NAME[engine]} (${ENG_FULL[engine]})`);
+  if (window.statePaint) window.statePaint();
 });
 showEngine();
 
@@ -2130,7 +2265,8 @@ hello();
   const save = () => { try { localStorage.setItem('chk.timer', JSON.stringify(st)); } catch (e) {} };
   const ms = () => st.acc + (st.since ? Date.now() - st.since : 0);
   function fmt(t) {
-    const s = Math.floor(t / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+    // 02.12 повтор «отчёт начинается только через секунду»: 0:00:00 стоял всю первую секунду. Идущая секунда считается сразу (вверх)
+    const s = Math.ceil(t / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
     return `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}`;
   }
   function draw() {
@@ -2140,15 +2276,25 @@ hello();
     play.innerHTML = st.since ? PAUSE : PLAY;
     play.title = (st.since ? 'Пауза' : 'Старт') + ' · ' + out.textContent;
   }
+  // 02.12 его слова: «нажимаешь на таймер, он запускается спустя полторы секунды, а надо сразу». Раньше цифры обновлял setInterval
+  // раз в секунду по своему расписанию, и первая «1» появлялась через 1–2 с. Теперь следующее обновление ровно на смене секунды
+  let tickT = 0;
+  function tick() {
+    clearTimeout(tickT);
+    if (!st.since) return;
+    out.textContent = fmt(ms()); play.title = 'Пауза · ' + out.textContent;
+    tickT = setTimeout(tick, 1000 - (ms() % 1000) + 15);
+  }
   play.addEventListener('click', () => {
     if (st.since) { st.acc += Date.now() - st.since; st.since = 0; } else st.since = Date.now();
-    save(); draw();
+    save(); draw(); tick();
+    if (st.since) { clearTimeout(tickT); tickT = setTimeout(tick, 30); }   // через 30 мс уже 0:00:01
   });
-  $('tReset').addEventListener('click', () => { st.acc = 0; st.since = 0; save(); draw(); });
+  $('tReset').addEventListener('click', () => { st.acc = 0; st.since = 0; save(); draw(); tick(); });
   $('tQuiet').addEventListener('click', () => { st.quiet = !st.quiet; save(); draw(); });
   for (const b of box.querySelectorAll('button')) b.addEventListener('mousedown', (e) => e.preventDefault());  // пробел не жмёт кнопку повторно
   draw();
-  setInterval(() => { if (st.since) { out.textContent = fmt(ms()); play.title = 'Пауза · ' + out.textContent; } }, 1000);
+  tick();
 })();
 
 // ---------- цена ролика (кнопка ₽ в шапке): время, цена и «что сделал» секвенции → строка таблицы во втором мозге.
