@@ -177,3 +177,11 @@ html.kt-driving, html.kt-driving * { cursor: none !important; }
   #info.touring .cap { display: none; }
   #info .stage { min-height: 110px; }
 }
+
+/* 05.12 «Видеоурок» KE Script: ролик поверх окна, 16:9 во всю доступную высоту */
+.vl { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.74); display: flex; align-items: center; justify-content: center; animation: vlIn .2s ease-out; }
+.vl-box { position: relative; width: min(92vw, calc(86vh * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 30px 80px rgba(0,0,0,.6); }
+.vl video { width: 100%; height: 100%; display: block; background: #000; }
+.vl-x { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border-radius: 9px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.55); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+.vl-x:hover { background: rgba(255,255,255,.16); }
+@keyframes vlIn { from { opacity: 0; } }

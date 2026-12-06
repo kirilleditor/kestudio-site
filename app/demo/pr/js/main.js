@@ -153,13 +153,32 @@ input.addEventListener('input', () => {
 });
 
 /* ---------- Premiere bridge ---------- */
+// 05.12: журнал моста (что висело, сколько, как отпустило) в %TEMP%\clodexcut-bridge.log; при зависании один срез потока Premiere
+// (dev/hang-sample.ps1, если он есть) туда же: следующее зависание будет видно по фактам, а не по догадкам
+const BRIDGE_LOG = path.join(os.tmpdir(), 'clodexcut-bridge.log');
+function bridgeLog(line) {
+  try {
+    if (fs.existsSync(BRIDGE_LOG) && fs.statSync(BRIDGE_LOG).size > 1e6) fs.renameSync(BRIDGE_LOG, BRIDGE_LOG + '.old');
+    fs.appendFileSync(BRIDGE_LOG, new Date().toLocaleString('ru-RU') + '  ' + line + '\n');
+  } catch (e) {}
+}
+let hangSampled = 0;
+function sampleHang() {
+  const ps = path.join(EXT_DIR, 'dev', 'hang-sample.ps1');
+  if (PLAT.MAC || Date.now() - hangSampled < 10 * 60000 || !fs.existsSync(ps)) return;
+  hangSampled = Date.now();
+  execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',      // UTF-8: иначе русский вывод в журнале кракозябрами
+    "[Console]::OutputEncoding=[Text.Encoding]::UTF8; & '" + ps.replace(/'/g, "''") + "' -samples 30"], { windowsHide: true, timeout: 60000 },
+    (err, out) => bridgeLog('срез Premiere:\n' + String(out || (err && err.message) || '').trim()));
+}
 const hostBridge = require(path.join(EXT_DIR, 'js', 'host-bridge.js'))(
-  (code, done) => window.__adobe_cep__.evalScript(code, done));
-function evalHost(fn, args) {
+  (code, done) => window.__adobe_cep__.evalScript(code, done), 120000, { log: bridgeLog, onBlock: sampleHang });
+function evalHost(fn, args, alive) {
   // Non-ASCII goes as \u escapes so ExtendScript never sees raw UTF-8.
   const lit = JSON.stringify(JSON.stringify(args || {})).replace(/[\u0080-\uffff]/g,
     (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-  return hostBridge.run('chk_' + fn + '(' + lit + ')', HOST_LIMIT[fn] || (['active', 'status'].includes(fn) ? 10000 : 120000));
+  const label = fn === 'extendscript' ? 'extendscript: ' + String((args && args.code) || '') : fn;
+  return hostBridge.run('chk_' + fn + '(' + lit + ')', HOST_LIMIT[fn] || (['active', 'status'].includes(fn) ? 10000 : 120000), label, alive);
 }
 // 15.11: долгие операции. 120 с на всё рвали «Собрать проекты» (копирование исходников) и резку длинного таймлайна:
 // мост вставал «Premiere не завершил предыдущий скрипт», хотя Premiere спокойно доделывал.
@@ -180,7 +199,7 @@ async function reloadBrollHost(force) {
   // Global scope, not an IIFE: $.evalFile inside a function declares chk_add_broll etc. locally (проверено 26.10.2026),
   // и после запуска Premiere B-roll-функций не было бы вовсе.
   const code = 'var chkBrollLoad="ok";try{$.evalFile(' + jsxPath(file) + ');}catch(e){chkBrollLoad="B-roll: "+e.toString();}chkBrollLoad';
-  const result = await hostBridge.run(code, 10000);
+  const result = await hostBridge.run(code, 10000, 'загрузка broll.jsx');
   if (result !== 'ok') throw new Error('Не загрузился модуль B-roll: ' + result);
   brollHostMtime = m;
 }
@@ -189,7 +208,7 @@ function reloadHost(force) {
   let m = 0;
   try { m = fs.statSync(HOST_JSX).mtimeMs; } catch (e) {}
   if (!force && m && m === hostMtime) return Promise.resolve();
-  hostLoad = hostBridge.run('$.evalFile(' + jsxPath(HOST_JSX) + ')', 10000).then(r => {
+  hostLoad = hostBridge.run('$.evalFile(' + jsxPath(HOST_JSX) + ')', 10000, 'загрузка host.jsx').then(r => {
     if (r !== 'EvalScript error.') hostMtime = m;
     return r;
   }).finally(() => { hostLoad = null; });
@@ -197,15 +216,15 @@ function reloadHost(force) {
 }
 
 // Only read-only health requests may retry an opaque host error; mutations must never replay.
-async function evalHostSafe(name, args) {
+async function evalHostSafe(name, args, alive) {
   await reloadHost();
   const needsBroll = ['add_broll', 'broll_check', 'broll_seek'].includes(name);
   if (needsBroll) await reloadBrollHost();
-  let out = await evalHost(name, args);
+  let out = await evalHost(name, args, alive);
   if (out === 'EvalScript error.' && ['active', 'status'].includes(name)) {
     await reloadHost(true);
     if (needsBroll) await reloadBrollHost(true);
-    out = await evalHost(name, args);
+    out = await evalHost(name, args, alive);
   }
   if (out !== 'EvalScript error.' && !hostReady) {
     hostReady = true;
@@ -273,12 +292,17 @@ const server = http.createServer((req, res) => {
   let body = '';
   req.setEncoding('utf8');
   req.on('data', (c) => (body += c));
+  let gone = false;                                   // 05.12: клиент закрыл соединение = его команду после ожидания не слать
+  res.on('close', () => { if (!res.writableEnded) gone = true; });
   req.on('end', async () => {
     let out;
     try {
       const { name, args } = JSON.parse(body);
-      if (!TOOL_NAMES.includes(name)) throw new Error('unknown tool ' + name);
-      out = name === 'generate_broll' ? JSON.stringify(await window.generateBroll(args)) : await evalHostSafe(name, args);
+      // 05.12: состояние моста из JS панели, без ExtendScript: отвечает и когда Premiere занят
+      const st = hostBridge.state();
+      if (name === 'bridge') out = JSON.stringify(Object.assign(st, { seconds: st.since ? Math.round((Date.now() - st.since) / 1000) : 0, log: BRIDGE_LOG }));
+      else if (!TOOL_NAMES.includes(name)) throw new Error('unknown tool ' + name);
+      else out = name === 'generate_broll' ? JSON.stringify(await window.generateBroll(args)) : await evalHostSafe(name, args, () => !gone);
       if (name === 'project_open') focusPanel();      // openDocument выводит вперёд вкладку Project
       if (out === 'EvalScript error.') out = JSON.stringify({ error: 'ExtendScript не загрузился в Premiere (EvalScript error).' });
     } catch (e) {
@@ -318,9 +342,10 @@ async function pollActive(explicit = false) {
   if (document.hidden && !running) return;
   const bridgeState = hostBridge.state();
   if (bridgeState.busy || bridgeState.blocked) {
-    if (bridgeState.blocked) {
+    if (bridgeState.blocked) {                         // 05.12: не «не отвечает», а сколько уже занят; что именно, в подсказке
       $('bridgeDot').className = 'dot bad';
-      $('target').textContent = 'Premiere не отвечает на команды';
+      $('target').textContent = 'Premiere занят · ' + mmss((Date.now() - bridgeState.since) / 1000);
+      $('target').title = 'Скрипт в Premiere не отменить. Висит дольше 5 мин: сохрани проект (File → Save) и перезапусти Premiere. Журнал: ' + BRIDGE_LOG + '\n' + bridgeState.label;
     }
     pollTimer = setTimeout(pollActive, 2500);
     return;

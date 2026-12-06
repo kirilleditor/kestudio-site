@@ -63,6 +63,9 @@ body { font-size: 14px; }
 /* раскладка: уроки | колонка чтения | главы */
 .shell { position: relative; z-index: 1; flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr); }
 main { overflow: auto; scroll-behavior: smooth; }
+/* 06.12 его слова: «огромное расстояние снизу» под строкой «Попроси»: текст короче окна, строка висела под ним. Теперь страница растягивается, строка всегда у нижнего края */
+main { display: flex; flex-direction: column; } #view { flex: 1 0 auto; }
+main { scrollbar-gutter: stable; }   /* 06.12: есть полоса прокрутки или нет, середина та же: строка «Попроси» не сдвигается между вкладками */
 @media (prefers-reduced-motion: reduce) { main { scroll-behavior: auto; } }
 .page { display: grid; grid-template-columns: minmax(0, var(--col)) 250px; gap: 48px; justify-content: center; padding: 26px 48px 100px; }
 .page.solo { grid-template-columns: minmax(0, var(--col)); }
@@ -182,7 +185,7 @@ details.prep .body p, details.prep .body li { font-size: 16.5px; line-height: 1.
   background: rgba(40,40,46,.94); border: 1px solid var(--line); box-shadow: 0 12px 30px -12px rgba(0,0,0,.7); }
 
 /* только речь */
-body.speech .cue, body.speech .chip, body.speech details.prep, body.speech .meta, body.speech .note { display: none; }
+body.speech .cue, body.speech .chip:not([data-chip]), body.speech details.prep, body.speech .meta, body.speech .note { display: none; }
 
 /* уже экран: глав справа нет, оглавление в колонке */
 @media (max-width: 1320px) { .page { grid-template-columns: minmax(0, var(--col)); padding: 22px 36px 90px; } .toc { display: none; } .toc-in { display: grid; } }
@@ -282,7 +285,7 @@ button.st { cursor: pointer; } button.st:hover { background: rgba(var(--w),.08);
 .toc button.on { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); }
 .toc button.on .tc { color: var(--acc); }
 
-@media (max-width: 760px) { .m2 { grid-template-columns: minmax(0, 1fr); gap: 18px; } .stats { grid-template-columns: 1fr 1fr; } .tl-bar .ki { display: none; } .seg button span, #m-all, #m-speech { font-size: 0; } .bi { width: 16px; height: 16px; } }
+@media (max-width: 760px) { .m2 { grid-template-columns: minmax(0, 1fr); gap: 18px; } .stats { grid-template-columns: 1fr 1fr; } .tl-bar .ki { display: none; } .seg button span { font-size: 0; } .bi { width: 16px; height: 16px; } }
 
 /* ===== 03.12 круг 5: цвета по смыслу и студия. Его слова: «цвета не очень… подороже… у каждого цвета своё определение… избегать фиолетового, зелёного… как у Apple».
    Дороже = меньше цветных плоскостей: плитки графит, цвет только на линии значка, подписи и тонкой рамке. Розового и зелёного больше нет. */
@@ -434,6 +437,12 @@ body.at-home .tools, body.at-set .tools { display: none; }
 .composer:focus-within { border-color: rgba(var(--w),.16); }
 .composer textarea { display: block; width: 100%; border: 0; outline: 0; resize: none; background: none; color: var(--text); font: 500 19px/1.55 var(--sans); padding: 20px 22px 8px; min-height: 124px; }
 .composer textarea::placeholder { color: var(--soft); }
+/* 04.12 его слова: «окно, куда ты пишешь, должно быть идеально по центру, а остальное должно к нему подстраиваться». Сетка 1fr / поле / 1fr:
+   поле ровно посередине окна (нижний отступ больше верхнего на высоту шапки 56px), заголовок прижат к нему сверху, подпись снизу */
+.b-home { min-height: calc(100vh - 56px); box-sizing: border-box; display: grid; grid-template-rows: 1fr auto 1fr; padding-top: 32px; padding-bottom: 88px; }
+.b-home h1 { align-self: end; }
+.b-home .b-under { align-self: start; justify-self: center; }
+.composer textarea { min-height: 96px; font-size: 18px; padding: 18px 20px 6px; }
 .cbar { display: flex; align-items: center; gap: 8px; padding: 8px 10px 10px 12px; }
 .mic { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(var(--w),.06); display: grid; place-items: center; cursor: pointer; color: var(--text); flex: 0 0 auto; }
 .mic:hover { background: rgba(var(--w),.12); }
@@ -571,6 +580,13 @@ html.lt :focus-visible { outline-color: rgba(23,23,27,.6); }
 .sw-sinyaya { background: linear-gradient(160deg, #1c3263, #0a1226); }
 .sw-svetlaya { background: linear-gradient(160deg, #f6f7f9, #dcdee4); }
 .sw-rozovaya { background: linear-gradient(160deg, #fbf0f3, #e6c7d0); }
+/* 04.12 строка «Значок»: сам значок плиткой вместо кружка, рамка выбора как у кружков */
+.sw.ic-sw { border-radius: 23%; background: none; box-shadow: none; overflow: visible; }
+.sw.ic-sw img { width: 100%; height: 100%; display: block; border-radius: 23%; }
+.sw.ic-sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+/* 04.12 «в самом приложении… чтобы значок менялся»: плитка в шапке = выбранный значок (app.js setIcon) */
+.brand .tile.ic { background: none; box-shadow: none; overflow: hidden; }
+.brand .tile.ic img { width: 100%; height: 100%; display: block; }
 html.lt img[src="logo-codex.webp"] { filter: invert(1); }   /* белый знак Codex на светлом не виден */
 html.lt .row.brain:hover { background: rgba(255,255,255,.85); }
 .sw { box-shadow: inset 0 0 0 1px rgba(var(--w),.3); }
@@ -618,3 +634,415 @@ body.speech .dir, body.speech .ask, body.speech .rmk, body.speech details.about 
 .fill { padding: 0 3px; margin: 0 1px; }
 .ask { font-weight: 500; } .ask b { font-weight: 700; }
 .fill { margin: 0 0 0 1px; }
+
+/* 04.12 скрываемая левая панель (app.js setSide): кнопка у названия, панель уезжает влево, колонка встаёт по центру окна */
+.side-tg { -webkit-app-region: no-drag; width: 30px; height: 30px; margin-left: 6px; border: 0; border-radius: 9px; background: transparent; color: var(--soft); display: grid; place-items: center; cursor: pointer; }
+.side-tg:hover { background: rgba(var(--w),.08); color: var(--text); }
+.side-tg svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.side-tg[aria-pressed="true"] svg path { opacity: .35; }
+.side { min-width: 0; }
+body.side-anim .shell { transition: grid-template-columns .34s cubic-bezier(.3,.7,.2,1); }
+body.side-anim .side { transition: transform .34s cubic-bezier(.3,.7,.2,1), opacity .22s ease; }
+body.side-off .shell { grid-template-columns: 0 minmax(0, 1fr); }
+body.side-off .side { transform: translateX(-100%); opacity: 0; pointer-events: none; visibility: hidden; }
+body.side-anim.side-off .side { transition: transform .34s cubic-bezier(.3,.7,.2,1), opacity .22s ease, visibility 0s .34s; }
+@media (max-width: 760px) { body.side-off .shell { grid-template-columns: minmax(0, 1fr); } body.side-off .side { display: none; } }
+body.locked .side-tg { display: none; }
+
+/* 04.12 «Пишет …» со знаком нейросети (те же знаки, что в «Настройке») */
+.b-under { display: inline-flex; align-items: center; gap: 8px; }
+.b-under img { width: 18px; height: 18px; border-radius: 5px; object-fit: contain; }
+/* 04.12 удалить из «Недавние»: корзина справа в строке при наведении */
+.side .rit { position: relative; }
+.side .rit .del { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--soft); display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.side .rit .del .bi { width: 16px; height: 16px; stroke: currentColor; }
+.side .rit:hover .del, .side .rit .del:focus-visible { opacity: 1; }
+.side .rit:hover .it { padding-right: 40px; }
+.side .rit .del:hover { background: rgba(255,90,100,.18); color: #ff8a8a; }
+
+/* 04.12 правка текста прямо в окне: щелчок по абзацу = поле тем же шрифтом на том же месте (app.js edOpen) */
+body.can-ed [data-ed] { cursor: text; border-radius: 6px; transition: background-color .15s, box-shadow .15s; }
+body.can-ed [data-ed]:hover { background: rgba(var(--w),.04); box-shadow: 0 0 0 6px rgba(var(--w),.04); }
+[data-ed][hidden] { display: none !important; }
+textarea.ed { display: block; box-sizing: border-box; width: calc(100% + 12px); margin: -6px; padding: 6px; flex: 1 1 auto; min-width: 0;
+  border: 0; border-radius: 8px; resize: none; overflow: hidden; outline: none; white-space: pre-wrap;
+  background: rgba(var(--w),.06); box-shadow: inset 0 0 0 1px rgba(var(--w),.2); caret-color: var(--text); }
+textarea.ed::selection { background: rgba(var(--w),.22); }
+
+/* «Голос обновился?»: предложения строками как выбор нейросети, кнопки под ними; история тише и с отступом */
+.row.vch b { font-weight: 600; }
+.row.vch:not(.on) b { color: var(--soft); }
+.v-acts { display: flex; gap: 8px; justify-content: flex-end; padding: 4px 2px 6px; }
+.row.vh { margin-left: 54px; padding: 8px 14px; }
+.b-home .b-foot { align-self: start; justify-self: center; display: flex; flex-direction: column; align-items: center; }
+.b-home .b-foot .b-under { align-self: center; }
+.b-home .b-vrow { display: flex; gap: 2px; }
+.b-home .b-voice { margin-top: 2px; color: var(--muted); }
+
+/* 04.12 удалить главу: корзина справа от названия при наведении на главу (как у «Недавних») */
+.rd-h .ch-del { margin-left: auto; align-self: center; flex: 0 0 auto; width: 30px; height: 30px; border: 0; border-radius: 9px; background: transparent; color: var(--soft); display: none; place-items: center; cursor: pointer; opacity: 0; transition: opacity .15s; }
+body.can-ed .rd-h .ch-del { display: grid; }
+.rd .ch:hover .ch-del, .rd-h .ch-del:focus-visible { opacity: 1; }
+.rd-h .ch-del .bi { width: 17px; height: 17px; stroke: currentColor; }
+.rd-h .ch-del:hover { background: rgba(255,90,100,.16); color: #ff8a8a; }
+.toast.has-act { display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; }
+.toast .t-act { height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: rgba(var(--w),.92); color: var(--on); font-weight: 700; font-size: 12.5px; cursor: pointer; }
+
+/* 04.12 «Утвердить» и «Готовые сценарии»: одна строка в шапке, звёзды и статус второй строкой, без новых цветов */
+.side .rdy-it { margin-top: 4px; }
+.side .rdy-it .bi { width: 17px; height: 17px; flex: 0 0 auto; }
+.side .rdy-it .n { margin-left: auto; font-weight: 700; }
+.rb { border-radius: 14px; background: var(--glass2); border: 1px solid var(--line); }
+.rb-top { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; color: var(--muted); font-size: 14.5px; }
+.rb-top > span:not(.grow) { color: var(--text); font-weight: 700; }
+.rb-ok { display: grid; place-items: center; }
+.rb-ok .bi { width: 20px; height: 20px; }
+.rb-bot { display: flex; align-items: center; gap: 12px; padding: 8px 10px 10px 10px; border-top: 1px solid var(--line); }
+.stars { display: inline-flex; gap: 2px; }
+.star { width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; display: grid; place-items: center; cursor: pointer; color: var(--soft); }
+.star svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; transition: transform .15s; }
+.star.on { color: var(--text); } .star.on svg { fill: currentColor; }
+.star:hover { background: rgba(var(--w),.07); } .star:hover svg { transform: scale(1.08); }
+.seg.st-seg button { height: 30px; padding: 0 12px; font-size: 13px; }
+.page.rdy .col { gap: 8px; }
+.page.rdy .head { margin-bottom: 4px; }
+
+/* 04.12 сравнение с нейросетью: убранное тихо зачёркнуто, своё подсвечено; цвет не добавляем */
+.stats.cmp-st { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cmp-ai .cmp-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.cmp-ai .cmp-top h2 { margin: 0; font-size: 22px; }
+.cmp-ai .body li { margin-bottom: 8px; }
+.cmp-note { margin: 14px 0 0; color: var(--soft); font-size: 13.5px; }
+.rd.cmp { padding: 26px var(--pad); }
+.rd.cmp h3 { font-size: 19px; font-weight: 800; margin: 26px 0 10px; }
+.rd.cmp h3:first-child { margin-top: 0; }
+.rd.cmp p { margin: 0 0 10px; font-size: var(--fs); line-height: 1.7; color: var(--read); }
+.rd.cmp p.cue-l { font-size: calc(var(--fs) - 3px); color: var(--soft); }
+.rd.cmp del { color: var(--soft); text-decoration: line-through; text-decoration-color: rgba(var(--w),.45); }
+.rd.cmp ins { text-decoration: none; color: var(--text); background: rgba(var(--w),.13); border-radius: 5px; padding: 1px 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* светлые темы: цифры сравнения не серыми плашками; подсказка внизу всегда тёмная, текст на ней светлый (раньше тёмный на тёмном) */
+html.lt .cmp-st .st { background: rgba(255,255,255,.55); }
+html.lt .toast, html[data-theme=rozovaya] .toast { color: #f2f2f4; }
+html.lt .toast .t-act, html[data-theme=rozovaya] .toast .t-act { background: #f2f2f4; color: #17171b; }
+/* корзина у строки «Готовых»: при наведении, как в «Недавних» */
+.rcard .del { width: 30px; height: 30px; border: 0; border-radius: 9px; background: transparent; color: var(--soft); display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity .15s; margin-left: 6px; }
+.rcard .del .bi { width: 16px; height: 16px; stroke: currentColor; }
+.rcard:hover .del, .rcard .del:focus-visible { opacity: 1; }
+.rcard .del:hover { background: rgba(255,90,100,.16); color: #ff8a8a; }
+.rcard:focus-visible { outline: 2px solid rgba(var(--w),.5); outline-offset: 2px; }
+
+/* 04.12 круг 2: выводы разбора с примером «нейросеть → ты», отметка = взять в учёбу (как выбор в «Голос обновился?») */
+.cmp-lead { margin: -4px 0 16px; color: var(--muted); font-size: 15px; }
+.cls { display: flex; flex-direction: column; gap: 10px; }
+.cl { padding: 16px 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(var(--w),.03); cursor: pointer; transition: opacity .15s, border-color .15s; }
+.cl:hover { border-color: rgba(var(--w),.2); }
+.cl.on { border-color: rgba(var(--w),.3); }
+.cl:not(.on) { opacity: .5; }
+.cl.done { cursor: default; } .cl.done:hover { border-color: var(--line); } .cl.done.on:hover { border-color: rgba(var(--w),.3); }
+.cl:focus-visible { outline: 2px solid rgba(var(--w),.5); outline-offset: 2px; }
+.cl-h { display: flex; align-items: center; gap: 12px; }
+.cl-h b { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.ck { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--soft); display: grid; place-items: center; }
+.cl.on .ck { background: var(--hi); box-shadow: none; }
+.cl.on .ck::after { content: ""; width: 9px; height: 5px; border-left: 2px solid var(--on); border-bottom: 2px solid var(--on); transform: rotate(-45deg) translate(1px, -1px); }
+.cl-why, .cl-rule, .cl-ex { margin: 8px 0 0 32px; }
+.cl-why { color: var(--muted); font-size: 15.5px; line-height: 1.55; }
+.cl-rule { font-size: 15.5px; line-height: 1.55; }
+.cl-rule span, .cl-ex span { display: inline-block; margin-right: 8px; font-size: 12.5px; font-weight: 700; color: var(--soft); }
+.cl-ex { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.cl-ex > div { padding: 10px 14px; border-radius: 10px; background: rgba(var(--w),.03); border: 1px solid var(--line); }
+.cl-ex .now { background: rgba(var(--w),.09); border-color: rgba(var(--w),.16); }
+.cl-ex span { display: block; margin: 0 0 4px; }
+.cl-ex p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.cl-ex .now p { color: var(--text); }
+@media (max-width: 760px) { .cl-ex { grid-template-columns: 1fr; } }
+.cmp-ai .v-acts { justify-content: flex-start; padding: 16px 0 0; }
+details.cmp-all summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14.5px; font-weight: 700; padding: 4px 0; }
+details.cmp-all summary::-webkit-details-marker { display: none; }
+details.cmp-all summary::after { content: ""; width: 7px; height: 7px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .2s; }
+details.cmp-all[open] summary::after { transform: rotate(-135deg) translateY(-1px); }
+details.cmp-all summary:hover { color: var(--text); }
+details.cmp-all[open] .rd.cmp { margin-top: 12px; }
+/* «Утвердить» в конце сценария: одна строка, вопрос слева, кнопка справа */
+.appr { display: flex; align-items: center; gap: 20px; padding: 20px var(--pad); }
+.appr > div { flex: 1; min-width: 0; }
+.appr b { display: block; font-size: 18px; font-weight: 800; }
+.appr span { display: block; margin-top: 4px; color: var(--soft); font-size: 14.5px; }
+
+/* 04.12 круг 2: «Готовые сценарии»: вкладки статусов, значок по статусу, начало хука; A строки, B карточки (макет) */
+.mk { display: flex; align-items: center; gap: 10px; color: var(--soft); font-size: 12.5px; font-weight: 700; padding-bottom: 4px; }
+.seg.rdy-tabs { align-self: flex-start; }
+.seg.rdy-tabs button { height: 32px; padding: 0 14px; font-size: 13.5px; }
+.seg.rdy-tabs i { font-style: normal; margin-left: 7px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.seg.rdy-tabs button:disabled { opacity: .4; cursor: default; }
+.empty .kt { margin: 0 auto 16px; }
+.side .rdy-it .ki, .rb-ok .ki { width: 18px; height: 18px; }
+.card.cmp-ai { padding: 24px var(--pad) var(--pad); }
+.page.rdy .col { gap: 14px; }
+.lnk { border: 0; background: none; padding: 0; margin-left: 6px; font: inherit; color: var(--text); cursor: pointer; text-decoration: underline; text-decoration-color: rgba(var(--w),.35); text-underline-offset: 3px; }
+
+/* 04.12 «Готовые»: вид Обложки / Таблица */
+.rdy-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.rdy-head { flex-wrap: wrap; }
+html.lt .empty .kt { background: rgba(0,0,0,.05); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.mk .seg button { height: 30px; padding: 0 12px; }
+.rcard { position: relative; cursor: pointer; transition: background-color .15s, border-color .15s; }
+.rst { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.rst .ki { width: 17px; height: 17px; stroke: currentColor; }
+.rhook { margin: 0; color: var(--muted); line-height: 1.5; }
+/* Обложки */
+.rv-cover { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.cv { aspect-ratio: 3 / 4; padding: 18px 18px 12px; border-radius: 20px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(var(--w),.09), rgba(var(--w),.02) 70%); border: 1px solid var(--line); box-shadow: inset 0 .5px 0 rgba(255,255,255,.12); }
+.cv:hover { border-color: rgba(var(--w),.22); background-color: rgba(var(--w),.04); }
+.cv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cv-fmt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.cv-fmt .ki { width: 16px; height: 16px; stroke: currentColor; }
+.cv .rst span, .cv .rst { font-size: 0; gap: 0; } .cv .rst .ki { width: 18px; height: 18px; }
+.cv h3 { margin: auto 0 0; font-size: 23px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+.cv .rhook { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cv-foot { display: flex; align-items: center; justify-content: space-between; }
+.cv-foot .star { width: 24px; height: 24px; } .cv-foot .star svg { width: 16px; height: 16px; }
+/* Таблица */
+.rv-table { padding: 6px; overflow: hidden; }
+.rv-table .tr { display: grid; grid-template-columns: minmax(0, 1fr) 140px 124px 74px 74px 88px 30px; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; font-size: 14px; color: var(--muted); }
+.rv-table .tr + .tr { border-top: 1px solid var(--line); border-radius: 0; }
+.rv-table .tr.rcard:hover { background: rgba(var(--w),.07); border-radius: 12px; }
+.rv-table .th { font-size: 12.5px; font-weight: 700; color: var(--soft); padding-top: 8px; padding-bottom: 8px; }
+.rv-table .tt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rv-table .tt b { color: var(--text); font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-table .tt small { font-size: 13px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-table .star { width: 23px; height: 23px; } .rv-table .star svg { width: 16px; height: 16px; }
+.rv-table .del { margin: 0; }
+@media (max-width: 900px) { .rv-table .tr { grid-template-columns: minmax(0, 1fr) 124px 30px; } .rv-table .tr > :nth-child(2), .rv-table .tr > :nth-child(n+4):not(:last-child) { display: none; } }
+
+/* 04.12 его «интерфейс во многих местах очень большой… чтобы сразу видеть, не листая, 5 хуков, чтобы всё умещалось»: всё на ступень плотнее.
+   Размеры страницы только для широкого окна: правила узкого окна выше в файле остаются как были */
+@media (min-width: 981px) {
+  :root { --pad: 22px; }
+  .page { padding: 12px 40px 80px; }
+  h1 { font-size: 30px; margin-top: 6px; }
+  .hero h1 { font-size: 38px; } .b-home h1 { font-size: 34px; margin-bottom: 22px; }
+  .steps.seg button { height: 30px; padding: 0 14px; font-size: 13px; }
+}
+@media (min-width: 1800px) { :root { --pad: 26px; } }
+:root { --gap: 12px; --r: 16px; }
+.head .w-meta { margin-top: 4px; }
+.w-top { padding: 6px 8px 6px 12px; font-size: 13.5px; border-radius: 12px; }
+.body { gap: 12px; }
+.body p, .body li { line-height: 1.6; }
+.pick p { font-size: 14.5px; line-height: 1.5; }
+/* хуки: 5 штук на экране */
+.hks { gap: 8px; }
+.hk { padding: 10px 16px 12px; }
+.hk-top { margin-bottom: 2px; min-height: 26px; gap: 8px; }
+.hk-type b { min-width: 20px; height: 20px; margin-right: 8px; font-size: 12.5px; }
+.hk .body { gap: 4px; }
+.hk .body p { font-size: calc(var(--fs) + 1px); line-height: 1.5; }
+.hk [data-take] { height: 28px; }
+/* «Экран» у хука одной строкой: выбираешь хук по словам, ремарка целиком видна при правке и в сценарии */
+.hk .dir { font-size: 13.5px; line-height: 1.45; margin-top: 0; }
+.hk .dir svg { margin-top: 1px; }
+.hk .dir > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hk:has(textarea, [contenteditable="true"]) .dir > span { white-space: normal; }
+/* оценка хука: Нравится / Пойдёт / Не то */
+.seg.rate { padding: 2px; border-radius: 9px; }
+.seg.rate button { height: 24px; padding: 0 10px; font-size: 12.5px; }
+.hk.m-good { border-color: rgba(var(--w),.32); }
+.hk.m-bad .body { opacity: .45; }
+.hk.m-bad .hk-type { opacity: .6; }
+/* верхняя строка хука: тип | «Экран» | оценка | Взять; текст хука ниже на всю ширину. Так 5 хуков видно и в режиме «Сценарий» */
+.hk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: 12px; row-gap: 4px; align-items: center; }
+.hk > .hk-top, .hk > .body { display: contents; }
+.hk .hk-top > .grow { display: none; }
+.hk-type { grid-row: 1; grid-column: 1; }
+.hk .seg.rate { grid-row: 1; grid-column: 3; }
+.hk [data-take] { grid-row: 1; grid-column: 4; }
+.hk .body > .dir { grid-row: 1; grid-column: 2; }
+.hk .body > .dir ~ .dir, .hk .body > :not(.dir) { grid-row: auto; grid-column: 1 / -1; }
+
+/* 04.12 этап 3: «Мой вкус», полки Лучшее / Средне / Не повторять */
+.ts-lead { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.ts-lead .bi, .ts-lead svg { width: 17px; height: 17px; flex: 0 0 auto; }
+.tss { display: grid; gap: 8px; }
+.ts { padding: 12px 16px; display: grid; gap: 8px; }
+.ts-t { margin: 0; font-size: calc(var(--fs) + 1px); line-height: 1.5; }
+.ts-f { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ts-m { display: flex; align-items: center; gap: 6px; color: var(--soft); font-size: 13px; min-width: 0; flex-wrap: wrap; }
+.ts-tk { color: var(--text); font-weight: 700; margin-left: 4px; }
+.ts .grow { flex: 1; min-width: 0; }
+.ts .del { width: 30px; height: 30px; border: 0; border-radius: 9px; background: transparent; color: var(--soft); display: grid; place-items: center; cursor: pointer; opacity: 0; transition: opacity .15s; }
+.ts .del .bi { width: 16px; height: 16px; stroke: currentColor; }
+.ts:hover .del, .ts .del:focus-visible { opacity: 1; }
+.ts .del:hover { background: rgba(255,90,100,.16); color: #ff8a8a; }
+
+/* 04.12 «Мой стиль» (его выбор B): вкладки Вкус / Голос / О тебе / Правки, на полках хуки и готовые сценарии */
+.seg.st-types { align-self: flex-start; }
+.seg.st-types button { font-size: 13px; height: 28px; }
+.st-shelf { display: grid; gap: 8px; margin-top: 10px; }
+.st-shelf h3 { display: flex; align-items: center; gap: 8px; margin: 8px 2px 0; font-size: 16px; font-weight: 700; }
+.st-shelf h3 svg { width: 18px; height: 18px; }
+.st-shelf h3 i { font-style: normal; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+.st-shelf h3 span { margin-left: auto; color: var(--soft); font-size: 13px; font-weight: 500; }
+.st-none { margin: 0 2px; color: var(--soft); font-size: 13.5px; }
+.ts-k { color: var(--text); font-weight: 700; }
+.ts-why { color: var(--soft); font-size: 12.5px; }
+.ts.ts-sc { cursor: pointer; }
+.ts .stars { display: inline-flex; }
+.ts .seg.rate button { white-space: nowrap; }
+.st-rows { display: grid; gap: 8px; }
+.st-list { padding: 4px 0; }
+.st-rule { padding: 11px 16px; font-size: 14.5px; line-height: 1.5; border-top: 1px solid var(--line); }
+.st-rule:first-child { border-top: 0; }
+.st-eds { display: grid; gap: 8px; }
+.st-ed { padding: 12px 16px 14px; }
+.st-ed-h { display: flex; gap: 8px; color: var(--soft); font-size: 13px; font-weight: 600; }
+.st-ed-h span:last-child { margin-left: auto; }
+.st-ed .cl-ex { margin: 10px 0 0; }
+
+/* подсказки новичку: одна фраза на месте, пример ведёт карточкой «что это и что сделать» */
+.hk-tip { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; color: var(--muted); font-size: 14px; }
+.hk-tip svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.guide { display: flex; align-items: center; gap: 20px; padding: 16px 20px; margin: 12px 0 14px; border-color: rgba(var(--w),.2); }
+.guide > div { flex: 1; min-width: 0; }
+.guide b { display: block; font-size: 16px; margin-bottom: 4px; }
+.guide p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.guide .main-btn { flex: 0 0 auto; height: 36px; font-size: 13.5px; padding: 0 16px; }
+.b-hh { align-self: end; }
+.b-hh h1 { margin-bottom: 12px; }
+.b-sub { margin: 0 auto 26px; max-width: 560px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.b-under.b-ex { color: var(--text); font-weight: 600; }
+@media (max-width: 760px) { .guide { flex-direction: column; align-items: flex-start; } }
+
+/* 04.12 «Сценарий / Только речь» из шапки окна над текстом: справа от длины, словами «что показать» */
+.page .head:has(.vw) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+.page .head:has(.vw) > .eyebrow, .page .head:has(.vw) > h1 { grid-column: 1 / -1; }
+.vw { display: flex; align-items: center; gap: 10px; }
+.vw > span { color: var(--soft); font-size: 13px; font-weight: 600; }
+.vw .seg button { font-size: 13px; height: 28px; white-space: nowrap; }
+@media (max-width: 760px) { .page .head:has(.vw) { grid-template-columns: 1fr; } .vw { margin-top: 10px; } }
+
+/* 05.12 «Мой стиль»: карта основа → голос → свежее, замер попадания, вкладка «Основа», свои тексты */
+.st-map { padding: 12px; display: grid; gap: 10px; }
+.mp-row { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr); align-items: stretch; }
+.mp { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: baseline; text-align: left; padding: 9px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--glass2); color: var(--text); cursor: pointer; font: inherit; }
+.mp:hover { border-color: rgba(var(--w),.22); }
+.mp small { grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.mp b { font-size: 22px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.mp b s { text-decoration: none; font-size: 14px; font-weight: 600; color: var(--soft); }
+.mp span { font-size: 12.5px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-ar { display: grid; place-items: center; }
+.mp-ar svg { width: 18px; height: 18px; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mp-cap { margin: 0 2px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.mp-grow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 12px; background: var(--glass2); }
+.mp-grow b { font-size: 13.5px; } .mp-grow span { font-size: 13.5px; color: var(--muted); } .mp-grow em { font-style: normal; font-weight: 800; color: var(--ai-ink); }
+.mp-bars { display: flex; align-items: flex-end; gap: 3px; height: 26px; }
+.mp-bars i { display: block; width: 6px; height: 26px; border-radius: 2px; background: var(--ai); transform-origin: bottom; opacity: .85; }
+.bs { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 14px; }
+.bs-t { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--read); }
+.bs.off .bs-t { color: var(--soft); text-decoration: line-through; text-decoration-color: rgba(var(--w),.25); }
+.bs-lk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--soft); white-space: nowrap; }
+.bs-lk .bi { width: 15px; height: 15px; }
+.own { padding: 14px; display: grid; gap: 10px; }
+.own-h { margin: 0 2px; font-size: 13.5px; color: var(--muted); }
+.own textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 140px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass2); color: var(--text); font: 15px/1.55 var(--sans); }
+.own .v-acts { padding: 0; }
+@media (max-width: 760px) { .mp-row { grid-template-columns: minmax(0, 1fr); } .mp-ar { transform: rotate(90deg); height: 22px; } .mp-grow { grid-template-columns: minmax(0, 1fr); } .bs { grid-template-columns: minmax(0, 1fr); } }
+html.lt .mp-bars i { opacity: 1; }
+
+/* «Попросить» 05.12 (его выбор «А: строка»): строка внизу экрана, ответ карточками «было → стало» */
+.ask-dock { position: sticky; bottom: 0; z-index: 4; display: flex; justify-content: flex-start; padding: 26px 0 18px; margin-top: -8px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bg) 46%); }
+.ask-dock > * { pointer-events: auto; }
+body.ask-off .ask-dock { display: none; }
+.ask-wrap { width: min(calc(100% - 32px), var(--col)); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ask-wrap > * { min-width: 0; }
+.ask-bar { display: flex; align-items: center; gap: 8px; padding: 7px 7px 7px 8px; border-radius: 18px; background: var(--menu); border: 1px solid var(--line);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.08), 0 18px 50px -18px rgba(0,0,0,.75); }
+.ask-bar:focus-within { border-color: rgba(var(--w),.2); }
+.ask-ctx { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 11px; background: var(--glass2); color: var(--muted); font-size: 12.5px; font-weight: 700; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.ask-ctx i { width: 6px; height: 6px; border-radius: 50%; background: var(--ai-ink); flex: none; }
+.ask-bar input { flex: 1; min-width: 0; height: 34px; border: 0; outline: 0; background: none; color: var(--text); font: 500 15px var(--sans); }
+.ask-bar input::placeholder { color: var(--soft); }
+.ask-go { flex: none; width: 34px; height: 34px; border-radius: 11px; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--hi); color: var(--on); }
+.ask-go:disabled { opacity: .35; cursor: default; }
+.ask-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ask-sug { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 4px; }
+.ask-sug button { height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--menu); color: var(--muted); font: 600 12.5px var(--sans); cursor: pointer; }
+.ask-sug button:hover { color: var(--text); border-color: rgba(var(--w),.2); }
+.ask-out { border-radius: 18px; background: var(--menu); border: 1px solid var(--line); box-shadow: 0 24px 60px -24px rgba(0,0,0,.8); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px;
+  max-height: 52vh; overflow: auto; animation: askIn .28s cubic-bezier(.16,1,.3,1); }
+@keyframes askIn { from { opacity: 0; transform: translateY(8px); } }
+.ask-q { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.ask-q b { color: var(--text); font-weight: 700; }
+.ask-x { border: 0; background: none; color: var(--soft); cursor: pointer; font-size: 18px; line-height: 1; padding: 0 2px; }
+.ask-a { font-size: 15px; line-height: 1.5; color: var(--read); }
+.ask-a.err { color: var(--hook-ink); }
+.ask-wait { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+.ask-wait > span { flex: 1; }
+.ask-wait i { width: 8px; height: 8px; border-radius: 50%; background: var(--ai-ink); animation: askP 1s ease-in-out infinite; }
+@keyframes askP { 50% { opacity: .25; transform: scale(.7); } }
+.ask-ch { border-radius: 14px; background: var(--glass2); border: 1px solid var(--line); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.ask-ch.done { opacity: .5; }
+.ask-where { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+.ask-ba { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.ask-ba.one { grid-template-columns: minmax(0, 1fr); }
+.ask-ba div { border-radius: 10px; padding: 8px 10px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; }
+.ask-ba small { display: block; font-size: 11px; font-weight: 700; color: var(--soft); margin-bottom: 3px; }
+.ask-was { background: rgba(var(--w),.03); color: var(--muted); }
+.ask-now { background: rgba(var(--w),.07); color: var(--text); }
+.ask-acts { display: flex; justify-content: flex-end; gap: 6px; }
+.ask-all { display: flex; justify-content: flex-end; gap: 8px; align-items: center; color: var(--soft); font-size: 12.5px; }
+body:not(.ask-off) .toast { bottom: 96px; }   /* подсказка окна над строкой, а не поверх неё */
+
+/* ---- 06.12 аудит интерфейса: шапка сценария, карта, идея, строка «Попросить», экран без Pro ---- */
+.rb { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 8px 7px 10px; }
+.rb .grow { flex: 1; }
+.head .sub .ab-tg { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
+.head .sub .ab-tg::after { content: ""; width: 6px; height: 6px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .2s; }
+.head .sub .ab-tg[aria-expanded="true"]::after { transform: rotate(-135deg) translateY(-1px); }
+.head .sub .ab-tg:hover { color: var(--text); }
+body.speech .ab-tg, body.speech .head .sub i:has(+ .ab-tg) { display: none; }
+details.about > summary { display: none; }
+details.about:not([open]) { display: none; }
+.rd-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; }
+.rd-foot .file { border: 0; background: none; padding: 0; cursor: pointer; color: var(--soft); font: 600 13px var(--sans); text-decoration: underline; text-decoration-color: rgba(var(--w),.2); text-underline-offset: 3px; }
+.rd-foot .file:hover { color: var(--text); }
+.acts .act { flex-direction: row; align-items: center; height: 40px; padding: 0 16px; font-size: 14.5px; font-weight: 700; }
+.lock-b { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.st-map { padding: 8px; gap: 8px; }
+.mp-top { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.mp-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-right: auto; }
+.mp { display: inline-flex; align-items: baseline; gap: 10px; padding: 6px 12px; border-radius: 11px; }
+.mp small { font-size: 13px; } .mp b { font-size: 15px; }
+.mp-ar { width: 20px; display: grid; place-items: center; }
+.mp-hit { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; border-radius: 11px; background: var(--glass2); font-size: 13.5px; white-space: nowrap; }
+.mp-hit em { font-style: normal; font-weight: 800; color: var(--ai-ink); } .mp-hit span { color: var(--muted); }
+.mp-q { flex: none; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); background: none; color: var(--muted); font: 700 13px var(--sans); cursor: pointer; }
+.mp-q:hover, .mp-q[aria-expanded="true"] { color: var(--text); border-color: rgba(var(--w),.22); }
+.st-map .mp-cap { margin: 2px 6px; }
+@media (max-width: 760px) { .mp-row { grid-template-columns: none; } .mp-ar { transform: none; height: auto; } }
+/* строка «Попросить» (06.12 круг 2, его слова: «просто иконочка в кружке, liquid glass… при нажатии разъезжается», «в неактивное время приглушённого цвета, не отвлекать»):
+   в покое стеклянный кружок со знаком выбранной нейросети, одного размера на всех вкладках; по щелчку или Ctrl+K плавно разъезжается в строку */
+.ask-dock { background: none; }
+.ask-dock::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--bg) 46%); opacity: 0; transition: opacity .45s; }
+.ask-dock.open::before { opacity: 1; }
+.ask-wrap { align-items: center; }
+.ask-wrap > * { width: 100%; }
+.ask-bar { height: 48px; box-sizing: border-box; overflow: hidden; transition: width .6s cubic-bezier(.3,.1,.1,1), border-radius .6s cubic-bezier(.3,.1,.1,1), padding .6s cubic-bezier(.3,.1,.1,1), background-color .3s, border-color .2s; }
+.ask-dock:not(.open) .ask-bar { width: 48px; padding: 0 11px; gap: 0; border-radius: 24px; cursor: pointer; background: color-mix(in srgb, var(--menu) 80%, transparent); border-color: rgba(var(--w),.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.18), 0 10px 30px -14px rgba(0,0,0,.7); }
+.ask-dock:not(.open) .ask-bar:hover { border-color: rgba(var(--w),.26); }
+.ask-logo { flex: none; width: 24px; height: 24px; margin: 0 4px 0 2px; border-radius: 7px; object-fit: contain; transition: margin .6s cubic-bezier(.3,.1,.1,1), filter .3s, opacity .3s; }
+.ask-dock:not(.open) .ask-logo { margin: 0; opacity: .5; filter: saturate(.5); }
+.ask-dock:not(.open) .ask-bar:hover .ask-logo { opacity: 1; filter: none; }
+.ask-bar input { transition: opacity .3s .18s; }
+.ask-dock:not(.open) .ask-bar input { flex: 0 0 0; width: 0; padding: 0; opacity: 0; transition: none; }
+.ask-go { transition: opacity .3s .18s; }
+.ask-dock:not(.open) .ask-go { width: 0; opacity: 0; pointer-events: none; transition: none; }
+.ask-dock:not(.open) .ask-sug, .ask-dock:not(.open) .ask-slot { display: none; }
+.ask-dock.open .ask-sug { animation: askIn .35s .2s cubic-bezier(.16,1,.3,1) both; }
+@media (prefers-reduced-motion: reduce) { .ask-bar, .ask-logo, .ask-dock::before { transition: none; } }
+.acts .main-btn.act { color: var(--on); }
+.lock-b .ghost.big { height: 42px; padding: 0 22px; font-size: 14.5px; border-radius: 12px; }
+.ask-dock.open .ask-logo { cursor: pointer; }

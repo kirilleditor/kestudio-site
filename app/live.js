@@ -19,7 +19,7 @@
     snitch: { src: 'demo/snitch/index.html?lang=' + (EN ? 'en' : 'ru'), w: 860, h: 700, ready: '.it', title: 'Запрет сети для любой программы', hint: 'Это настоящее окно KE Snitch: ищи, переключай, меняй вид. В показе запреты никуда не записываются' },
     // 03.12 Dictator: настоящее окно (интерфейс apps/Dictator), вместо движка Tauri заглушка demo-dictator.js: микрофон не слушает, ничего не пишет
     // 03.12 KE Script: настоящее окно (apps/KE-Script/ui), вместо Electron заглушка demo-script.js с примером урока: нейросеть не зовётся, диск не трогается
-    script: { src: 'demo/script/index.html?lang=' + (EN ? 'en' : 'ru'), w: 960, h: 740, ready: '#idea', title: 'Студия сценариев', hint: 'Это настоящее окно KE Script: открой урок, переключи «Только речь». В показе нейросеть не пишет' },
+    script: { src: 'demo/script/index.html?lang=' + (EN ? 'en' : 'ru'), w: 960, h: 740, ready: '#idea', title: 'Студия сценариев', hint: 'Это настоящее окно KE Script: наговори идею и смотри, как пишется сценарий. В показе нейросеть не зовётся' },
     dictator: { src: 'demo/dictator/index.html?lang=' + (EN ? 'en' : 'ru'), w: 960, h: 740, ready: '.ke-nav', title: 'Диктовка в любое окно', hint: 'Это настоящее окно Dictator: листай, переключай, меняй вид. В показе микрофон не слушается' },
   };
   // «Знакомство» (tour.js): что умеют главные инструменты. Коротко, человеческим языком, без схем-цепочек (его слова: «зачем слои, готово, клик»)
@@ -621,37 +621,181 @@
     { at: (c) => $d(c, '#pick'), side: ['bottom', 'left'], ms: 4000, t: 'Любая программа', s: 'Нет в списке: выбери её файл сам' },
   ];
   PANELS.snitch.snap = (c) => () => { try { c.frame.contentWindow.KE_DEMO_RESET(); } catch (e) {} };
-  // KE Script (03.12): идея, сценарий по главам, «Только речь», «Что нужно от тебя». Урок = первая строка списка (.it), режим = #m-all / #m-speech
-  const sIt = (i) => (c) => { const b = c.frame.contentDocument.querySelectorAll('.it')[i]; return b && !b.classList.contains('on') ? b : null; };
+  // KE Script (04.12, его слова: «начать знакомство… нажимаешь „Нажми и говори“… пишет Gemini Antigravity… диктуется текст, и потом
+  // выдаётся какой-то сценарий большой под YouTube со всеми фишками… как у нас для After Effects… небольшой предпоказ»; прежнее
+  // «всё очень большим текстом… отпугивающее и не особо объясняет»). Живой путь на настоящем окне: YouTube → «Нажми и говори» →
+  // слова встают в поле → «Начать» → Gemini пишет на глазах → готовый сценарий листается → «Только речь» → «Что нужно от тебя».
+  // Диктовку и письмо делает заглушка demo-script.js, KE_DEMO_RESET после показа возвращает пустой главный экран
+  const sDoc = (c) => c.frame.contentDocument;
   const sSeg = (id) => (c) => { const b = $d(c, id); return b && b.getAttribute('aria-pressed') !== 'true' ? b : null; };
+  const scriptDictate = (c) => { let active = true;
+    (async () => {
+      const d = sDoc(c), idea = c.frame.contentWindow.KE_DEMO_IDEA || '';
+      await T().wait(350);
+      const f0 = d.querySelector('#idea');   // черновик прошлого показа (ks-draft) не должен встать перед диктовкой
+      if (f0 && f0.value) { f0.value = ''; f0.dispatchEvent(new Event('input', { bubbles: true })); }
+      const fmt = d.querySelector('.cbar [data-chip]');   // в тексте чипа и его меню есть «YouTube»: выбран ли он, видно по .on
+      if (fmt && !d.querySelector('.cbar [data-fmt="yt"].on')) {
+        if (!active || !await T().tap(fmt)) return; await T().wait(300);
+        if (!active || !await T().tap(d.querySelector('.cbar [data-fmt="yt"]'))) return; await T().wait(350); }
+      if (!active || !await T().tap(d.querySelector('#mic'))) return;
+      await W8(() => !active || (d.querySelector('#idea') || {}).value === idea, 9000);
+      await T().wait(400);
+      if (!active || !await T().tap(d.querySelector('#mic'))) return;
+      await W8(() => !active || !d.querySelector('#mic.rec'), 2500);
+      if (active) T().settle(1300);
+    })();
+    return () => { active = false; }; };
+  // сценарий готов (главы на месте): плавно пролистать его до концовки и вернуться к началу
+  const scriptScroll = (c) => { let active = true, raf = 0;
+    (async () => {
+      const m = sDoc(c).querySelector('#main'); if (!m) return;
+      // у #main scroll-behavior: smooth, он гасит покадровый сдвиг (04.12 кадр стоял 8 с): на время показа прокрутка мгновенная
+      const sb = m.style.scrollBehavior; m.style.scrollBehavior = 'auto'; m.scrollTop = 0;
+      await T().wait(1400);   // сначала шапка: название, кто пишет, для кого и что унесёт
+      const to = m.scrollHeight - m.clientHeight, t0 = performance.now(), dur = 4800;
+      const ease = (f) => (f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2);
+      await new Promise((ok) => { const tick = (now) => { if (!active) return ok(); const f = Math.min(1, (now - t0) / dur); m.scrollTop = to * ease(f); if (f < 1) raf = requestAnimationFrame(tick); else ok(); }; raf = requestAnimationFrame(tick); });
+      m.style.scrollBehavior = sb;
+      if (active) T().settle(1200);
+    })();
+    return () => { active = false; cancelAnimationFrame(raf); const m = sDoc(c).querySelector('#main'); if (m) m.style.scrollBehavior = ''; }; };
   PANELS.script.tour = [
-    { at: (c) => $d(c, '.composer'), side: ['bottom'], autoAim: false, ms: 8000, t: 'Расскажи идею', s: 'Наговори или напиши даже сырую мысль: нейросеть соберёт сценарий',
-      play: (c) => typeThen(c, '#idea', EN ? 'A video about dictation for editors' : 'Ролик про диктовку для монтажёров', 45, async (ok) => { if (ok()) T().settle(1400); }) },
-    { tap: sIt(0), at: (c) => $d(c, '#c0'), side: ['bottom'], ms: 5500, t: 'Сценарий по главам', s: 'Таймкоды, экран и вставки видны сразу' },
-    { tap: sSeg('#m-speech'), at: (c) => $d(c, '.seg'), side: ['bottom'], ms: 5000, t: 'Только речь', s: 'Оставь лишь то, что говоришь в кадр' },
-    { tap: sIt(1), at: (c) => c.frame.contentDocument.querySelectorAll('.it')[1], side: ['right'], ms: 5000, t: 'Что нужно от тебя', s: 'Все места, где нужен твой пример или проверка' },
+    { at: (c) => $d(c, '.composer'), side: ['bottom'], autoAim: false, ms: 14000, play: scriptDictate,
+      t: 'Наговори идею', s: 'Выбери YouTube, нажми «Нажми и говори» и расскажи своими словами' },
+    { tap: (c) => { const f = $d(c, '#idea'); if (!f) return null;   // «дальше» раньше конца диктовки: идея встаёт сразу, путь не рвётся
+      if (!f.value) { f.value = c.frame.contentWindow.KE_DEMO_IDEA || ''; f.dispatchEvent(new Event('input', { bubbles: true })); }
+      return $d(c, '#start'); }, at: (c) => ($d(c, '#live') || $d(c, '.w-top')) && $d(c, '#main'), dock: 'caption', autoAim: false, ms: 16000,
+      play: (c) => { let active = true; (async () => { await W8(() => !active || !!$d(c, '#c0'), 15000); if (active) T().settle(900); })(); return () => { active = false; }; },
+      t: 'Пишет Gemini', s: 'Нейросеть собирает сценарий по твоим правилам. Можно Claude или Codex' },
+    { at: (c) => $d(c, '#c0') && $d(c, '#main'), dock: 'caption', autoAim: false, ms: 8500, play: scriptScroll,
+      t: 'Готовый сценарий под YouTube', s: 'Главы с таймингом, что на экране и где вставки' },
+    { tap: sSeg('#m-speech'), prep: (c) => { const m = $d(c, '#main'); if (m) { m.style.scrollBehavior = 'auto'; m.scrollTop = 0; m.style.scrollBehavior = ''; } },
+      at: (c) => [$d(c, '#m-speech') && $d(c, '#m-speech').closest('.vw'), $d(c, '#main')], dock: 'caption', ms: 5000, t: 'Только речь', s: 'Пометки ушли: остался текст, который говоришь в кадр' },
+    { tap: (c) => { const b = $d(c, '[data-go="step:shoot"]'); return b && b.getAttribute('aria-pressed') !== 'true' ? b : null; }, at: (c) => $d(c, '#view .head') && $d(c, '#view .head').parentElement, dock: 'caption', ms: 5500,
+      t: 'Что нужно от тебя', s: 'Твои примеры и что проверить перед съёмкой' },
   ];
-  PANELS.script.snap = (c) => () => { try { const d = c.frame.contentDocument, a = d.querySelector('#m-all'); if (a && a.getAttribute('aria-pressed') !== 'true') a.click(); const n = d.querySelector('.new'); if (n) n.click(); const f = d.querySelector('#idea'); if (f) { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); } } catch (e) {} };
-  // Dictator (03.12): клавиша, языки, вид, история, свой словарь. Вкладки окна = .ke-nav (0 Общие, 1 История, 3 Ещё), разделы = .ke-card под заголовком
+  PANELS.script.snap = (c) => () => { try { const d = c.frame.contentDocument, w = c.frame.contentWindow, a = d.querySelector('#m-all'); if (a && a.getAttribute('aria-pressed') !== 'true') a.click();
+    if (d.querySelector('#mic.rec')) d.querySelector('#mic').classList.remove('rec');
+    w.KE_DEMO_RESET(); w.localStorage.removeItem('ks-fmt'); const n = d.querySelector('.new'); if (n) n.click();
+    setTimeout(() => { const f = d.querySelector('#idea'); if (f) { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); } catch (e) {} };
+  // Dictator (04.12, его слова: «то же самое сделать для диктатора… небольшой предпоказ», как у KE Script и AE). Первый шаг = сцена
+  // поверх окна Dictator: заметка с курсором, зажата клавиша, внизу плашка записи как у настоящего Dictator (точка, волна, слова идут),
+  // отпустил: «Распознаю…» и текст встаёт в заметку. Сцена рисуется в окне показа на его же цветах темы (--color-*), undo её убирает.
+  // Дальше коротко: языки, вид со значком, история, свой словарь. Вкладки окна = .ke-nav (0 Общие, 1 История, 3 Ещё)
   const dNav = (c, i) => c.frame.contentDocument.querySelectorAll('.ke-nav')[i];
   const dGo = (i) => (c) => { const n = dNav(c, i); return n && !n.classList.contains('on') ? n : null; };
   const dCard = (c, re) => [...c.frame.contentDocument.querySelectorAll('.ke-card')].find((n) => re.test(((n.parentElement.querySelector('h2,h3') || {}).textContent) || ''));
   const dRow = (c, re) => { const l = [...c.frame.contentDocument.querySelectorAll('.ke-card .divide-y > *')].find((r) => re.test(r.textContent)); return l || null; };
+  // 04.12 его слова: «где-то не видно». Карточки «Вид» и «Словарь» ниже края окна: перед шагом прокрутить их в середину
+  const dShow = (find) => (c) => { const e = find(c); if (e) e.scrollIntoView({ block: 'center', behavior: 'instant' }); };
+  const dTop = (c) => { try { c.frame.contentDocument.querySelectorAll('main, [class*=overflow-y-auto]').forEach((n) => { n.scrollTop = 0; }); } catch (e) {} };
+  const dw = (ms) => T().wait(window.KE_TOUR_FAST ? 0 : ms);
+  const D_SAY = EN ? 'I made the edits and swapped the music track in the second part. The vertical will be ready by morning.'
+    : 'Правки внёс, трек музыки во второй части заменил. Вертикаль будет готова к утру.';
+  const D_CSS = `.kd-stage{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;font-family:Manrope,"Segoe UI",sans-serif;
+    --kd-rec:#e3383d;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--color-text) 7%,var(--color-background)) 0%,var(--color-background) 70%);color:var(--color-text);animation:kd-in .35s ease}
+  @keyframes kd-in{from{opacity:0}}
+  .kd-desk{display:flex;flex-direction:column;align-items:center;gap:20px;padding:18px;zoom:1.45}
+  .kd-win{width:500px;border-radius:16px;overflow:hidden;border:1px solid var(--color-line);
+    background:linear-gradient(180deg,color-mix(in srgb,var(--color-text) 5%,var(--color-background)) 0%,var(--color-background) 46px);
+    box-shadow:0 1px 0 color-mix(in srgb,var(--color-text) 6%,transparent) inset,0 24px 60px -28px rgba(0,0,0,.55)}
+  .kd-bar{display:grid;grid-template-columns:60px 1fr 60px;align-items:center;height:40px;padding:0 14px;font-size:12px;color:var(--color-ink-2)}
+  .kd-bar .dots{display:flex;gap:6px}.kd-bar .dots i{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--color-text) 14%,transparent)}
+  .kd-bar b{justify-self:center;font-weight:600;color:var(--color-text)}
+  .kd-body{padding:6px 22px 20px;font-size:14px;line-height:1.6}
+  .kd-to{display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--color-line);font-size:12px;color:var(--color-ink-2)}
+  .kd-to span{padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--color-text) 8%,transparent);color:var(--color-text);font-weight:600}
+  .kd-h{font-size:17px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
+  .kd-old{color:var(--color-ink-2)}
+  .kd-p{min-height:46px}
+  .kd-new i{font-style:normal;opacity:0;transition:opacity .25s ease}.kd-new i.on{opacity:1}
+  .kd-caret{display:inline-block;width:2px;height:1.15em;margin-left:1px;vertical-align:-3px;border-radius:1px;background:var(--color-text);animation:kd-blink 1s steps(1) infinite}
+  @keyframes kd-blink{50%{opacity:0}}
+  .kd-kb{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .kd-keys{display:flex;gap:6px;padding:8px;border-radius:14px;background:color-mix(in srgb,var(--color-text) 5%,transparent);border:1px solid var(--color-line)}
+  .kd-key{height:38px;min-width:46px;padding:0 12px;display:grid;place-items:center;border-radius:9px;font-size:12px;font-weight:600;
+    color:color-mix(in srgb,var(--color-text) 38%,transparent);background:var(--color-background);border:1px solid var(--color-line);box-shadow:0 2px 0 var(--color-line)}
+  .kd-key.sp{min-width:170px}
+  .kd-key.go{position:relative;color:var(--color-text);border-color:color-mix(in srgb,var(--color-text) 30%,transparent);
+    transition:transform .14s cubic-bezier(.3,.7,.4,1),box-shadow .2s ease,background-color .2s ease,border-color .2s ease,color .2s ease}
+  .kd-kb.down .kd-key.go{transform:translateY(2px);color:#fff;background:var(--kd-rec);border-color:var(--kd-rec);
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--kd-rec) 22%,transparent),0 0 26px color-mix(in srgb,var(--kd-rec) 55%,transparent);animation:kd-glow 1.4s ease-in-out .2s infinite}
+  @keyframes kd-glow{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--kd-rec) 12%,transparent),0 0 34px color-mix(in srgb,var(--kd-rec) 40%,transparent)}}
+  .kd-say{font-size:12px;color:var(--color-ink-2);height:16px;display:flex;align-items:center;gap:6px}
+  .kd-say i{width:6px;height:6px;border-radius:50%;background:var(--kd-rec);display:none}.kd-kb.down .kd-say i{display:block}
+  .kd-pill{width:184px;border-radius:24px;background:color-mix(in srgb,var(--color-background) 98%,transparent);border:1px solid var(--color-line);
+    overflow:hidden;opacity:0;transform:scale(.92);transform-origin:bottom center;transition:opacity .3s ease,transform .46s cubic-bezier(.22,1,.36,1),width .46s cubic-bezier(.22,1,.36,1)}
+  .kd-pill.on{opacity:1;transform:none}.kd-pill.open{width:440px}
+  .kd-row{display:flex;align-items:center;gap:10px;height:40px;padding:0 16px}
+  .kd-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--kd-rec);animation:kd-pulse 1.9s infinite}
+  @keyframes kd-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--kd-rec) 45%,transparent)}70%{box-shadow:0 0 0 7px transparent}}
+  .kd-t{font-size:12px;color:var(--color-ink-2);font-variant-numeric:tabular-nums}
+  .kd-wave{display:flex;align-items:center;gap:3px;height:18px;margin-left:auto}
+  .kd-wave i{width:4px;min-height:3px;height:3px;border-radius:2px;background:var(--color-text);opacity:.75;transition:height .12s ease}
+  .kd-text{max-height:0;padding:0 16px;font-size:13px;line-height:1.45;overflow:hidden;white-space:nowrap;direction:rtl;text-overflow:ellipsis;transition:max-height .35s ease,padding .35s ease}
+  .kd-pill.open .kd-text{max-height:40px;padding:0 16px 12px}
+  .kd-text span{direction:ltr;unicode-bidi:isolate}
+  .kd-spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--color-line);border-top-color:var(--color-text);animation:kd-rot .7s linear infinite;display:none}
+  .kd-pill.work .kd-spin{display:block}.kd-pill.work .kd-dot,.kd-pill.work .kd-wave{display:none}
+  @keyframes kd-rot{to{transform:rotate(360deg)}}`;
+  const D_SAY_IDLE = EN ? 'Hold right Ctrl' : 'Зажми правый Ctrl', D_SAY_REC = EN ? 'Speak, I am listening' : 'Говори, слушаю';
+  function dStage(c) {
+    const d = c.frame.contentDocument; dStageOff(c);
+    const st = d.createElement('style'); st.className = 'kd-css'; st.textContent = D_CSS; d.head.append(st);
+    const s = d.createElement('div'); s.className = 'kd-stage';
+    s.innerHTML = `<div class="kd-desk"><div class="kd-win"><div class="kd-bar"><span class="dots"><i></i><i></i><i></i></span><b>${EN ? 'New message' : 'Новое письмо'}</b><span></span></div>
+      <div class="kd-body"><div class="kd-to">${EN ? 'From' : 'От'} <span>${EN ? 'Kirill, video editor' : 'Кирилл, монтажёр'}</span></div>
+      <div class="kd-h">${EN ? 'Edits for the video' : 'Правки по ролику'}</div><div class="kd-old">${EN ? 'Hi! About the cut:' : 'Привет! По монтажу:'}</div>
+      <div class="kd-p"><span class="kd-new"></span><span class="kd-caret"></span></div></div></div>
+      <div class="kd-kb"><div class="kd-keys"><span class="kd-key">Alt</span><span class="kd-key sp"></span><span class="kd-key">Alt</span><span class="kd-key go">Ctrl</span></div>
+      <div class="kd-say"><i></i><span>${D_SAY_IDLE}</span></div></div>
+      <div class="kd-pill"><div class="kd-row"><span class="kd-dot"></span><span class="kd-spin"></span><span class="kd-t">0:00</span><span class="kd-wave">${'<i></i>'.repeat(9)}</span></div>
+      <div class="kd-text"><span></span></div></div></div>`;
+    d.body.append(s);
+  }
+  function dStageOff(c) { try { c.frame.contentDocument.querySelectorAll('.kd-stage, .kd-css').forEach((n) => n.remove()); } catch (e) {} }
+  // держит клавишу, слова идут в плашку, отпустил: распознаёт и вставляет в заметку
+  const dictatePlay = (c) => { let active = true, tick = 0;
+    (async () => {
+      const q = (s) => $d(c, '.kd-stage ' + s); if (!q('.kd-pill')) return;
+      const kb = q('.kd-kb'), say = q('.kd-say span'), pill = q('.kd-pill'), txt = q('.kd-text span'), t = q('.kd-t'), bars = [...pill.querySelectorAll('.kd-wave i')], put = q('.kd-new');
+      await dw(600); if (!active) return;
+      T().guide(q('.kd-key.go'), 0.5, 0.65, 450); await dw(550); if (!active) return;
+      kb.classList.add('down'); say.textContent = D_SAY_REC; pill.classList.add('on');
+      const t0 = Date.now();
+      tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); t.textContent = '0:' + String(s).padStart(2, '0');
+        bars.forEach((b, i) => { b.style.height = (3 + Math.round(Math.random() * (i % 4 === 0 ? 8 : 15))) + 'px'; }); }, 110);
+      await dw(500); if (!active) return;
+      pill.classList.add('open');
+      const words = D_SAY.split(' ');
+      for (let n = 1; n <= words.length; n++) { if (!active) return; txt.textContent = words.slice(0, n).join(' '); await dw(170 + Math.random() * 80); }
+      await dw(450); if (!active) return;
+      kb.classList.remove('down'); say.textContent = EN ? 'Let go' : 'Отпустил'; clearInterval(tick); pill.classList.add('work'); pill.classList.remove('open'); t.textContent = EN ? 'Recognizing…' : 'Распознаю…';
+      await dw(800); if (!active) return;
+      pill.classList.remove('on');
+      put.innerHTML = words.map((w) => '<i>' + w + ' </i>').join('');
+      const ws = [...put.children];
+      for (const w of ws) { if (!active) return; w.classList.add('on'); await dw(28); }
+      say.textContent = D_SAY_IDLE;
+      if (active) T().settle(1600);
+    })();
+    return () => { active = false; clearInterval(tick); }; };
   PANELS.dictator.tour = [
-    { tap: dGo(0), at: (c) => dRow(c, /^(Запись|Record|Transcribe)/), side: ['bottom'], ms: 6500,
-      t: 'Держи клавишу и говори', s: 'Отпустил: текст сам встаёт туда, где курсор. В любой программе' },
-    { tap: dGo(0), at: (c) => dCard(c, /Язык|Language/i), side: ['bottom'], ms: 4500,
-      t: 'Твои языки', s: 'Отметь языки, на которых говоришь' },
-    { tap: dGo(0), at: (c) => dCard(c, /^(Вид|Look)/i), side: ['top'], autoAim: false, ms: 7000,
-      undo: (c) => { const b = c.frame.contentDocument.querySelector('.ke-look'); if (b && !b.classList.contains('on')) b.click(); },
-      t: 'В твоём стиле', s: 'Пять тем, как в KE Studio',
-      play: (c) => demonstrate([1, 2].map((i) => () => c.frame.contentDocument.querySelectorAll('.ke-look')[i]), 700, 1400) },
-    { tap: dGo(1), at: (c) => { const d = c.frame.contentDocument, e = [...d.querySelectorAll('p, div')].find((x) => x.children.length === 0 && /клавишу, говоришь|Hold the key/.test(x.textContent)); return e && (e.closest('.rounded-xl, .ke-card') || e.parentElement.parentElement); },
-      side: ['bottom'], ms: 5500, t: 'Всё надиктованное под рукой', s: 'Скопируй, переслушай, отметь звёздочкой' },
-    { tap: dGo(3), at: (c) => dRow(c, /^(Словарь|Custom Words|Dictionary)/), side: ['bottom'], ms: 6000,
-      t: 'Свои слова', s: 'KE Studio, Premiere Pro, Remotion и твои названия пишутся правильно' },
+    { prep: dStage, undo: dStageOff, at: (c) => $d(c, '.kd-desk'), dock: 'caption', autoAim: false, ms: 16000, play: dictatePlay,
+      t: 'Держи правый Ctrl и говори', s: 'Отпустил: текст сам встаёт туда, где курсор. В любой программе' },
+    { tap: dGo(0), prep: dShow((c) => dCard(c, /Язык|Language/i)), at: (c) => dCard(c, /Язык|Language/i), side: ['bottom'], ms: 4000,
+      t: 'Твои языки', s: 'Отметь, на каких говоришь' },
+    { tap: dGo(0), prep: dShow((c) => dCard(c, /^(Вид|Look)/i)), at: (c) => dCard(c, /^(Вид|Look)/i), side: ['top', 'bottom'], autoAim: false, ms: 7000,
+      undo: (c) => { const d = c.frame.contentDocument, b = d.querySelector('.ke-look:not(.ke-icon)'), i = d.querySelector('.ke-icon'); if (b && !b.classList.contains('on')) b.click(); if (i && !i.classList.contains('on')) i.click(); },
+      t: 'В твоём стиле', s: 'Тема окна и цвет значка, как в KE Studio',
+      play: (c) => demonstrate([() => c.frame.contentDocument.querySelectorAll('.ke-look:not(.ke-icon)')[1], () => c.frame.contentDocument.querySelectorAll('.ke-icon')[2]], 700, 1400) },
+    { tap: dGo(1), at: (c) => { const d = c.frame.contentDocument, e = [...d.querySelectorAll('p, div')].find((x) => x.children.length === 0 && /Правки внёс|I made the edits/.test(x.textContent)); return e && (e.closest('.rounded-xl, .ke-card') || e.parentElement.parentElement); },
+      side: ['bottom'], ms: 4500, t: 'Всё надиктованное под рукой', s: 'Письмо уже здесь: скопируй или переслушай' },
+    { tap: dGo(3), prep: dShow((c) => dRow(c, /^(Словарь|Custom Words|Dictionary)/)), at: (c) => dRow(c, /^(Словарь|Custom Words|Dictionary)/), side: ['bottom', 'top'], ms: 4500,
+      t: 'Свои слова', s: 'Названия и имена пишутся правильно' },
   ];
-  PANELS.dictator.snap = (c) => () => { try { const d = c.frame.contentDocument, b = d.querySelector('.ke-look'); if (b && !b.classList.contains('on')) b.click(); const n = d.querySelectorAll('.ke-nav')[0]; if (n) n.click(); } catch (e) {} };
+  PANELS.dictator.snap = (c) => () => { dStageOff(c); dTop(c); try { const d = c.frame.contentDocument, b = d.querySelector('.ke-look:not(.ke-icon)'), i = d.querySelector('.ke-icon'); if (b && !b.classList.contains('on')) b.click(); if (i && !i.classList.contains('on')) i.click(); const n = d.querySelectorAll('.ke-nav')[0]; if (n) n.click(); } catch (e) {} };
   // эффекты: кадр, ручки (шкала сама плавно ходит), сравнение с оригиналом
   // 19.11 его слова: «показать ещё больше значений, а то ты крутишь только одно, amount… Tint я не понимаю, что означает… Exposure тоже
   // показать, на что он влияет… KE Shadow больше ползунков, больше вариаций». Шаг на каждую ручку: своя строка подсвечена, ручка сама
@@ -709,9 +853,26 @@
       doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !doc.querySelector('.open, [open]')) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
     });
   }
+  // 05.12 его слова: «в KE Studio сразу можно было посмотреть этот ролик… и на бесплатной версии»: у KE Script кнопка «Видеоурок»,
+  // ролик (ui/video/ke-script-ru|en.mp4, из Remotion KeScript3) открывается поверх окна, Pro не нужен; закрыть: ×, клик мимо, Esc
+  const VIDEO = { script: { title: 'Видеоурок: как пользоваться KE Script, 3 минуты', src: 'video/ke-script-' + (EN ? 'en' : 'ru') + '.mp4' } };
+  const vidBtn = (id) => VIDEO[id] ? `<button class="tour" data-live="video" title="${esc(VIDEO[id].title)}"><svg viewBox="0 0 12 12"><path class="p" d="M3.5 2.2v7.6l6-3.8z"/></svg><span>Видеоурок</span></button>` : '';
+  function openVideo(id) {
+    const v = VIDEO[id]; if (!v || document.getElementById('vlesson')) return;
+    if (T() && T().on()) T().stop();
+    const o = document.createElement('div'); o.id = 'vlesson'; o.className = 'vl';
+    o.innerHTML = `<div class="vl-box"><video src="${v.src}" controls autoplay playsinline></video><button class="vl-x" aria-label="Закрыть" title="Закрыть (Esc)">×</button></div>`;
+    const close = () => { const vd = o.querySelector('video'); try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {} o.remove(); window.removeEventListener('keydown', esc1, true); };
+    const esc1 = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };   // Esc закрывает ролик, а не подробности под ним
+    o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('.vl-x')) close(); });
+    window.addEventListener('keydown', esc1, true);
+    if (window.KE_I18N && window.KE_I18N.dom) window.KE_I18N.dom(o);
+    o.querySelector('video').volume = 0.2;   // 06.12 его слова: «стандартную громкость … на 20%» (было 50% с 05.12)
+    document.body.appendChild(o);
+  }
   function openPanel(id, headHtml) {
     const d = PANELS[id];
-    box.innerHTML = head(headHtml, '<button class="tour" data-live="tour" title="Короткий показ: за что отвечают главные инструменты"><svg viewBox="0 0 12 12"><path class="p" d="M3.5 2.2v7.6l6-3.8z"/><path class="s" d="M3 3h6v6H3z"/></svg><span>Знакомство</span></button>')
+    box.innerHTML = head(headHtml, vidBtn(id) + '<button class="tour" data-live="tour" title="Короткий показ: за что отвечают главные инструменты"><svg viewBox="0 0 12 12"><path class="p" d="M3.5 2.2v7.6l6-3.8z"/><path class="s" d="M3 3h6v6H3z"/></svg><span>Знакомство</span></button>')
       + `<div class="stage live"><div class="win"><div class="frame" style="width:${d.w}px;height:${d.h}px"><iframe src="${d.src}" title="${esc(d.title)}" tabindex="0"></iframe></div></div></div>` + cap(d.title, d.hint);
     clean(id);
     wire(box.querySelector('iframe'), d);
@@ -798,6 +959,7 @@
         if (btn.isConnected) { btn.classList.remove('on'); btn.querySelector('span').textContent = 'Знакомство'; } } };
     T().start(ctx);
   }
+  document.addEventListener('click', (e) => { if (e.target.closest('#info [data-live="video"]') && cur) openVideo(cur); });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#info [data-live="tour"]'); if (!b || !box || !cur) return;
     if (T().on()) T().stop(); else startTour();

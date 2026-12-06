@@ -220,7 +220,7 @@ const TOOLS = [
   },
   {
     name: 'premiere_extendscript',
-    description: 'Выполнить произвольный ExtendScript в Premiere (ES3: var, без let/стрелок/JSON; вложенный ?: — только в скобках: a ? x : (b ? y : z), без скобок считает неверно). Возвращается String() последнего выражения. Для нестандартных правок и диагностики; объект app — Premiere DOM. Меняй только секвенцию, с которой работаешь; другие секвенции и проекты не трогай.',
+    description: 'Выполнить произвольный ExtendScript в Premiere (ES3: var, без let/стрелок/JSON; вложенный ?: — только в скобках: a ? x : (b ? y : z), без скобок считает неверно). Возвращается String() последнего выражения. Для нестандартных правок и диагностики; объект app — Premiere DOM. Меняй только секвенцию, с которой работаешь; другие секвенции и проекты не трогай. Движок Premiere один на всех и скрипт не отменяется: один вызов меньше 10 с (массовые правки пачками по 20–30 клипов), app.project.save() один раз в конце, не в каждой пачке. «Premiere занят: … идёт N с» = ждать и не повторять.',
     inputSchema: {
       type: 'object',
       properties: { code: { type: 'string', description: 'Код ExtendScript' } },
@@ -232,7 +232,42 @@ const TOOLS = [
 // --disallowedTools (js/main.js), у Codex такого флага нет: панель передаёт CHK_NO_ES=1, инструмента нет ни в списке, ни в вызове
 if (process.env.CHK_NO_ES === '1') TOOLS.splice(TOOLS.findIndex((t) => t.name === 'premiere_extendscript'), 1);
 
-function callPanel(name, args) {
+// 05.12: мост панели не слушает (панель упала или не загрузилась) = перезагрузить страницу панели через порт отладки CEP
+// (.debug рядом, только у монтажёра) и повторить ОДИН раз: запрос до панели не дошёл, повтор ничего не задвоит.
+// Занятый Premiere так не лечится (05.12 перезагрузка не помогла): там панель сама говорит, что идёт и сколько.
+async function reloadPanel() {
+  let port;
+  try { port = (fs.readFileSync(path.join(__dirname, '..', '.debug'), 'utf8').match(/Host Name="PPRO" Port="(\d+)"/) || [])[1]; } catch (e) {}
+  if (!port || typeof WebSocket !== 'function') return false;
+  try {
+    const tabs = await (await fetch('http://127.0.0.1:' + port + '/json', { signal: AbortSignal.timeout(2000) })).json();
+    const tab = tabs.find((t) => /com\.kirill\.chernovik/.test(t.url || ''));
+    if (!tab) return false;
+    const ws = new WebSocket(tab.webSocketDebuggerUrl);
+    await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; setTimeout(no, 3000); });
+    // в панели идёт задание или чат: перезагрузка его оборвёт (beforeunload гасит процессы) = не трогаем
+    const job = await new Promise((ok) => {
+      ws.onmessage = (m) => { const j = JSON.parse(m.data); if (j.id === 1) ok(j.result && j.result.result && j.result.result.value); };
+      ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: "typeof running !== 'undefined' && running ? 'busy' : 'free'", returnByValue: true } }));
+      setTimeout(() => ok('busy'), 3000);
+    });
+    if (job !== 'free') { ws.close(); return false; }
+    ws.send(JSON.stringify({ id: 2, method: 'Page.reload', params: { ignoreCache: true } }));
+    await new Promise((r) => setTimeout(r, 300)); ws.close();
+    return true;
+  } catch (e) { return false; }
+}
+async function callPanel(name, args) {
+  let r = await callOnce(name, args);
+  if (!r.refused || !(await reloadPanel())) return r;
+  for (let i = 0; i < 30 && r.refused; i++) {          // до 15 с: панель поднимает мост и пишет свежий токен
+    await new Promise((ok) => setTimeout(ok, 500));
+    r = await callOnce(name, args);
+  }
+  if (r.refused) r.text = 'Мост ClodexCut в Premiere не поднялся и после перезагрузки панели. Открой Window → Extensions → ClodexCut; Premiere не закрывай.';
+  return r;
+}
+function callOnce(name, args) {
   const connection = bridgeConfig();
   return new Promise((resolve) => {
     const body = JSON.stringify({ name, args: args || {} });
@@ -254,7 +289,7 @@ function callPanel(name, args) {
       }
     );
     req.on('error', (e) =>
-      resolve({ ok: false, text: e.code
+      resolve({ ok: false, refused: e.code === 'ECONNREFUSED', text: e.code
         ? 'Мост ClodexCut в Premiere недоступен (' + e.code + '). Проверь запуск CEP и панели; повторный запрос автоматически не отправлялся.'
         : 'Premiere не ответил вовремя, операция могла ещё идти. Не повторяй её, сначала посмотри таймлайн (premiere_timeline).' })
     );
