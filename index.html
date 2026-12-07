@@ -914,11 +914,19 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
 
   // бесплатные: справа настоящее окно KE Studio с тем продуктом, что выбран
   var fBody = document.getElementById('freeBody'), fLis = fBody.querySelectorAll('li'), fImgs = document.querySelectorAll('#freeShot img'), fTabs = document.querySelectorAll('#freeTabs button');
+  // 07.12 его слова: «кучу времени всё подгружается» (скрин: пустая рамка у KE Script): снимки окон качаются заранее, за два экрана до блока,
+  // а новый снимок показывается, только когда он загрузился; до того стоит прежний
+  function warm(fig) { new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { [].forEach.call(fig.querySelectorAll('img'), function (i) { i.loading = 'eager'; }); o.disconnect(); } }, { rootMargin: '200% 0px' }).observe(fig); }
+  function showImg(imgs, k, isCur) { var t = [].filter.call(imgs, function (x) { return x.dataset.s === k; })[0]; if (!t) return;
+    var go = function () { if (isCur()) [].forEach.call(imgs, function (x) { x.classList.toggle('on', x === t); }); };
+    if (t.complete && t.naturalWidth) go(); else { t.loading = 'eager'; t.addEventListener('load', go, { once: true }); } }
+  warm(document.getElementById('freeShot')); warm(document.getElementById('ksShot'));
+  var fCur = 'glow', ksCur = 'script';
   function shot(k, markHas) {
     if (!document.querySelector('#freeShot img[data-s="' + k + '"]')) return;
     if (markHas && innerWidth > 900) fBody.classList.add('has');
     [].forEach.call(fLis, function (x) { x.classList.toggle('on', x.dataset.s === k); });
-    [].forEach.call(fImgs, function (x) { x.classList.toggle('on', x.dataset.s === k); });
+    fCur = k; showImg(fImgs, k, function () { return fCur === k; });
     freeDesc();
     [].forEach.call(fTabs, function (x) {
       var on = x.dataset.s === k;
@@ -940,7 +948,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
 
   // 07.12 раздел KE Script: пункт под мышью, в середине экрана или нажатый показывает свой снимок; на телефоне пилюли над текстом
   var ksLis = document.querySelectorAll('#ksList li[data-s]'), ksImgs = document.querySelectorAll('#ksShot img'), ksTabs = document.querySelectorAll('#ksTabs button');
-  function ksShot(k) { [ksLis, ksImgs, ksTabs].forEach(function (L) { [].forEach.call(L, function (x) { x.classList.toggle('on', x.dataset.s === k); }); }); }
+  function ksShot(k) { ksCur = k; [ksLis, ksTabs].forEach(function (L) { [].forEach.call(L, function (x) { x.classList.toggle('on', x.dataset.s === k); }); }); showImg(ksImgs, k, function () { return ksCur === k; }); }
   var ksIO = new IntersectionObserver(function (es) { if (innerWidth <= 900) return; es.forEach(function (e) { if (e.isIntersecting) ksShot(e.target.dataset.s); }); }, { rootMargin: '-42% 0px -42% 0px' });
   [].forEach.call(ksLis, function (li) { ksIO.observe(li); li.addEventListener('mouseenter', function () { if (innerWidth > 900) ksShot(li.dataset.s); }); li.addEventListener('click', function () { ksShot(li.dataset.s); }); });
   [].forEach.call(ksTabs, function (b) { b.addEventListener('click', function () { ksShot(b.dataset.s); }); });
