@@ -170,7 +170,9 @@ const IC = {
   antigravity: '<span class="s-ic s-brand"><img src="logo-antigravity.svg" alt=""></span>',
   // 17.11 его слова: «иконки инструментов и ключа в нашем стиле, чтобы не выглядели настолько обычно». Как значки эффектов: тёмная плитка,
   // предмет со светом, при наведении на строку оживает. Инструменты = три ползунка настройки, ключ = золотой ключ
-  hub: '<span class="s-ic s-lang"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10h17"/></svg></span>',
+  // 07.12 его слова: «в настройках иконка еще есть, ее тоже нужно поменять на мозг»; графитовый на тёмной плитке «слишком незаметно»:
+  // тот же мозг, что у папки KE Hub, только серебряный, как светлые значки рядом
+  hub: '<span class="s-ic s-brand s-hub"><img src="ke-hub-light.png" alt=""></span>',
   tools: '<span class="s-ic s-tools"><i></i><i></i><i></i></span>',
   key: '<span class="s-ic s-key"><svg viewBox="0 0 24 24"><defs><linearGradient id="kg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient></defs><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg></span>',
   // 24.11 его слова: «сделать им нормальную иконку… чтобы как остальные были»: та же тёмная плитка, что у «Языка» и «Инструментов»
@@ -323,7 +325,7 @@ function drawSetup() {
   // 18.11 его слова: «активированная версия с полным доступом называется теперь KE Studio Pro, а бесплатная версия просто KE Studio»
   $('brand').classList.toggle('pro', !!S.key.ok); document.title = S.key.ok ? 'KE Studio Pro' : 'KE Studio';
   try { localStorage.setItem('ke.pro', S.key.ok ? '1' : '0'); } catch (e) {}   // заставка и шапка при следующем запуске сразу с верным названием
-  $('brand').setAttribute('aria-label', S.key.ok ? 'KE Studio Pro: KirillEditor Studio Pro' : 'KE Studio: KirillEditor Studio');
+  $('brand').setAttribute('aria-label', S.key.ok ? 'KE Studio Pro' : 'KE Studio');
   if (window.KE_LOOK) KE_LOOK.apply(!!S.key.ok);   // тема и значок Pro (look.js); без ключа обычный вид
   $('studioNew').hidden = !(S.studio && S.studio.update);   // 17.11: вышла новая версия самой программы
   $('studioNew').textContent = 'Вышла новая версия · ' + (S.studio && S.studio.self ? 'Обновить' : 'Скачать');
@@ -332,7 +334,7 @@ function drawSetup() {
 // Сводка обновлений (17.11, его слова: «сводка обновлений… мы поправили… добавили функцию такую-то»). Записи в news.js, номер = последнее
 // число версии. Окно тихое: показывается само один раз после обновления, в остальное время по ссылке «что нового» в «Настройке»
 const verN = () => +String(S && S.version || '').split('.').pop() || 0;
-const verOf = (n) => String(S.version).split('.').slice(0, -1).concat(n).join('.');
+const verOf = (n) => (n <= 45 ? '0.1.' + n : String(S.version).split('.').slice(0, -1).concat(n).join('.'));   // 07.12: с выпуска 46 версия 0.2, прежние выпуски были 0.1.n
 const newsFor = () => (window.NEWS || []).filter((x) => x.n <= verN());
 function showNews() {
   const list = newsFor(); if (!list.length) return;
@@ -555,14 +557,7 @@ const autoCheck = () => { if (Date.now() - lastAuto < 65000 || !quietNow()) retu
 setInterval(autoCheck, 5 * 60000);
 addEventListener('focus', autoCheck);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) autoCheck(); });
-// 17.11 его слова: «при нажатии на иконку KE Studio слово KE плавно и дорого трансформировалось (разъезжалось) в Kirilleditor Studio».
-// Буквы K и E стоят на месте, между ними выезжают «irill» и «ditor»; через 5 с имя собирается обратно, второй клик собирает сразу
-{
-  const br = $('brand'); let t = 0;
-  const flip = () => { clearTimeout(t); if (br.classList.toggle('open')) t = setTimeout(() => br.classList.remove('open'), 5000); };
-  br.addEventListener('click', flip);
-  br.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
-}
+// 07.12 его слова: «убрать вот эту анимацию… чтобы всегда было KE Studio. И чтобы там не появлялось Kirill Editor»: раскрытие имени по клику (17.11) убрано
 if (/[?&]tab=setup\b/.test(location.search)) document.querySelector('[data-tab=setup]').click();   // сменили язык: окно открылось заново на «Настройке»
 $('wMin').addEventListener('click', () => A.win('min'));
 $('proTop').addEventListener('click', () => { openKey(); $('keyTg').click(); });

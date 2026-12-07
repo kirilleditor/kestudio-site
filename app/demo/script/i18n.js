@@ -484,6 +484,44 @@
     "{} изменение": "{} change",
     "{} изменения": "{} changes",
     "{} изменений": "{} changes",
+    // ---- 06.12: разбор готового сценария и «Скопировать» ----
+    "Разбор": "Review",
+    "Найти слабые места": "Find weak spots",
+    "Разобрать заново": "Review again",
+    "Прочитает готовый сценарий как зритель: где уйдёт, что непонятно, где затянуто. По каждому месту цитата и как поправить.": "Reads the finished script like a viewer: where they leave, what's unclear, what drags. Each spot comes with a quote and a fix.",
+    "Разбирать пока нечего.": "Nothing to review yet.",
+    "Весь текст по блокам: главы, таймкоды, экран. В режиме «Только речь» только речь": "All text in blocks: chapters, timecodes, screen. In Speech only mode, just the speech",
+    "Скопировал только речь": "Copied the speech only",
+    "Скопировал весь сценарий по блокам": "Copied the whole script in blocks",
+    "Сценария нет": "No script",
+    // ---- 06.12: «Готовые сценарии», вид из 10 макетов ----
+    "Список": "List",
+    "Доска": "Board",
+    "Карточки": "Cards",
+    "Главный": "Focus",
+    "Следующий к съёмке": "Next to shoot",
+    "Отправить на разбор": "Send for review",
+    "На разбор": "Review",
+    "Открыть": "Open",
+    "Двойной щелчок: открыть сценарий": "Double-click to open the script",
+    "Закрыть (Esc)": "Close (Esc)",
+    "Читаю сценарий…": "Reading the script…",
+    "Разбора ещё нет": "No review yet",
+    "Нейросеть прочитает сценарий как зритель: где уйдёт, что непонятно, где затянуто, и как поправить": "The AI reads the script like a viewer: where they leave, what's unclear, what drags, and how to fix it",
+    "Скопировал сценарий по блокам": "Copied the script in blocks",
+    "Сценарий ещё читается": "The script is still loading",
+    "Пусто": "Empty",
+    "Разбор · {}": "Review · {}",
+    "Превью": "Preview",
+    "Строки списка": "List rows",
+    "Плотно: только названия": "Compact: titles only",
+    "Свободно": "Roomy",
+    "Плотно": "Compact",
+    "Основное": "General",
+    "Персонализация": "Personalization",
+    "Проекты": "Projects",
+    "Так выглядят «Готовые сценарии»": "This is how Finished scripts look",
+    "Основной: список, сценарий и разбор справа": "Default: list with a side panel",
   };
   const RU = /^(ru|be|kk|ky|tg|uz)\b/i, WEB = typeof document !== 'undefined';
   const ok = (l) => l === 'ru' || l === 'en';
@@ -517,7 +555,10 @@
   if (typeof module === 'object' && module.exports) { module.exports = API; return; }   // test/i18n.test.js
 
   const ATTRS = ['title', 'aria-label', 'placeholder'], SKIP = '[data-i18n-skip], script, style, textarea, canvas';   // у textarea переводим только подсказку (placeholder)
-  function doText(n) { const p = n.parentElement; if (!p || p.closest(SKIP)) return; const v = n.nodeValue, t = tr(v); if (t !== v) n.nodeValue = t; }
+  // 07.12 его «да, почини»: словарь переводил куски русского сценария при английском окне (шаблон «{} из {}» дал «сценарий of нейросети»).
+  // Текст автора и нейросети (сценарий, хуки, идея, разбор, живой текст) не переводим; подписи меток внутри него («Экран», «Проверь:») переводим
+  const CONTENT = '.body, #live, .mv, .rd-h h2, .rp-ch h4, .rp-rs h4, .rhook, h1[data-ed]', LABELS = '.dir > span > b, .ask > b, .say .lab, button';
+  function doText(n) { const p = n.parentElement; if (!p || p.closest(SKIP) || (p.closest(CONTENT) && !p.closest(LABELS))) return; const v = n.nodeValue, t = tr(v); if (t !== v) n.nodeValue = t; }
   function doAttr(el, a) { const v = el.getAttribute(a); if (v == null || el.closest('[data-i18n-skip]')) return; const t = tr(v); if (t !== v) el.setAttribute(a, t); }
   function dom(root) {
     if (lang === 'ru' || !root) return root;

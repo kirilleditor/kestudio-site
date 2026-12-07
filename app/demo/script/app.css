@@ -1029,8 +1029,8 @@ details.about:not([open]) { display: none; }
 .ask-dock.open::before { opacity: 1; }
 .ask-wrap { align-items: center; }
 .ask-wrap > * { width: 100%; }
-.ask-bar { height: 48px; box-sizing: border-box; overflow: hidden; transition: width .6s cubic-bezier(.3,.1,.1,1), border-radius .6s cubic-bezier(.3,.1,.1,1), padding .6s cubic-bezier(.3,.1,.1,1), background-color .3s, border-color .2s; }
-.ask-dock:not(.open) .ask-bar { width: 48px; padding: 0 11px; gap: 0; border-radius: 24px; cursor: pointer; background: color-mix(in srgb, var(--menu) 80%, transparent); border-color: rgba(var(--w),.1);
+.ask-bar { min-height: 48px; box-sizing: border-box; overflow: hidden; transition: width .6s cubic-bezier(.3,.1,.1,1), border-radius .6s cubic-bezier(.3,.1,.1,1), padding .6s cubic-bezier(.3,.1,.1,1), background-color .3s, border-color .2s; }
+.ask-dock:not(.open) .ask-bar { width: 48px; height: 48px; padding: 0 11px; gap: 0; border-radius: 24px; cursor: pointer; background: color-mix(in srgb, var(--menu) 80%, transparent); border-color: rgba(var(--w),.1);
   -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(0,0,0,.18), 0 10px 30px -14px rgba(0,0,0,.7); }
 .ask-dock:not(.open) .ask-bar:hover { border-color: rgba(var(--w),.26); }
 .ask-logo { flex: none; width: 24px; height: 24px; margin: 0 4px 0 2px; border-radius: 7px; object-fit: contain; transition: margin .6s cubic-bezier(.3,.1,.1,1), filter .3s, opacity .3s; }
@@ -1040,9 +1040,177 @@ details.about:not([open]) { display: none; }
 .ask-dock:not(.open) .ask-bar input { flex: 0 0 0; width: 0; padding: 0; opacity: 0; transition: none; }
 .ask-go { transition: opacity .3s .18s; }
 .ask-dock:not(.open) .ask-go { width: 0; opacity: 0; pointer-events: none; transition: none; }
+/* 06.12 вечер: поле «Попросить» растёт под длинный наговор, рядом микрофон (та же диктовка, что в поле идеи) */
+.ask-bar textarea { flex: 1; min-width: 0; height: 34px; max-height: 116px; padding: 7px 0; white-space: pre-wrap; overflow-wrap: anywhere; border: 0; outline: 0; resize: none; background: none; color: var(--text); font: 500 15px/20px var(--sans); overflow-y: auto; transition: opacity .3s .18s; }
+.ask-bar textarea::placeholder { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ask-bar textarea.live { color: var(--muted); }
+.ask-dock:not(.open) .ask-bar textarea { flex: 0 0 0; width: 0; height: 0; padding: 0; opacity: 0; transition: none; }
+.ask-mic { flex: none; width: 34px; height: 34px; border-radius: 11px; border: 0; display: grid; place-items: center; cursor: pointer; background: none; color: var(--muted); transition: opacity .3s .18s, background-color .2s, color .2s; }
+.ask-mic:hover { background: rgba(var(--w),.1); color: var(--text); }
+.ask-mic .bi { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ask-mic.rec { background: rgba(var(--w),.92); color: var(--on); animation: micpulse 1.6s ease-in-out infinite; }
+.ask-dock:not(.open) .ask-mic { width: 0; opacity: 0; pointer-events: none; transition: none; }
+/* 06.12 вечер, два его замечания подряд. Скриншот с красными линиями: «сценарий не по центру… непропорционально» (строка «Попросить»
+   стояла по центру окна, а колонка сценария левее, из-за списка глав справа). И потом: «мне надо, чтобы всё было идеально ровно: нажимаешь
+   на идею, хуки, к съёмке, сценарий: всё ровно… чтобы не было скачка между хуком и сценарием, что там бац, и всё смещается».
+   Решение: колонка текста стоит по центру окна на ВСЕХ вкладках, список глав не сдвигает её, а встаёт справа от неё в свободное поле.
+   Сетка страницы со списком глав: [поле] [колонка] [поле], главы в правом поле. Места справа меньше, чем нужно главам: список сужается
+   до таймкодов (см. ниже). Строка «Попросить» всегда под колонкой: одна сетка
+   на всех вкладках. Ворота: test/ask-align.js (края строки и колонки, колонка на одном месте на всех вкладках) */
+#main { container: main / inline-size; }
+.page:not(.solo) { grid-template-columns: minmax(0, 1fr) minmax(0, var(--col)) minmax(0, 1fr); gap: 0; }
+.page:not(.solo) > .col { grid-column: 2; min-width: 0; }
+.page:not(.solo) > .toc { grid-column: 3; display: none; justify-self: start; margin-left: 32px; width: min(250px, calc(100% - 32px)); }
+/* поле справа уже, чем нужно полному списку глав (окно примерно 1420–1620 px): список остаётся, но узкий, одними таймкодами,
+   название главы в подсказке при наведении. Ещё уже: списка сбоку нет (как и раньше на окнах до 1320 px) */
+@container main (min-width: 1168px) { .page:not(.solo) > .toc { display: flex; width: 64px; margin-left: 28px; } .page:not(.solo) > .toc button { grid-template-columns: minmax(0, 1fr); } .page:not(.solo) > .toc button > span:not(.tc) { display: none; } }
+@container main (min-width: 1364px) { .page:not(.solo) > .toc { width: min(250px, calc(100% - 32px)); margin-left: 32px; } .page:not(.solo) > .toc button { grid-template-columns: 46px minmax(0, 1fr); } .page:not(.solo) > .toc button > span:not(.tc) { display: inline; } }
+.ask-dock { display: grid; grid-template-columns: minmax(0, var(--col)); justify-content: center; padding-left: 40px; padding-right: 40px; }   /* поля как у .page при ширине от 981 px */
+.ask-wrap { grid-column: 1; width: auto; margin: 0; }
+@media (max-width: 980px) { .ask-dock { padding-left: 36px; padding-right: 36px; } }
+.ask-bar.tall { align-items: flex-end; }
+.ask-bar.tall .ask-logo { margin-bottom: 5px; }
+/* 06.12 вечер: замена текста после «Беру»: прежний растворяется вверх, новый проявляется слева направо, под ним гаснет мягкая подсветка */
+.fx-ghost { position: absolute; z-index: 2; pointer-events: none; color: var(--muted); white-space: pre-wrap; overflow: hidden; animation: fxOut .62s cubic-bezier(.4,0,.2,1) both; }
+@keyframes fxOut { from { opacity: .9; filter: blur(0); transform: translateY(0); } to { opacity: 0; filter: blur(7px); transform: translateY(-9px); } }
+.fx-in { animation: fxIn .95s cubic-bezier(.16,1,.3,1) both, fxGlow 2.3s ease-out both; border-radius: 8px; }
+@keyframes fxIn { from { opacity: 0; filter: blur(8px); clip-path: inset(0 100% 0 0); transform: translateY(6px); } 60% { opacity: 1; filter: blur(0); } to { opacity: 1; filter: blur(0); clip-path: inset(0 -2% 0 -2%); transform: none; } }
+@keyframes fxGlow { 0%, 35% { background-color: rgba(var(--w),.09); box-shadow: 0 0 0 6px rgba(var(--w),.09); } 100% { background-color: transparent; box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .fx-ghost { display: none; } .fx-in { animation: none; } .ask-mic.rec { animation: none; } }
 .ask-dock:not(.open) .ask-sug, .ask-dock:not(.open) .ask-slot { display: none; }
 .ask-dock.open .ask-sug { animation: askIn .35s .2s cubic-bezier(.16,1,.3,1) both; }
 @media (prefers-reduced-motion: reduce) { .ask-bar, .ask-logo, .ask-dock::before { transition: none; } }
 .acts .main-btn.act { color: var(--on); }
 .lock-b .ghost.big { height: 42px; padding: 0 22px; font-size: 14.5px; border-radius: 12px; }
 .ask-dock.open .ask-logo { cursor: pointer; }
+
+/* ---- «Готовые сценарии» 06.12: его выбор из 10 макетов (макеты/готовые 06.12): «Шторка» основной, ещё «Доска», «Карточки», «Главный» ---- */
+:root { --st-shoot: #4cc38a; --st-review: #f0a43c; --st-draft: #e5534b; }
+.sdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--st-shoot); }
+.sdot.s-review { background: var(--st-review); } .sdot.s-draft { background: var(--st-draft); }
+.page.rdy2 { transition: padding .28s cubic-bezier(.2,.8,.2,1); }
+.page.rdy2 .col { gap: 18px; }
+.page.solo.rdy2.wide { grid-template-columns: minmax(0, 1240px); }
+.page.rdy2.dr { padding-right: calc(min(560px, 42vw) + 40px); }
+.rdy-h { display: flex; align-items: center; gap: 12px; }
+.rdy-h h1 { margin: 0; }
+.rdy-n { color: var(--soft); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; align-self: flex-end; padding-bottom: 6px; }
+.rdy-h .grow, .rpane .grow, .rc9 .grow, .rf6 .grow { flex: 1; }
+.rdy-look button { height: 28px; padding: 0 12px; font-size: 12.5px; }
+.rdy-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.rdy-tabs button { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--muted); font: 600 13px var(--sans); cursor: pointer; transition: background-color .15s, color .15s; }
+.rdy-tabs button:hover { color: var(--text); }
+.rdy-tabs button[aria-pressed="true"] { background: rgba(var(--w), .1); color: var(--text); border-color: transparent; }
+.rdy-tabs button:disabled { opacity: .35; cursor: default; }
+.rdy-tabs i { font-style: normal; color: var(--soft); font-variant-numeric: tabular-nums; }
+/* строка: кружок, название и начало хука, справа одно место на длину и кнопки */
+.rl { padding: 6px; display: flex; flex-direction: column; }
+.rr { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 14px 14px 14px 18px; border-radius: 12px; }
+.rr:hover, .rr.on { background: rgba(var(--w), .06); }
+.rr + .rr { box-shadow: inset 0 1px 0 var(--line); }
+.rr:hover + .rr, .rr.on + .rr { box-shadow: none; }
+.rr-t { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rr-t b { font-size: 15.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rr-t small { font-size: 13.5px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rs { display: grid; justify-items: end; align-items: center; min-width: 68px; }
+.rs > * { grid-area: 1 / 1; transition: opacity .15s; }
+.rs-len { color: var(--soft); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rs-a { display: inline-flex; gap: 2px; opacity: 0; pointer-events: none; }
+.rcard:hover .rs-a, .rcard:focus-within .rs-a { opacity: 1; pointer-events: auto; }
+.rcard:hover .rs .rs-len, .rcard:focus-within .rs .rs-len { opacity: 0; }
+.rib { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 9px; background: none; color: var(--muted); cursor: pointer; }
+.rib:hover { background: rgba(var(--w), .1); color: var(--text); }
+.rib .bi, .rpane .ghost .bi, .rc9 .ghost .bi, .rf6 .ghost .bi { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rpane .ghost, .rc9 .ghost, .rf6 .ghost { height: 34px; padding: 0 14px; font-size: 13px; gap: 8px; }
+/* шторка справа: сценарий или разбор */
+.rpane { position: fixed; top: 52px; right: 16px; bottom: 16px; width: min(560px, 42vw); z-index: 30; overflow: auto; padding: 26px 30px 30px; display: flex; flex-direction: column; gap: 14px;
+  background: var(--menu); box-shadow: -20px 0 60px rgba(0,0,0,.35); animation: rpIn .28s cubic-bezier(.2,.8,.2,1); }
+.rpane.still { animation: none; }
+@keyframes rpIn { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.rp-h { display: flex; align-items: center; gap: 2px; }
+.rp-st { height: 32px; gap: 9px; font-size: 13px; }
+.rp-st .menu { top: calc(100% + 8px); bottom: auto; left: 0; right: auto; }
+.rp-st .menu button > span { display: inline-flex; align-items: center; gap: 10px; }
+.rp-st .menu button.on { color: var(--text); }
+.rp-t { margin: 0; font-size: 26px; line-height: 1.15; letter-spacing: -.01em; }
+.rp-m { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: var(--soft); font-size: 13.5px; font-weight: 600; }
+.rp-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.rp-sw { align-self: flex-start; }
+.rp-sw button { height: 30px; padding: 0 14px; font-size: 13px; }
+.rp-body { display: flex; flex-direction: column; gap: 4px; }
+.rp-body .body { font-size: 15.5px; }
+.rp-ch { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px; padding: 16px 0; }
+.rp-ch + .rp-ch { box-shadow: inset 0 1px 0 var(--line); }
+.rp-ch .tc { color: var(--soft); font-weight: 700; font-size: 13px; padding-top: 3px; }
+.rp-ch h4, .rp-rs h4 { margin: 0 0 6px; font-size: 16.5px; }
+.rp-rs { padding: 16px 18px; border-radius: 14px; background: rgba(var(--w), .04); }
+.rp-rs + .rp-rs { margin-top: 8px; }
+.rp-rs.weak { box-shadow: inset 3px 0 0 var(--st-review); }
+.rp-again { align-self: flex-start; margin-top: 12px; }
+.rp-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px 0; }
+.rp-empty b { font-size: 17px; }
+.rp-empty span { color: var(--muted); font-size: 14.5px; line-height: 1.5; margin-bottom: 8px; }
+.rp-soft { color: var(--soft); }
+/* Доска */
+.rb3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.rb3-c { display: flex; flex-direction: column; gap: 10px; }
+.rb3-h { display: flex; align-items: center; gap: 10px; padding: 0 6px 6px; font-size: 14px; }
+.rb3-h i { font-style: normal; color: var(--soft); font-weight: 700; }
+.rb3-k { padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 8px; }
+.rb3-k:hover, .rb3-k.on { border-color: rgba(var(--w), .22); }
+.rb3-k b { font-size: 15.5px; }
+.rb3-k p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rb3-f { display: flex; justify-content: flex-start; min-height: 32px; }
+.rb3-f .rs { justify-items: start; }
+.rb3-0 { color: var(--soft); font-size: 13px; padding: 18px 6px; }
+/* Карточки */
+.rc9 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.rc9-k { padding: 24px 26px 18px; display: flex; flex-direction: column; gap: 14px; }
+.rc9-k:hover, .rc9-k.on { border-color: rgba(var(--w), .22); }
+.rc9-t { display: flex; align-items: center; gap: 12px; }
+.rc9-t b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc9-p { margin: 0; color: var(--read); font-size: 15px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; min-height: 4.8em; }
+.rc9-f { display: flex; align-items: center; gap: 8px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--line); }
+/* Главный */
+.rf6 { padding: 34px 36px; display: flex; flex-direction: column; gap: 12px; }
+.rf6-l { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.rf6 h2 { margin: 4px 0 0; font-size: 38px; line-height: 1.1; letter-spacing: -.015em; }
+.rf6 p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.5; max-width: 640px; }
+.rf6-f { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+@media (max-width: 1100px) { .rb3, .rc9 { grid-template-columns: minmax(0, 1fr); } .page.rdy2.dr { padding-right: 48px; } }
+
+/* ---- «Настройки» 07.12: вкладки «Основное / Персонализация», справа живой просмотр «Готовых» (его «чтобы сразу можно было посмотреть») ---- */
+.s-tabs { align-self: flex-start; margin: 4px 0 6px; }
+.s-tabs button { height: 32px; padding: 0 16px; font-size: 13px; }
+.s-page.pz { max-width: 1320px; }
+.pz-g { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.pz-c { display: flex; flex-direction: column; gap: 10px; }
+.pz-it { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; border-radius: var(--r); background: var(--glass); border: 1px solid var(--line); }
+.pz-ht { display: flex; align-items: center; gap: 14px; }
+.pz-ht .rt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pz-ht b { font-size: 15px; }
+.pz-ht small { color: var(--soft); font-size: 13px; }
+.pz-it > .seg { align-self: flex-start; }
+.pz-it > .seg button { height: 30px; padding: 0 12px; font-size: 12.5px; }
+/* превью: та же высота, что столбец настроек; «Превью» по центру сверху, окно вписано и стоит по центру */
+.pz-p { display: flex; flex-direction: column; padding: 14px 18px 18px; min-height: 480px; }
+.pz-lab { text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--soft); padding-bottom: 12px; }
+.pz-prev { position: relative; flex: 1; overflow: hidden; }
+.pz-in { position: absolute; left: 0; top: 0; width: 1180px; height: 760px; transform-origin: 0 0; pointer-events: none; overflow: hidden; border-radius: 22px; border: 2px solid var(--line); background: var(--bg); }
+.pz-in .page { padding-top: 18px; }
+.pz-in .rpane { position: absolute; top: 14px; right: 14px; bottom: 14px; width: 440px; animation: none; }
+.pz-in .page.rdy2.dr { padding-right: 490px; }
+/* превью: заготовки без текста на свободных местах, числа во вкладках не показываем (с заготовками они не его) */
+.pz-in [hidden] { display: none !important; }
+.pz-in .rdy-n, .pz-in .rdy-tabs i, .pz-in .rb3-h i { visibility: hidden; }
+.pz-in .rc9 { grid-auto-rows: 1fr; }   /* заготовки той же высоты, что настоящие карточки */
+.pz-in [data-rsel^="~pz"] { pointer-events: none; }
+.pz-in .rr[data-rsel^="~pz"] .rr-t > b, .pz-in .rb3-k[data-rsel^="~pz"] > b, .pz-in .rc9-k[data-rsel^="~pz"] .rc9-t > b { display: flex; flex-direction: column; gap: 9px; width: 100%; }
+.pz-in [data-rsel^="~pz"] b::before, .pz-in .rr[data-rsel^="~pz"] b::after, .pz-in .rb3-k[data-rsel^="~pz"] b::after { content: ''; display: block; height: 10px; width: 42%; border-radius: 6px; background: rgba(var(--w), .13); }
+.pz-in .rr[data-rsel^="~pz"] b::after, .pz-in .rb3-k[data-rsel^="~pz"] b::after { width: 70%; height: 8px; background: rgba(var(--w), .07); }
+.pz-in .rc9-k[data-rsel^="~pz"] .rc9-p::before { content: ''; display: block; height: 8px; width: 92%; margin-top: 6px; border-radius: 6px; background: rgba(var(--w), .07); box-shadow: 0 18px 0 rgba(var(--w), .07), 0 36px 0 rgba(var(--w), .07); }
+.pz-in .rc9-k[data-rsel^="~pz"] .rc9-f, .pz-in [data-rsel^="~pz"] .rs-a { visibility: hidden; }
+/* плотные строки «Готовых» */
+.rdy2.dense .rr { padding-top: 11px; padding-bottom: 11px; }
+.rdy2.dense .rr-t small { display: none; }
+@media (max-width: 1200px) { .pz-g { grid-template-columns: minmax(0, 1fr); } .pz-p { position: static; } }

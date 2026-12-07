@@ -164,7 +164,7 @@ function timeline(d) {
 // ширина кусков: стиль ставится из кода, атрибут style в разметке запрещён правилами окна (CSP)
 function sizeTimeline() { document.querySelectorAll('.tl-bar [data-w]').forEach((b) => { b.style.flexGrow = b.dataset.w; }); }
 
-const tocBtns = (items) => items.map((c, j) => `<button data-ch="${j}" data-toc="${j}"><span class="tc">${esc(c.tc || String(j + 1))}</span><span>${esc(c.title)}</span></button>`).join('');
+const tocBtns = (items) => items.map((c, j) => `<button data-ch="${j}" data-toc="${j}" title="${esc(c.title)}"><span class="tc">${esc(c.tc || String(j + 1))}</span><span>${esc(c.title)}</span></button>`).join('');
 let TOP = '';   // шаги проекта над любым видом внутри проекта
 const page = (col, toc, cc = '') => toc
   ? `<div class="page ${cc}"><article class="col">${TOP}${col}</article><aside class="toc"><h4>Главы</h4>${toc}</aside></div>`
@@ -191,14 +191,16 @@ const MIC = '<svg class="bi" viewBox="0 0 24 24"><rect x="9" y="3" width="6" hei
 const ACTS = [
   ['script', 'doc', 'Сценарий', 'Хук, главы, хронометраж, что на экране'],
   ['hooks', 'hook', 'Хуки', '5 вариантов: ясные, с интригой, дерзкий'],
-  ['think', 'compass', 'Разбор идеи', 'Для кого, что поймёт, 3 подачи'],
 ];
 // 04.12 его «в хуках видеть, нравится или не нравится… как в раскадровках: лайк, дизлайк, пойдёт»: оценка уходит на полку вкуса,
 // нейросеть видит полки в каждом промпте. Повторный щелчок снимает оценку
 const RATE = [['good', 'Нравится'], ['ok', 'Пойдёт'], ['bad', 'Не то']];
 const RATE_ERR = { empty: 'В этом хуке одни ремарки, оценивать нечего', broken: 'Файл оценок «_вкус.json» повреждён. Новые оценки не пишу, чтобы не стереть прежние: поправь или удали его в папке проектов', write: 'Оценка не сохранилась: нет доступа к папке проектов' };
 const rateSeg = (j) => (window.api.rate && MK[j] !== false ? `<div class="seg rate" role="group" aria-label="Оценка хука">${RATE.map(([k, t]) => `<button data-rate="${j}" data-mark="${k}" aria-pressed="${MK[j] === k}">${t}</button>`).join('')}</div>` : '');
-const ACT_T = { script: 'Сценарий', hooks: 'Хуки', think: 'Разбор идеи' };
+// 06.12 его слова: «разбор нужно делать под уже готовый сценарий… не должен быть во вкладке «Новая идея»»: «Разбор идеи» убран,
+// разбор готового сценария живёт в шторке «Готовых» (выбор 06.12). Старый выбор «think» в памяти окна = «Сценарий»
+const ACT_T = { script: 'Сценарий', hooks: 'Хуки' };
+const actOf = () => { const a = store.get('ks-act', 'script'); return ACT_T[a] ? a : 'script'; };
 const DOWN = '<svg viewBox="0 0 12 12"><path d="m3 4.5 3 3 3-3"/></svg>';
 const UP = '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 const LOGO = { claude: 'logo-claude.webp', codex: 'logo-codex.webp', agy: 'logo-antigravity.svg' };   // настоящие знаки, как в KE Studio
@@ -208,7 +210,7 @@ const brainModel = () => (S && S.brains[brainKey()] ? S.brains[brainKey()].model
 const chip = (attr, cur0, opts) => `<span class="chip" data-chip>${esc(opts[cur0])}${DOWN}<span class="menu">${Object.entries(opts).map(([k, t]) => `<button ${attr}="${k}" class="${k === cur0 ? 'on' : ''}">${esc(t)}</button>`).join('')}</span></span>`;
 const actBtns = (attr) => `<div class="acts">${ACTS.map(([id, , t], i) => `<button class="${i ? 'ghost' : 'main-btn'} act" ${attr}="${id}">${t}</button>`).join('')}</div>`;   // 06.12 аудит: без подписи под каждой кнопкой
 function homeView() {
-  const fmt = store.get('ks-fmt', 'reels'), act = store.get('ks-act', 'script');
+  const fmt = store.get('ks-fmt', 'reels'), act = actOf();
   // 04.12 его «впервые здесь я нажимаю, и вообще ничего не понятно»: пока своих проектов нет, одна строка зачем и пример с подсказками
   const fresh = !H.projects.some((p) => !p.example);
   return `<div class="b-home">${fresh ? '<div class="b-hh"><h1>Что снимаем?</h1><p class="b-sub">Наговори мысль, получишь хуки и сценарий твоим голосом. Чем больше оцениваешь, тем точнее он пишет</p></div>' : '<h1>Что снимаем?</h1>'}
@@ -306,15 +308,45 @@ function ownRow() {
 }
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const row = (ic, t, sub, right, cls = '', attr = '') => `<div class="row ${cls}"${attr}><span class="ic">${ic}</span><div class="rt"><b>${t}</b><small>${sub}</small></div><div class="r">${right}</div></div>`;
+// 07.12 его слова: «вкладку в самом KE Script… персонализация, и там бы… настраивалось и цвета, и все вот эти вот колонки»; «важно, чтобы сразу
+// можно было посмотреть… не переключаться бесконечно… с персонализацией на готовые сценарии»: две вкладки, справа живой просмотр «Готовых»
+let setTab = store.get('ks-set-tab', 'main');
+const SET_TABS = [['main', 'Основное'], ['look', 'Персонализация']];
+const pzRow = (ic, t, sub, ctrl) => `<div class="pz-it"><div class="pz-ht"><span class="ic">${ic}</span><div class="rt"><b>${t}</b><small>${sub}</small></div></div>${ctrl}</div>`;
+function pzPreview() {   // настоящий вид «Готовых» уменьшенным: в основном виде с открытой шторкой, чтобы видно было и её
+  // 07.12 его «превью огромное, а готовые сценарии его не заполняют… куча пустого… обрезано»: пока готовых мало, свободные места
+  // занимают серые строки-заготовки без текста (не выдуманные сценарии); что не влезает целиком, pzFit прячет, а не режет
+  const real = H.projects.filter((p) => p.approved), was = rdySel, keep = H.projects;
+  const ghosts = Array.from({ length: real.length ? Math.max(0, 21 - real.length) : 0 }, (_, i) => ({ dir: '~pz' + i, name: '', hook: '', len: '', format: '', ghost: true, approved: { status: ST_ORD[i % 3], rating: 0, at: i } }));
+  H.projects = keep.concat(ghosts);
+  rdySel = rdyLook === 'list' && real[0] ? real[0].dir : '';
+  const html = readyView(); rdySel = was; H.projects = keep;
+  return `<div class="pz-p card"><div class="pz-lab">Превью</div><div class="pz-prev" aria-hidden="true" inert><div class="pz-in">${html}</div></div></div>`;
+}
+function pzFit() {   // окно превью той же формы, что его место (без полей); строки и карточки, что не влезают целиком, прячем снизу вверх
+  const box = document.querySelector('.pz-prev'), inn = box && box.querySelector('.pz-in'); if (!inn) return;
+  const W = box.clientWidth, Hh = box.clientHeight, k = W / 1180, ih = Math.round(Hh / k);
+  inn.style.height = ih + 'px'; inn.style.transform = `scale(${k})`;
+  const items = [...inn.querySelectorAll('.rr, .rb3-k, .rc9-k')]; items.forEach((e) => { e.hidden = false; });
+  const bk = [...inn.querySelectorAll('.rb3-k')], bh = Math.max(0, ...bk.map((e) => e.offsetHeight)); bk.forEach((e) => { e.style.minHeight = bh + 'px'; });   // доска: заготовки той же высоты, что настоящие
+  const lim = inn.getBoundingClientRect().top + (ih - 24) * k;
+  for (let i = items.length - 1; i >= 0; i--) if (items[i].getBoundingClientRect().bottom > lim) items[i].hidden = true;
+}
+window.addEventListener('resize', () => { if (cur === 'settings') pzFit(); });
 function settingsView() {
   const s = S || { brains: {} };
+  const tabs = `<div class="seg s-tabs" role="tablist">${SET_TABS.map(([k, t]) => `<button data-set-tab="${k}" aria-pressed="${setTab === k}">${t}</button>`).join('')}</div>`;
+  if (setTab === 'look') return `<div class="s-page pz">${tabs}<div class="pz-g"><div class="pz-c">
+    ${pzRow(SI.theme, 'Тема', 'Цвета как в KE Studio: ' + THEMES.find(([k]) => k === theme)[1], `<div class="sws">${THEMES.map(([k, t]) => `<button class="sw sw-${k}" data-theme-set="${k}" aria-pressed="${theme === k}" title="${t}" aria-label="${t}"></button>`).join('')}</div>`)}
+    ${pzRow(SI.icon, 'Значок', 'На рабочем столе и в панели задач: ' + ICONS.find(([k]) => k === appIcon)[1], `<div class="sws">${ICONS.map(([k, t]) => `<button class="sw ic-sw" data-icon-set="${k}" aria-pressed="${appIcon === k}" title="${t}" aria-label="${t}"><img src="ic-${k}.png" alt=""></button>`).join('')}</div>`)}
+    ${pzRow(SI.text, 'Текст сценария', 'Размер при чтении', `<div class="seg">${SIZES.map(([v, t]) => `<button data-size="${v}" aria-pressed="${fs === v}">${t}</button>`).join('')}</div>`)}
+    ${pzRow(K.svg('clapper'), 'Готовые сценарии', 'Основной: список, сценарий и разбор справа', `<div class="seg">${LOOKS.map(([k, t]) => `<button data-rlook="${k}" aria-pressed="${rdyLook === k}">${t}</button>`).join('')}</div>`)}
+    ${pzRow(K.svg('sliders'), 'Строки списка', 'Плотно: только названия', `<div class="seg">${[[0, 'Свободно'], [1, 'Плотно']].map(([v, t]) => `<button data-rdense="${v}" aria-pressed="${+rdyDense === v}">${t}</button>`).join('')}</div>`)}
+    </div>${pzPreview()}</div></div>`;
   const brains = Object.entries(s.brains).map(([k, b]) => row(`<img src="${LOGO[k]}" alt="">`, esc(b.name), b.ok ? esc(b.model) : 'Не установлен: поставь в KE Studio, вкладка «Настройка»',
     (s.brain === k ? '<span class="pill">Пишет</span>' : '') + '<span class="radio"></span>', 'brain' + (s.brain === k ? ' on' : '') + (b.ok ? '' : ' off'), b.ok ? ` data-brain="${k}"` : '')).join('');
-  return `<div class="s-page"><div class="s-h">Кто пишет сценарии</div>${brains}
-    <div class="s-h">Вид</div>
-    ${row(SI.theme, 'Тема', 'Цвета как в KE Studio: ' + THEMES.find(([k]) => k === theme)[1], `<div class="sws">${THEMES.map(([k, t]) => `<button class="sw sw-${k}" data-theme-set="${k}" aria-pressed="${theme === k}" title="${t}" aria-label="${t}"></button>`).join('')}</div>`)}
-    ${row(SI.icon, 'Значок', 'На рабочем столе и в панели задач: ' + ICONS.find(([k]) => k === appIcon)[1], `<div class="sws">${ICONS.map(([k, t]) => `<button class="sw ic-sw" data-icon-set="${k}" aria-pressed="${appIcon === k}" title="${t}" aria-label="${t}"><img src="ic-${k}.png" alt=""></button>`).join('')}</div>`)}
-    ${row(SI.text, 'Текст сценария', 'Размер при чтении', `<div class="seg">${SIZES.map(([v, t]) => `<button data-size="${v}" aria-pressed="${fs === v}">${t}</button>`).join('')}</div>`)}
+  return `<div class="s-page">${tabs}<div class="s-h">Кто пишет сценарии</div>${brains}
+    <div class="s-h">Проекты</div>
     ${row(SI.folder, 'Папка проектов', esc(s.root || ''), '<button class="ghost" id="root">Открыть</button>')}
     <div class="s-h">Обучение</div>
     ${row(SI.brain, 'Мой стиль', 'Голос, факты о тебе, оценки и правки: всё, на чём учится нейросеть', '<button class="ghost" data-go="taste">Открыть</button>')}
@@ -331,7 +363,7 @@ function stepsBar() {   // шаги проекта сегментом, как в
 }
 // шаг, который делает нейросеть: кнопка запуска или ожидание с живым текстом
 let PRO = false, busy = null, aiErr = {}, tick = null, starting = false;
-const BTN = { hooks: 'Придумать хуки', script: 'Собрать сценарий', think: 'Разобрать идею', compare: 'Разобрать, что я поменял' };
+const BTN = { hooks: 'Придумать хуки', script: 'Собрать сценарий', review: 'Найти слабые места', compare: 'Разобрать, что я поменял' };
 const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const since = () => (busy ? Math.round((Date.now() - busy.t) / 1000) : 0);
 const liveFmt = (t) => esc(t).split('\n').map((l) => {
@@ -350,7 +382,7 @@ function stub(kind, t, s) {
 function aiBar(kind) {
   const run = busy && busy.kind === kind && busy.dir === dir;
   return wTop(run ? `<span class="dot"></span><span>${esc(brainName())} пишет новый вариант · <b class="el">${mmss(since())}</b></span>` : aiErr[kind] ? `<span class="err">${esc(aiErr[kind])}</span>` : `<span>Написал ${esc(brainName())}. Щёлкни по тексту, чтобы поправить</span>`,
-    run ? '<button class="ghost" data-ai-stop>Стоп</button>' : `<button class="ghost" data-ai="${kind}"${busy ? ' disabled' : ''}>${kind === 'hooks' ? 'Ещё 5 хуков' : 'Новый вариант'}</button>`) + liveBox(kind);
+    run ? '<button class="ghost" data-ai-stop>Стоп</button>' : `<button class="ghost" data-ai="${kind}"${busy ? ' disabled' : ''}>${kind === 'hooks' ? 'Ещё 5 хуков' : kind === 'review' ? 'Разобрать заново' : 'Новый вариант'}</button>`) + liveBox(kind);
 }
 
 // 04.12 его «справа сверху сценарий, только речь… выглядит, будто что-то важное»: переключатель вида над текстом, словами «что показать»
@@ -385,37 +417,114 @@ const approveEnd = (d) => (scriptOf(d) && !proj.approved && window.api.readySet 
 function readyBar() {   // 06.12 аудит: одна строка (звёзды, статус, сравнение); «Вернуть в работу» внизу сценария, дата в строке цифр
   const a = proj.approved;
   return `<div class="rb">${stars(a.rating || 0, dir)}<div class="seg st-seg">${STATUS.map(([k, t]) => `<button data-st="${k}" aria-pressed="${(a.status || 'shoot') === k}">${t}</button>`).join('')}</div><span class="grow"></span>
-    ${AIT ? '<button class="ghost" data-go="step:compare">Сравнить с нейросетью</button>' : ''}</div>`;
+    <button class="ghost" data-copy-sc title="Весь текст по блокам: главы, таймкоды, экран. В режиме «Только речь» только речь">Скопировать</button>${AIT ? '<button class="ghost" data-go="step:compare">Сравнить с нейросетью</button>' : ''}</div>`;
 }
-// 04.12 круг 2: «у готового сценария поменять иконку… поинтереснее… новая вкладка вроде норма, вроде не очень»:
-// значок по статусу (камера, глаз, карандаш), начало хука, вкладки статусов сегментом.
-// 04.12 из 5 макетов он выбрал «либо 2, либо 5»: оба остаются переключателем вида (Обложки / Таблица)
-const ST_I = { shoot: 'camera', review: 'eye', draft: 'pencil' };
-const LOOKS = [['cover', 'Обложки'], ['table', 'Таблица']];
-let rdyTab = store.get('ks-rdy-tab', 'all'), rdyLook = store.get('ks-rdy-look', 'cover');
-if (!LOOKS.some(([k]) => k === rdyLook)) rdyLook = 'cover';
-function readyView() {
-  const R = H.projects.filter((p) => p.approved), stOf = (p) => p.approved.status || 'shoot', cnt = (k) => R.filter((p) => stOf(p) === k).length;
-  const head = `<header class="head rdy-head"><div><h1>Готовые сценарии</h1><div class="w-meta">${R.length ? `${R.length} ${plural(R.length, 'утверждённый', 'утверждённых', 'утверждённых')} · звёзды попадают в «Мой стиль»` : 'Здесь будут сценарии, которые ты утвердил'}</div></div>
-    ${R.length ? `<div class="mk"><div class="seg" role="group" aria-label="Вид">${LOOKS.map(([k, t]) => `<button data-rlook="${k}" aria-pressed="${rdyLook === k}">${t}</button>`).join('')}</div></div>` : ''}</header>`;
-  if (!R.length) return page(head + `<div class="empty card">${tile('clapper')}<b>Пока пусто</b>Открой сценарий, дочитай до конца и нажми «Утвердить»</div>`, '', 'rdy');
-  if (rdyTab !== 'all' && !cnt(rdyTab)) store.set('ks-rdy-tab', rdyTab = 'all');
-  const tab = rdyTab, order = (p) => STATUS.findIndex(([k]) => k === stOf(p));
-  const L = R.filter((p) => tab === 'all' || stOf(p) === tab).sort((a, b) => order(a) - order(b) || b.approved.at - a.approved.at);
-  const tabs = `<div class="seg rdy-tabs">${[['all', 'Все', R.length], ...STATUS.map(([k, t]) => [k, t, cnt(k)])].map(([k, t, n]) => `<button data-rtab="${k}" aria-pressed="${tab === k}"${n ? '' : ' disabled'}>${t}<i>${n}</i></button>`).join('')}</div>`;
-  const stl = (p) => STATUS.find(([k]) => k === stOf(p))[1], meta = (p) => [p.len, FMT[p.format], dmy(p.approved.at)].filter(Boolean).map(esc).join(' · ');
-  const del = (p) => `<button class="del" data-del="${esc(p.dir)}" title="Удалить" aria-label="Удалить">${TRASH}</button>`;
-  const st = (p) => `<span class="rst">${K.svg(ST_I[stOf(p)])}${esc(stl(p))}</span>`, rate = (p) => stars(p.approved.rating || 0, p.dir);
-  const hook = (p, c = '') => (p.hook ? `<p class="rhook ${c}">«${esc(p.hook)}»</p>` : '');
-  const open = (p, c) => `<div class="${c} rcard" data-open="${esc(p.dir)}" tabindex="0" role="button">`;
-  const short = (p) => [p.len && p.len.split(',')[0], FMT[p.format]].filter(Boolean).map(esc).join(' · ');
-  let body;
-  if (rdyLook === 'cover') {   // Обложки: вертикальные, как превью ролика
-    body = `<div class="rv-cover">${L.map((p) => `${open(p, 'cv')}<div class="cv-top"><span class="cv-fmt">${K.svg(FMT_IC[p.format] || 'phone')}${esc(FMT[p.format] || '')}</span>${st(p)}</div><h3>${esc(p.name)}</h3>${hook(p)}<div class="cv-foot">${rate(p)}${del(p)}</div></div>`).join('')}</div>`;
-  } else {   // Таблица: все поля столбцами
-    body = `<div class="rv-table card"><div class="tr th"><span>Сценарий</span><span>Статус</span><span>Оценка</span><span>Длина</span><span>Формат</span><span>Утверждён</span><span></span></div>${L.map((p) => `${open(p, 'tr')}<span class="tt"><b>${esc(p.name)}</b>${p.hook ? `<small>«${esc(p.hook)}»</small>` : ''}</span>${st(p)}${rate(p)}<span>${esc((p.len || '').split(',')[0])}</span><span>${esc(FMT[p.format] || '')}</span><span>${dmy(p.approved.at)}</span>${del(p)}</div>`).join('')}</div>`;
+// 06.12 его выбор из 10 макетов (`макеты/готовые 06.12`): основной вид «Шторка» (список, справа выезжает сценарий или разбор), ещё виды
+// «Доска», «Карточки», «Главный» переключателем. Кружок статуса слева: зелёный готов, оранжевый на разборе, красный набросок (его слова:
+// «готовый сценарий… кругляшок зелененький, на разборе… оранжевенький, набросок… красненьким»). Разбор и «Скопировать» у сценария прямо
+// здесь («возможность разбора не отдельной вкладкой… кнопка «Отправить на разбор»… и там же… скопировать»). Двойной щелчок открывает
+// сценарий целиком. Длина и кнопки делят одно место справа: без наведения пустоты нет (его «пространство справа пустое не очень нравится»)
+// 07.12 его слова: «чтобы можно было настроить внешний вид в настройках… а в готовом сценарии по стандарту… 10-й макет»: переключатель в «Настройках», не в шапке
+const LOOKS = [['list', 'Список'], ['board', 'Доска'], ['cards', 'Карточки'], ['focus', 'Главный']];
+let rdyDense = !!store.get('ks-rdy-dense', false), rdyLastPane = '';   // 07.12 моя добавка в «Персонализацию» (он: «какую-то настройку… которую ты считаешь нужным»): плотные строки
+let rdyTab = store.get('ks-rdy-tab', 'all'), rdyLook = store.get('ks-rdy-look', 'list'), rdySel = '', rdyRv = false;
+if (!LOOKS.some(([k]) => k === rdyLook)) rdyLook = 'list';   // прежние «Обложки / Таблица» = основной вид
+const STL = Object.fromEntries(STATUS), ST_ORD = STATUS.map(([k]) => k);
+const rdot = (k) => `<i class="sdot s-${k}"></i>`;
+const RIC = {
+  copy: '<svg class="bi" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>',
+  rev: '<svg class="bi" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></svg>',
+  go: '<svg class="bi" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg>',
+  x: '<svg class="bi" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+};
+// текст сценария и разбора каждого готового: читается без открытия проекта (peek), заново, когда папка поменялась
+const PEEK = {}; let peeking = false;
+async function peekAll(R) {
+  if (peeking || !window.api.peek) return;
+  const todo = R.filter((p) => !p.ghost && (!PEEK[p.dir] || PEEK[p.dir].mt !== p.mtime)); if (!todo.length) return;
+  peeking = true;
+  for (const p of todo) {
+    const o = await Promise.resolve(window.api.peek(p.dir)).catch(() => null), f = (n) => o && o.files && o.files.find((x) => x.name === n);
+    PEEK[p.dir] = { mt: p.mtime, sc: f('сценарий.md') ? P.parse(f('сценарий.md').text, 'сценарий.md') : null, rv: f('разбор сценария.md') ? P.parse(f('разбор сценария.md').text, 'разбор сценария.md') : null };
   }
-  return page(head + tabs + body, '', 'rdy');
+  peeking = false; if (cur === 'ready' || (cur === 'settings' && setTab === 'look')) render(true);
+}
+const weakN = (p) => { const r = PEEK[p.dir] && PEEK[p.dir].rv; return r ? r.sections.filter((s) => /^(Слабое место|Weak spot)/i.test(s.title)).length : 0; };
+const speechOf = (p, n) => { const d = PEEK[p.dir] && PEEK[p.dir].sc, out = []; if (d) for (const c of d.chapters) for (const b of c.b) if (b.k === 'p' && out.length < n) out.push(P.plain(b.v.filter((x) => x[0] === 't'))); return out.join(' '); };
+const rlen = (p) => esc((p.len || '').split(',')[0]);
+const rday = (t) => { const d = new Date(t), en = window.KE_I18N && window.KE_I18N.lang === 'en';   // 07.12 проверка английского: месяц был русским
+  return en ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ' ' + d.getDate() : d.getDate() + ' ' + ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'][d.getMonth()]; };
+const stOfP = (p) => p.approved.status || 'shoot';
+// справа одно место: длина, по наведению на её месте «Скопировать» и «Отправить на разбор»
+const rslot = (p) => `<span class="rs"><span class="rs-len">${rlen(p)}</span><span class="rs-a"><button class="rib" data-rcopy="${esc(p.dir)}" title="Скопировать" aria-label="Скопировать">${RIC.copy}</button><button class="rib" data-rrev="${esc(p.dir)}" title="${weakN(p) ? 'Разбор' : 'Отправить на разбор'}" aria-label="Разбор">${RIC.rev}</button></span></span>`;
+const rrow = (p) => `<div class="rr rcard${p.dir === rdySel ? ' on' : ''}" data-rsel="${esc(p.dir)}" tabindex="0" role="button" title="Двойной щелчок: открыть сценарий">${rdot(stOfP(p))}<span class="rr-t" data-i18n-skip><b>${esc(p.name)}</b>${p.hook ? `<small>${esc(p.hook)}</small>` : ''}</span>${rslot(p)}</div>`;
+// 07.12: ключи разбора нейросеть пишет по-русски на любом языке (main.js TASKS.review); в английском окне показываем их по-английски
+const RV_KEYS = { 'Что работает': 'What works', 'Начни с этого': 'Start with this', 'Где': 'Where', 'Почему': 'Why', 'Как поправить': 'How to fix' };
+const RV_EN = () => !!(window.KE_I18N && window.KE_I18N.lang === 'en');
+function rdyPane(p) {
+  const d = PEEK[p.dir], run = busy && busy.kind === 'review' && busy.dir === p.dir, n = weakN(p), k = stOfP(p);
+  const st = `<span class="chip rp-st" data-chip>${rdot(k)}${esc(STL[k])}${DOWN}<span class="menu">${STATUS.map(([x, t]) => `<button data-st="${x}" data-sdir="${esc(p.dir)}" class="${x === k ? 'on' : ''}"><span>${rdot(x)}${t}</span></button>`).join('')}</span></span>`;
+  const body = !rdyRv ? (d && d.sc ? d.sc.chapters.map((c) => `<section class="rp-ch"><span class="tc">${esc(c.tc)}</span><div><h4>${esc(c.title)}</h4><div class="body">${blocks(c.b)}</div></div></section>`).join('') : '<p class="rp-soft">Читаю сценарий…</p>')
+    : run ? wTop(`<span class="dot"></span><span>${esc(brainName())} читает сценарий · <b class="el">${mmss(since())}</b></span>`, '<button class="ghost" data-ai-stop>Стоп</button>') + liveBox('review')
+    : d && d.rv ? d.rv.sections.map((s) => { const w = /^(Слабое место|Weak spot)/i.test(s.title), t0 = s.title.replace(/^(Слабое место|Weak spot):\s*/i, ''), t = (RV_EN() && RV_KEYS[t0]) || t0;
+      const body = RV_EN() ? blocks(s.b).replace(/<strong>(Где|Почему|Как поправить):<\/strong>/g, (m, k) => `<strong>${RV_KEYS[k]}:</strong>`) : blocks(s.b);
+      return `<section class="rp-rs${w ? ' weak' : ''}"><h4>${esc(t.charAt(0).toUpperCase() + t.slice(1))}</h4><div class="body">${body}</div></section>`; }).join('') + `${aiErr.review && busy === null && rdySel === p.dir ? `<p class="err">${esc(aiErr.review)}</p>` : ''}<button class="ghost rp-again" data-rrev="${esc(p.dir)}" data-again${busy ? ' disabled' : ''}>Разобрать заново</button>`
+    : `<div class="rp-empty"><b>Разбора ещё нет</b><span>Нейросеть прочитает сценарий как зритель: где уйдёт, что непонятно, где затянуто, и как поправить</span>${aiErr.review && rdySel === p.dir ? `<p class="err">${esc(aiErr.review)}</p>` : ''}<button class="main-btn big" data-rrev="${esc(p.dir)}"${busy ? ' disabled' : ''}>Отправить на разбор</button></div>`;
+  const still = rdyLastPane === p.dir; rdyLastPane = p.dir;   // та же шторка при перерисовке (звезда, статус, конец разбора): без повторного въезда
+  return `<aside class="rpane card${still ? ' still' : ''}" data-d="${esc(p.dir)}" aria-label="Сценарий"><div class="rp-h">${st}<span class="grow"></span><button class="rib" data-del="${esc(p.dir)}" title="Удалить" aria-label="Удалить">${TRASH}</button><button class="rib" data-rx title="Закрыть (Esc)" aria-label="Закрыть">${RIC.x}</button></div>
+    <h2 class="rp-t" data-i18n-skip>${esc(p.name)}</h2><div class="rp-m"><span>${[rlen(p), esc(FMT[p.format] || ''), 'утверждён ' + rday(p.approved.at)].filter(Boolean).join(' · ')}</span>${stars(p.approved.rating || 0, p.dir)}</div>
+    <div class="rp-b"><button class="ghost" data-rcopy="${esc(p.dir)}">${RIC.copy}Скопировать</button><button class="ghost" data-ropen="${esc(p.dir)}">${RIC.go}Открыть</button></div>
+    <div class="seg rp-sw"><button data-rrv="0" aria-pressed="${!rdyRv}">Сценарий</button><button data-rrv="1" aria-pressed="${rdyRv}">Разбор${n ? ' · ' + n : ''}</button></div>
+    <div class="rp-body">${body}</div></aside>`;
+}
+function readyView() {
+  const R = H.projects.filter((p) => p.approved), cnt = (k) => R.filter((p) => stOfP(p) === k).length;
+  const head = `<header class="rdy-h"><h1>Готовые сценарии</h1>${R.length ? `<span class="rdy-n">${R.length}</span>` : ''}</header>`;
+  if (!R.length) return page(head + `<div class="empty card">${tile('clapper')}<b>Пока пусто</b>Открой сценарий, дочитай до конца и нажми «Утвердить»</div>`, '', 'rdy');
+  peekAll(R);
+  if (rdyTab !== 'all' && !cnt(rdyTab)) store.set('ks-rdy-tab', rdyTab = 'all');
+  const byOrd = (a, b) => !!a.ghost - !!b.ghost || ST_ORD.indexOf(stOfP(a)) - ST_ORD.indexOf(stOfP(b)) || b.approved.at - a.approved.at;   // заготовки превью всегда после настоящих
+  const L = R.filter((p) => rdyTab === 'all' || stOfP(p) === rdyTab).sort(byOrd);
+  const tabs = `<div class="rdy-tabs">${[['all', 'Все', R.length], ...STATUS.map(([k, t]) => [k, t, cnt(k)])].map(([k, t, n]) => `<button data-rtab="${k}" aria-pressed="${rdyTab === k}"${n ? '' : ' disabled'}>${k === 'all' ? '' : rdot(k)}${t}<i>${n}</i></button>`).join('')}</div>`;
+  let body, wide = false;
+  if (rdyLook === 'board') {   // макет 3: столбцы по статусу
+    wide = true;
+    body = `<div class="rb3">${ST_ORD.map((k) => { const C = R.filter((p) => stOfP(p) === k).sort(byOrd);
+      return `<div class="rb3-c"><div class="rb3-h">${rdot(k)}<b>${esc(STL[k])}</b><i>${C.length}</i></div>${C.map((p) => `<div class="rb3-k card rcard${p.dir === rdySel ? ' on' : ''}" data-rsel="${esc(p.dir)}" tabindex="0" role="button" title="Двойной щелчок: открыть сценарий"><b data-i18n-skip>${esc(p.name)}</b>${p.hook ? `<p data-i18n-skip>${esc(p.hook)}</p>` : ''}<div class="rb3-f">${rslot(p)}</div></div>`).join('') || '<div class="rb3-0">Пусто</div>'}</div>`; }).join('')}</div>`;
+  } else if (rdyLook === 'cards') {   // макет 9: первые строки речи на карточке, кнопки словами
+    wide = true;
+    body = tabs + `<div class="rc9">${L.map((p) => `<div class="rc9-k card rcard${p.dir === rdySel ? ' on' : ''}" data-rsel="${esc(p.dir)}" tabindex="0" role="button" title="Двойной щелчок: открыть сценарий"><div class="rc9-t">${rdot(stOfP(p))}<b data-i18n-skip>${esc(p.name)}</b><span class="grow"></span><span class="rs-len">${rlen(p)}</span></div><p class="rc9-p" data-i18n-skip>${esc(speechOf(p, 3))}</p>
+      <div class="rc9-f"><button class="ghost" data-rcopy="${esc(p.dir)}">${RIC.copy}Скопировать</button><button class="ghost" data-rrev="${esc(p.dir)}">${RIC.rev}${weakN(p) ? 'Разбор · ' + weakN(p) : 'На разбор'}</button><span class="grow"></span><button class="ghost" data-ropen="${esc(p.dir)}">Открыть</button></div></div>`).join('')}</div>`;
+  } else if (rdyLook === 'focus') {   // макет 6: следующий к съёмке крупно, остальные списком
+    const A = R.slice().sort(byOrd), h = A[0];
+    body = `<div class="rf6 card rcard" data-rsel="${esc(h.dir)}" title="Двойной щелчок: открыть сценарий"><div class="rf6-l">${rdot(stOfP(h))}${stOfP(h) === 'shoot' ? 'Следующий к съёмке' : esc(STL[stOfP(h)])}</div><h2 data-i18n-skip>${esc(h.name)}</h2>${h.hook ? `<p data-i18n-skip>«${esc(h.hook)}»</p>` : ''}
+      <div class="rf6-f"><span class="rs-len">${[rlen(h), esc(FMT[h.format] || '')].filter(Boolean).join(' · ')}</span><span class="grow"></span><button class="ghost" data-rcopy="${esc(h.dir)}">${RIC.copy}Скопировать</button><button class="ghost" data-rrev="${esc(h.dir)}">${RIC.rev}${weakN(h) ? 'Разбор · ' + weakN(h) : 'Отправить на разбор'}</button><button class="ghost" data-ropen="${esc(h.dir)}">${RIC.go}Открыть</button></div></div>`
+      + (A.length > 1 ? `<div class="rl card">${A.slice(1).map(rrow).join('')}</div>` : '');
+  } else body = tabs + `<div class="rl card">${L.map(rrow).join('')}</div>`;   // макет 10, основной
+  const s = rdySel && R.find((p) => p.dir === rdySel);
+  if (!s) rdyLastPane = '';
+  return `<div class="page solo rdy rdy2${wide ? ' wide' : ''}${s ? ' dr' : ''}${rdyDense ? ' dense' : ''}"><article class="col">${head + body}</article></div>` + (s ? rdyPane(s) : '');
+}
+// выбор строки и шторка без перерисовки списка: иначе первый щелчок пересоздаёт строку и двойной щелчок не срабатывает
+function rdyPaint() {
+  const pg = document.querySelector('.page.rdy2'); if (!pg) { render(true); return; }
+  const s = rdySel && H.projects.find((p) => p.dir === rdySel && p.approved);
+  document.querySelectorAll('[data-rsel]').forEach((e) => e.classList.toggle('on', e.dataset.rsel === rdySel));
+  pg.classList.toggle('dr', !!s);
+  const old = document.querySelector('.rpane'), html = s ? rdyPane(s) : '';
+  if (old && s && old.dataset.d === rdySel) { const t = document.createElement('div'); t.innerHTML = html; old.innerHTML = t.firstElementChild.innerHTML; return; }   // та же шторка: без повторного въезда
+  if (old) old.remove();
+  if (s) $('#view').insertAdjacentHTML('beforeend', html.replace(' still"', '"')); else rdyLastPane = '';
+}
+async function rdyOpen(d) {   // открыть сценарий целиком: как щелчок по проекту, сразу на шаг «Сценарий»
+  const r = await window.api.open(d); if (!r) { toast('Папка не открылась'); return; }
+  remember(); await load(r); await loadHome(); rdySel = ''; cur = 'step:script'; render(false); $('#main').scrollTop = 0;
+}
+async function rdyReview(d) {   // разбор считает выбранная нейросеть по открытому проекту: сначала делаем его открытым, окно остаётся в «Готовых»
+  if (busy) { toast('Нейросеть ещё пишет в проекте «' + busy.title + '». Дождись или нажми «Стоп» там'); return; }
+  rdySel = d; rdyRv = true;
+  if (d !== dir) { const r = await window.api.open(d); if (!r) { toast('Папка не открылась'); return; } await load(r); }
+  await startAI('review');
 }
 // 04.12 его выбор B после «„Мой вкус“ я не понимаю… почему туда не попадают сценарии, которые мне понравились?»: страница «Мой стиль».
 // Всё, на чём учится нейросеть, в одном месте вкладками: Вкус (хуки кнопками + готовые сценарии звёздами), Голос, О тебе, Правки
@@ -559,32 +668,30 @@ async function startAI(kind) {
   const r = await Promise.resolve(window.api.ai(kind, window.KE_I18N ? window.KE_I18N.lang : 'ru')).catch((e) => ({ ok: false, why: 'Нейросеть остановилась с ошибкой: ' + String((e && e.message) || e).replace(/^Error invoking remote method '\w+': (Error: )?/, '').slice(0, 160) }))
     || { ok: false, why: 'KE Script работает в KE Studio Pro' };
   const was = busy; busy = null; clearInterval(tick);
-  if (!r.ok) aiErr[kind] = r.why; else { await load(); toast('Готово: ' + r.file.replace('.md', '') + (was.dir !== dir ? ' в «' + was.title + '»' : '')); }
+  if (!r.ok) aiErr[kind] = r.why; else { await load(); if (kind === 'review') await loadHome(); toast('Готово: ' + r.file.replace('.md', '') + (was.dir !== dir ? ' в «' + was.title + '»' : '')); }
   render(true);
 }
 window.api.onAiLive((d) => {
   if (!busy || busy.kind !== d.kind || busy.dir !== dir) return;
   busy.live = d.text;
-  const el = $('#live'), m = $('#main'); if (!el) return;
-  const bottom = m.scrollTop + m.clientHeight >= m.scrollHeight - 60;
+  const el = $('#live'); if (!el) return;
+  // 06.12 его слова: «оказываешься снизу всего этого текста, происходит рывок вверх, когда карточка уже готова». Окно за текстом
+  // больше не едет: читаешь с начала, пока нейросеть пишет, и готовый сценарий встаёт на том же месте. Листать вниз можно самому
   el.classList.remove('empty-live'); el.innerHTML = liveFmt(d.text);
-  if (bottom) m.scrollTop = m.scrollHeight;   // едет за текстом, пока он сам не прокрутил вверх
 });
 function projectView() {
-  const step = cur.slice(5), idea = fileOf('идея.md'), hooks = fileOf('хуки.md'), sc = fileOf('сценарий.md'), th = fileOf('разбор.md');
+  const step = cur.slice(5), idea = fileOf('идея.md'), hooks = fileOf('хуки.md'), sc = fileOf('сценарий.md');
   if (step === 'script' && sc && sc.kind === 'lesson') { TOP += proj.approved ? readyBar() : aiBar('script'); return lessonView(sc); }
   if (step === 'compare') return compareView();
   if (step === 'shoot' && sc && sc.kind === 'lesson') return todoView();
   const head = `<header class="head"><h1 data-i18n-skip>${esc(proj.title)}</h1><div class="w-meta">${esc(FMT[proj.format] || '')}</div></header>`;
-  EDF = (step === 'hooks' ? hooks : step === 'think' ? th : step === 'idea' || !step ? idea : null)?.name || '';
+  EDF = (step === 'hooks' ? hooks : step === 'idea' || !step ? idea : null)?.name || '';
   if (step === 'hooks' && hooks) {
     const S = hooks.sections;
     return page(head + aiBar('hooks') + (!proj.example && !MK.some(Boolean) && window.api.rate ? `<p class="hk-tip">${K.svg('target')}<span>Отметь, что нравится, а что нет: следующие хуки будут ближе к тебе. «Взять» отправит хук в сценарий</span></p>` : '') + (hooks.lead.length ? `<div class="pick">${blocks(hooks.lead)}</div>` : '') + `<div class="hks">${S.map((s, j) => `<div class="hk card${proj.hook === j ? ' taken' : ''}${MK[j] ? ' m-' + MK[j] : ''}"><div class="hk-top"><span class="hk-type"><b>${j + 1}</b>${esc(s.title || 'Хук')}</span><span class="grow"></span>${rateSeg(j)}<button class="ghost" data-take="${j}">${proj.hook === j ? 'Взят в сценарий' : 'Взять'}</button></div><div class="body">${blocks(s.b)}</div></div>`).join('')}</div>`);
   }
-  if (step === 'think' && th) return page(head + aiBar('think') + th.sections.map((s) => `<section class="ch card"><div class="ch-head">${tile(K.pick(s.title, 'compass'))}<div><h2>${esc(s.title)}</h2></div></div><div class="body">${blocks(s.b)}</div></section>`).join(''));
   if (step === 'hooks') return page(head + stub('hooks', 'Хуки придумает нейросеть', '5 вариантов по твоим правилам: 2 ясных, 2 с интригой, 1 горячий. Выберешь один, он уйдёт в сценарий.'));
   if (step === 'script') return page(head + stub('script', 'Сценарий соберёт нейросеть', (proj.format === 'yt' ? 'YouTube: хук, главы с хронометражем, что на экране, где нужна твоя история.' : 'Reels: хук, тело, концовка, что на экране. В среднем около минуты.') + (Number.isInteger(proj.hook) ? ' Начнёт со взятого хука.' : '')));
-  if (step === 'think') return page(head + stub('think', 'Разбор сделает нейросеть', 'Для кого ролик, что зритель поймёт после него, 3 разные подачи одной мысли.'));
   if (step === 'shoot') return page(head + '<div class="empty card"><b>Сначала сценарий</b>Когда он будет, здесь появится всё, что нужно от тебя перед съёмкой.</div>');
   return page(head + `<section class="ch card"><div class="ch-head plain"><div><div class="tc">Идея</div><h2>Твоими словами</h2></div></div><div class="body">${idea ? blocks(idea.lead.concat(...idea.sections.map((s) => s.b))) : '<p>Файла идея.md нет</p>'}</div></section>` + actBtns('data-step'));
 }
@@ -633,8 +740,8 @@ function render(keepScroll) {
   document.body.classList.toggle('at-home', cur === 'home');
   document.body.classList.toggle('at-set', cur === 'settings');
   if (cur === 'home') $('#view').innerHTML = homeView();
-  else if (cur === 'settings') $('#view').innerHTML = settingsView();
-  else if (cur === 'ready') $('#view').innerHTML = readyView();
+  else if (cur === 'settings') { $('#view').innerHTML = settingsView(); pzFit(); }
+  else if (cur === 'ready') { const sc = (document.querySelector('.rpane') || {}).scrollTop || 0; $('#view').innerHTML = readyView(); const np = document.querySelector('.rpane.still'); if (np) np.scrollTop = sc; }
   else if (cur === 'taste') $('#view').innerHTML = tasteView();
   else if (proj) $('#view').innerHTML = projectView();
   else if (!docs.length) {
@@ -823,6 +930,26 @@ async function chDel(j) {
 document.addEventListener('click', async (e) => {
   const c = e.target.closest('[data-copy]');
   if (c) { try { await navigator.clipboard.writeText(c.dataset.copy); c.textContent = 'Скопировано'; setTimeout(() => { c.textContent = 'Скопировать'; }, 1500); } catch { toast('Не скопировалось: выдели текст и Ctrl+C'); } return; }
+  // «Готовые» (06.12): копия, разбор, открыть, шторка. Раньше выбора строки: кнопки лежат внутри неё
+  const rc = e.target.closest('[data-rcopy]');
+  if (rc) { const d = PEEK[rc.dataset.rcopy] && PEEK[rc.dataset.rcopy].sc; if (!d) { toast('Сценарий ещё читается'); return; }
+    try { await navigator.clipboard.writeText(P.copyText(d, false, window.KE_I18N && window.KE_I18N.lang === 'en')); toast('Скопировал сценарий по блокам'); } catch { toast('Не скопировалось: выдели текст и Ctrl+C'); } return; }
+  const rr = e.target.closest('[data-rrev]');
+  if (rr) { const d = rr.dataset.rrev; if (PEEK[d] && PEEK[d].rv && rr.dataset.again === undefined) { rdySel = d; rdyRv = true; rdyPaint(); } else rdyReview(d); return; }
+  const ro = e.target.closest('[data-ropen]');
+  if (ro) { rdyOpen(ro.dataset.ropen); return; }
+  if (e.target.closest('[data-rx]')) { rdySel = ''; rdyPaint(); return; }
+  const rv = e.target.closest('[data-rrv]');
+  if (rv) { rdyRv = rv.dataset.rrv === '1'; rdyPaint(); return; }
+  const rs = e.target.closest('[data-rsel]');
+  if (rs) { if (rdySel !== rs.dataset.rsel) rdyRv = false; rdySel = rs.dataset.rsel; rdyPaint(); return; }
+  if (e.target.closest('[data-copy-sc]')) {   // 06.12 «Скопировать» в готовом сценарии: простой текст по блокам (parse.js copyText)
+    const sc = fileOf('сценарий.md'), b = e.target.closest('[data-copy-sc]');
+    if (!sc || sc.kind !== 'lesson') { toast('Сценария нет'); return; }
+    try { await navigator.clipboard.writeText(P.copyText(sc, mode === 'speech', window.KE_I18N && window.KE_I18N.lang === 'en')); b.textContent = 'Скопировано'; setTimeout(() => { b.textContent = 'Скопировать'; }, 1500); toast(mode === 'speech' ? 'Скопировал только речь' : 'Скопировал весь сценарий по блокам'); }
+    catch { toast('Не скопировалось: выдели текст и Ctrl+C'); }
+    return;
+  }
   const ed = e.target.closest('[data-edit]');
   if (ed) { window.api.edit(ed.dataset.edit); return; }
   const stt = e.target.closest('[data-st-tab], [data-st-type]');
@@ -897,7 +1024,7 @@ document.addEventListener('click', async (e) => {
   document.querySelectorAll('.chip.open').forEach((c) => c !== ch && c.classList.remove('open'));
   if (ch && !e.target.closest('.menu')) { ch.classList.toggle('open'); return; }
   if (e.target.closest('#start')) {   // «Начать»: проект из идеи, сразу пишет выбранное
-    const idea = $('#idea').value.trim(), act = store.get('ks-act', 'script');
+    const idea = $('#idea').value.trim(), act = actOf();
     if (!idea) { $('#idea').focus(); toast('Сначала напиши или надиктуй идею'); return; }
     // 04.12 баги: двойной клик или зажатый Ctrl+Enter делали два проекта; пока нейросеть пишет другой, проект создавался без работы
     if (starting) return;
@@ -915,12 +1042,16 @@ document.addEventListener('click', async (e) => {
   }
   const br = e.target.closest('[data-brain]');
   if (br) { if (await window.api.setBrain(br.dataset.brain)) { await loadSet(); render(true); toast('Теперь пишет ' + brainName()); } return; }
+  const dn = e.target.closest('[data-rdense]');
+  if (dn) { store.set('ks-rdy-dense', rdyDense = dn.dataset.rdense === '1'); render(true); return; }
+  const stb = e.target.closest('[data-set-tab]');
+  if (stb) { store.set('ks-set-tab', setTab = stb.dataset.setTab); render(false); return; }
   const th = e.target.closest('[data-theme-set]');
   if (th) { setTheme(th.dataset.themeSet); render(true); return; }
   const ic = e.target.closest('[data-icon-set]');
   if (ic) { setIcon(ic.dataset.iconSet, true); render(true); return; }
   const sz = e.target.closest('[data-size]');
-  if (sz) { fs = +sz.dataset.size; prefs(); document.querySelectorAll('[data-size]').forEach((b) => b.setAttribute('aria-pressed', b === sz)); return; }
+  if (sz) { fs = +sz.dataset.size; prefs(); document.querySelectorAll('[data-size]').forEach((b) => b.setAttribute('aria-pressed', b === sz)); pzFit(); return; }
   if (e.target.closest('#voice')) { await window.api.voiceOpen(); await loadSet(); render(true); return; }
   const bs = e.target.closest('[data-base]');
   if (bs) { const on = bs.dataset.on === '1', r = BASEL && BASEL.find((x) => x.id === bs.dataset.base);
@@ -1020,24 +1151,31 @@ document.addEventListener('mousedown', (e) => { if (e.target.closest('#mic')) e.
 // 04.12 баги: запись помним переменной, а не классом кнопки: «Новая идея» или уход в настройки во время записи
 // перерисовывали кнопку без записи, следующий клик путал старт и стоп, а текст без поля терялся
 let dict = null, micOn = false, micWait = false;   // dict {pre, post}: текст поля до и после курсора на момент старта
-const hint = (t) => { const h = $('#mic-hint'); if (h) h.textContent = t; };
+// 06.12 вечер: микрофон есть и в строке «Попросить» (его слова: «кнопочку микрофона, чтобы я просто мог наговорить, что поправить»).
+// micTo = куда идёт запись: 'idea' (поле идеи) или 'ask' (строка «Попросить»); кнопка и поле берутся по нему
+let micTo = 'idea';
+const micBtn = () => $(micTo === 'ask' ? '#ask-mic' : '#mic'), micField = () => $(micTo === 'ask' ? '#ask-in' : '#idea');
+const micMark = (on) => { for (const id of ['#mic', '#ask-mic']) { const m = $(id); if (m) { const mine = on && m === micBtn(); m.classList.toggle('rec', mine); m.title = mine ? 'Остановить' : id === '#mic' ? 'Надиктовать' : 'Наговорить просьбу'; } } };
+const hint = (t) => { if (micTo === 'ask') { askIn.setAttribute('placeholder', /^Нажми и говори$/.test(t) ? (askUsed ? '' : 'Попроси: короче, жёстче, убери мат, добавь факт о себе') : t); return; } const h = $('#mic-hint'); if (h) h.textContent = t; };
 // показ в KE Studio (demo-script.js, грузится раньше): его сброс «как было» забывает и запись, раньше хватало снять класс кнопки
-if (window.KE_DEMO_RESET) { const r0 = window.KE_DEMO_RESET; window.KE_DEMO_RESET = (...a) => { dict = null; micOn = false; return r0(...a); }; }
-async function mic() {
+if (window.KE_DEMO_RESET) { const r0 = window.KE_DEMO_RESET; window.KE_DEMO_RESET = (...a) => { dict = null; micOn = false; micTo = 'idea'; return r0(...a); }; }
+async function mic(to = 'idea') {
   if (micWait) return;   // двойной клик: второй toggle выключал только что начатую запись
-  const ta = $('#idea'), on = !micOn;
+  if (micOn && to !== micTo) { toast('Сначала закончи запись в другом поле'); return; }
+  micTo = to;
+  const ta = micField(), on = !micOn; if (!ta) return;
   ta.focus();
   const pre = ta.value.slice(0, ta.selectionStart), post = ta.value.slice(ta.selectionEnd);
   micWait = true;
   const r = await Promise.resolve(window.api.dictate()).catch(() => null).finally(() => { micWait = false; });
   if (r && r.starting) {   // Dictator не был запущен (или закрылся посреди записи): прежнюю запись забываем
-    dict = null; micOn = false; const m = $('#mic'); if (m) { m.classList.remove('rec'); m.title = 'Надиктовать'; }
-    hint('Запускаю Dictator. Нажми микрофон ещё раз через пару секунд'); return;
+    dict = null; micOn = false; micMark(false);
+    hint('Запускаю Dictator. Нажми микрофон ещё раз через пару секунд'); if (micTo === 'ask') toast('Запускаю Dictator. Нажми микрофон ещё раз через пару секунд'); return;
   }
   if (!r || !r.ok) { toast('Не нашёл диктовщик Dictator. Поставь его в KE Studio, вкладка «Инструменты»'); return; }
   if (on && r.live) dict = { pre, post };
   micOn = on;
-  const m = $('#mic'); if (m) { m.classList.toggle('rec', on); m.title = on ? 'Остановить' : 'Надиктовать'; }
+  micMark(on);
   hint(on ? 'Слушаю. Нажми ещё раз, чтобы закончить' : 'Распознаю…');
   if (!on && dict) { const d0 = dict; setTimeout(() => { if (dict === d0) { dict = null; hint('Dictator не прислал текст. Нажми микрофон и скажи ещё раз'); } }, 45000); }   // done потерялся: не висим вечно
   if (!on && !r.live) setTimeout(() => { if (!micOn) hint('Нажми и говори'); }, 4000);
@@ -1047,11 +1185,12 @@ window.api.onDictateLive((d) => {
   if (!dict.session) dict.session = d.session; else if (d.session !== dict.session) return;   // только своя запись
   const sep = dict.pre && !/\s$/.test(dict.pre) && d.text ? ' ' : '';
   const val = dict.pre + sep + d.text + dict.post;
-  store.set('ks-draft', val);   // поля нет (ушёл в настройки): текст ждёт в черновике
-  const ta = $('#idea');
-  if (ta) { ta.value = val; const at = (dict.pre + sep + d.text).length; ta.setSelectionRange(at, at); ta.classList.toggle('live', d.state === 'recording'); growIdea(); }
+  if (micTo !== 'ask') store.set('ks-draft', val);   // поля нет (ушёл в настройки): текст ждёт в черновике
+  const ta = micField();
+  if (ta) { ta.value = val; const at = (dict.pre + sep + d.text).length; ta.setSelectionRange(at, at); ta.classList.toggle('live', d.state === 'recording');
+    if (micTo === 'ask') { askGrow(); askReady(); askSync(); askTouch(); } else growIdea(); }
   if (d.state === 'transcribing') hint('Дописываю точный текст…');
-  if (d.state === 'done' || d.state === 'cancelled') { dict = null; micOn = false; const m = $('#mic'); if (m) { m.classList.remove('rec'); m.title = 'Надиктовать'; } hint('Нажми и говори'); }
+  if (d.state === 'done' || d.state === 'cancelled') { dict = null; micOn = false; micMark(false); hint('Нажми и говори'); }
 });
 // 04.12 поле идеи пустым низкое (его «пропорционально»), под длинный текст растёт до ~10 строк, дальше прокрутка внутри
 const growIdea = () => { const t = $('#idea'); if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 300) + 'px'; };
@@ -1090,6 +1229,9 @@ function setSide(off) {
 }
 const toggleSide = () => { document.body.classList.add('side-anim'); setSide(!document.body.classList.contains('side-off')); };
 $('#side-tg').onclick = toggleSide;
+// двойной щелчок по готовому сценарию открывает его целиком (его слова 06.12: «полного открытия сценария по двойному клику»); Esc закрывает шторку
+document.addEventListener('dblclick', (e) => { const r = e.target.closest('[data-rsel]'); if (r && !e.target.closest('button')) rdyOpen(r.dataset.rsel); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cur === 'ready' && rdySel && !e.target.closest('input, textarea')) { rdySel = ''; rdyPaint(); } });
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyB') { e.preventDefault(); toggleSide(); } });
 setSide(store.get('ks-side-off', false));
 
@@ -1105,8 +1247,46 @@ window.api.onChanged(async () => {
   if (FREE(cur)) return;   // на старте ничего не дёргаем: он печатает идею
   if (!changed && docs.length === before.size) return;   // эхо своей же правки в окне: файл уже показан, лишняя перерисовка сбивала бы щелчки
   render(true);
+  askFxRun();
   if (changed) toast('Обновлено: ' + changed.name.replace(/\.md$/i, ''));
 });
+// 06.12 вечер, его слова: «не просто бац… прошлое удалилось, и новое появилось… с красивой анимацией: текст так пропадает, как-то
+// интересно, и на месте него появляется другой». После «Беру» правка ложится в файл, окно перерисовывается, и на месте нового текста:
+// прежний текст (призрак поверх) растворяется вверх с размытием, новый проявляется слева направо из размытия, под ним секунду держится
+// мягкая подсветка, чтобы было видно, где поменялось. Место правки плавно подъезжает в середину окна, если его не видно
+let askFx = null;
+const fxPlain = (s) => String(s || '').replace(/\[[^\]]*\]/g, ' ').replace(/[*_#>`]/g, '').replace(/\s+/g, ' ').trim();
+function askFxRun() {
+  const fx = askFx; askFx = null;
+  if (!fx || Date.now() - fx.at > 8000 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const blocks = [...document.querySelectorAll('#view .rd p, #view .rd h2, #view .rd li, #view .ch p, #view .ch h2, #view .hook-t, #view .rd-b')];
+  const hits = [];
+  for (const c of fx.items) {
+    const key = fxPlain(c.now).slice(0, 28); if (key.length < 6) continue;
+    const el = blocks.find((x) => fxPlain(x.textContent).includes(key)); if (el && !hits.some((h) => h.el === el)) hits.push({ el, c });
+  }
+  if (!hits.length) return;
+  // место правки должно быть видно: над строкой «Попросить» и её ответом (они закрывают низ окна), иначе анимация шла бы под карточкой.
+  // Не видно: сначала плавно подъезжаем так, чтобы правка встала в середину свободной части окна, и только потом меняем текст
+  const m = $('#main'), mr = m.getBoundingClientRect(), wrap = askDock.querySelector('.ask-wrap').getBoundingClientRect(), r = hits[0].el.getBoundingClientRect();
+  const top = mr.top + 40, bottom = Math.max(top + 120, Math.min(mr.bottom, wrap.top) - 24), hidden = r.top < top || r.bottom > bottom;
+  if (hidden) m.scrollBy({ top: (r.top + r.height / 2) - (top + bottom) / 2, behavior: 'smooth' });
+  const base = hidden ? 420 : 0;
+  hits.forEach(({ el, c }, n) => {
+    const delay = base + n * 140;
+    if (c.was) {
+      const g = document.createElement('div'), cs = getComputedStyle(el);
+      g.className = 'fx-ghost'; g.textContent = fxPlain(c.was);
+      Object.assign(g.style, { left: el.offsetLeft + 'px', top: el.offsetTop + 'px', width: el.offsetWidth + 'px', font: cs.font, lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing, animationDelay: delay + 'ms' });
+      (el.offsetParent || el.parentElement).appendChild(g);
+      setTimeout(() => g.remove(), 900 + delay);
+    }
+    el.style.animationDelay = `${delay + (c.was ? 220 : 0)}ms, ${delay + (c.was ? 220 : 0)}ms`;
+    el.classList.add('fx-in');
+    setTimeout(() => { el.classList.remove('fx-in'); el.style.animationDelay = ''; }, 2800 + delay);
+  });
+}
+
 
 // ---- «Попросить» (05.12, его выбор «А: строка»): строка внизу экрана, знает, где ты. Ответ нейросети = коротко + карточки
 // «было → стало» с «Беру / Не надо»; без его «Беру» ничего не меняется (main.js ask / ask-apply)
@@ -1129,7 +1309,8 @@ function askWhere() {
 const askDock = document.createElement('div');
 askDock.className = 'ask-dock';
 askDock.innerHTML = `<div class="ask-wrap"><div class="ask-slot"></div><div class="ask-sug"></div>
-  <div class="ask-bar" title="Попросить нейросеть (Ctrl+K)"><img class="ask-logo" alt=""><input id="ask-in" placeholder="Попроси: короче, жёстче, убери мат, добавь факт о себе" aria-label="Попросить нейросеть" autocomplete="off">
+  <div class="ask-bar" title="Попросить нейросеть (Ctrl+K)"><img class="ask-logo" alt=""><textarea id="ask-in" rows="1" placeholder="Попроси: короче, жёстче, убери мат, добавь факт о себе" aria-label="Попросить нейросеть" autocomplete="off"></textarea>
+  <button class="ask-mic" id="ask-mic" title="Наговорить просьбу" aria-label="Наговорить просьбу">${MIC}</button>
   <button class="ask-go" id="ask-go" title="Отправить (Enter)" aria-label="Отправить" disabled>${ASK_UP}</button></div></div>`;
 $('#main').append(askDock);
 const askIn = $('#ask-in'), askSlot = askDock.querySelector('.ask-slot'), askSug = askDock.querySelector('.ask-sug'), askLogo = askDock.querySelector('.ask-logo');
@@ -1142,12 +1323,22 @@ let askFold = 0;
 function askShut() { if (askDock.contains(document.activeElement) || askIn.value.trim() || askSlot.innerHTML || askT) return; askDock.classList.remove('open'); askDock.querySelector('.ask-bar').setAttribute('title', window.KE_I18N && window.KE_I18N.lang === 'en' ? 'Ask the AI (Ctrl+K)' : 'Попросить нейросеть (Ctrl+K)'); }
 // 06.12 круг 3, его слова: «сворачиваться должно гораздо дольше… сам подумай» и «свернуть по повторному нажатию на иконку»:
 // сама сворачивается через 10 с покоя (хватает дочитать и вернуться к полю), сразу: по значку и по Esc. Набранный текст при этом остаётся в поле
-const askArm = () => { clearTimeout(askFold); askFold = setTimeout(askShut, 10000); };
+// 06.12 вечер, его слова: «он не должен пропадать вообще… пока ты мышкой двигаешь или что-то печатаешь… только после минуты полного
+// бездействия»: строка открыта, пока он что-то делает где угодно в окне (мышь, клавиши, колесо, диктовка); минуту ничего = сворачивается.
+// Набранный текст, ответ с карточками и идущий запрос держат её открытой и дольше. Сразу свернуть: значок нейросети или Esc
+const ASK_IDLE = 60000;
+let askAct = Date.now();
+const askTouch = () => { askAct = Date.now(); };
+for (const ev of ['mousemove', 'mousedown', 'keydown', 'wheel', 'input', 'touchstart']) document.addEventListener(ev, askTouch, { capture: true, passive: true });
+const askArm = askTouch;
+setInterval(() => {
+  if (!askDock.classList.contains('open') || micOn || Date.now() - askAct < ASK_IDLE) return;
+  if (askIn.value.trim() || askSlot.innerHTML || askT) return;
+  askFoldNow();
+}, 1000);
 const askFoldNow = () => { clearTimeout(askFold); if (askDock.contains(document.activeElement)) document.activeElement.blur(); clearTimeout(askFold); askDock.classList.remove('open'); askDock.querySelector('.ask-bar').setAttribute('title', window.KE_I18N && window.KE_I18N.lang === 'en' ? 'Ask the AI (Ctrl+K)' : 'Попросить нейросеть (Ctrl+K)'); };
-askDock.addEventListener('focusin', () => { clearTimeout(askFold); askDock.classList.add('open'); askDock.querySelector('.ask-bar').removeAttribute('title'); });
-askDock.addEventListener('focusout', askArm);
-askDock.querySelector('.ask-bar').addEventListener('click', (e) => { if (e.target.closest('.ask-logo') && askDock.classList.contains('open')) { askFoldNow(); return; } if (!e.target.closest('button')) askIn.focus(); });
-$('#main').addEventListener('scroll', () => { if (askDock.contains(document.activeElement) && !askIn.value.trim() && !askSlot.innerHTML && !askT) document.activeElement.blur(); }, { passive: true });   // начал листать с пустым полем: строка сворачивается
+askDock.addEventListener('focusin', () => { askTouch(); clearTimeout(askFold); askDock.classList.add('open'); askDock.querySelector('.ask-bar').removeAttribute('title'); });
+askDock.querySelector('.ask-bar').addEventListener('click', (e) => { if (e.target.closest('.ask-logo') && askDock.classList.contains('open')) { askFoldNow(); return; } if (!e.target.closest('button')) { askTouch(); askDock.classList.add('open'); askIn.focus(); askGrow(); } });   // open сразу, не только по фокусу: в окне без фокуса событие фокуса не приходит
 function askSync() {
   const w = askWhere();
   document.body.classList.toggle('ask-off', !w);
@@ -1163,16 +1354,29 @@ function askSync() {
 }
 setInterval(askSync, 400);
 const askReady = () => { $('#ask-go').disabled = !askIn.value.trim() || !!askT; };
-askIn.addEventListener('input', () => { askReady(); askSync(); });
+// поле растёт под длинную просьбу (он наговаривает доработки на полсценария): до ~5 строк, дальше прокрутка внутри
+// 06.12 вечер, его скриншот («строка стала двойной, огромной, всё поплыло»): высота считалась, пока строка ещё раскрывалась и была узкой,
+// подсказка переносилась и поле запоминало высоту на 5 строк. Пустое поле всегда в одну строку; с текстом высота по тексту и только в
+// раскрытой строке, после раскрытия пересчёт; кнопки и значок уходят к низу (tall), только когда текста больше строки
+const askGrow = () => {
+  const bar = askDock.querySelector('.ask-bar');
+  if (!askIn.value || !askDock.classList.contains('open')) { askIn.style.height = ''; bar.classList.remove('tall'); return; }
+  askIn.style.height = 'auto'; const h = Math.min(askIn.scrollHeight, 116);
+  askIn.style.height = h > 34 ? h + 'px' : ''; bar.classList.toggle('tall', h > 40);
+};
+askDock.querySelector('.ask-bar').addEventListener('transitionend', (e) => { if (e.propertyName === 'width') askGrow(); });
+askIn.addEventListener('input', () => { askReady(); askSync(); askGrow(); });
+$('#ask-mic').addEventListener('mousedown', (e) => e.preventDefault());   // курсор остаётся в поле: старый Dictator вставляет текст туда сам
+$('#ask-mic').addEventListener('click', () => { askDock.classList.add('open'); mic('ask'); });
 askIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && askIn.value.trim()) { e.preventDefault(); askSend(askIn.value.trim()); } if (e.key === 'Escape') askFoldNow(); });   // 06.12 проверка выпуска 45: Esc только сворачивает, набранное и карточки остаются (закрыть ответ: ×)
 $('#ask-go').addEventListener('click', () => askIn.value.trim() && askSend(askIn.value.trim()));
 askSug.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { askIn.value = b.textContent; askSend(b.textContent); } });
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK' && askWhere()) { e.preventDefault(); askIn.focus(); } });
-function askClose() { if (askT) return; askRes = null; askSlot.innerHTML = ''; askIn.value = ''; askReady(); askSync(); askArm(); }
+function askClose() { if (askT) return; askRes = null; askSlot.innerHTML = ''; askIn.value = ''; askGrow(); askReady(); askSync(); askArm(); }
 const askQ = (q) => `<div class="ask-q"><span>Ты: <b>${esc(q)}</b></span>${askT ? '' : '<button class="ask-x" title="Закрыть (Esc)" aria-label="Закрыть">×</button>'}</div>`;
 async function askSend(q) {
   const w = askWhere(); if (!w || askT) return;
-  askT = Date.now(); askIn.value = ''; askReady(); askSug.hidden = true;
+  askT = Date.now(); askIn.value = ''; askGrow(); askReady(); askSug.hidden = true;
   if (!askUsed) { askUsed = true; store.set('ks-ask-used', '1'); askIn.setAttribute('placeholder', ''); }
   const wait = () => { askSlot.innerHTML = `<div class="ask-out">${askQ(q)}<div class="ask-wait"><i></i><span>${esc(brainName())} читает ${esc((w.t.split(' · ').pop() || '').toLowerCase())} · <b class="vel">${mmss(Math.round((Date.now() - askT) / 1000))}</b></span><button class="ghost" id="ask-stop">Стоп</button></div></div>`; };
   wait(); clearInterval(askTick); askTick = setInterval(() => { const v = askSlot.querySelector('.vel'); if (v) v.textContent = mmss(Math.round((Date.now() - askT) / 1000)); }, 1000);
@@ -1206,12 +1410,14 @@ askSlot.addEventListener('click', async (e) => {
   if (!res || !res.ok) { toast((res && res.why) || 'Не получилось'); return; }
   const took = r.changes.filter((c) => ids.includes(c.id));
   took.forEach((c) => { c.st = (res.done || []).includes(c.id) ? 'yes' : 'fail'; });
+  askFx = { at: Date.now(), items: took.filter((c) => c.st === 'yes' && c.target === 'file' && c.now).map((c) => ({ was: c.was || '', now: c.now })) };   // окно перерисуется по сигналу файла: там и анимация
   if (cur === 'taste') { await loadTaste(); render(true); }
   askShow();
   if (res.applied) toast(took.some((c) => c.target === 'file' && c.was) ? 'Готово. Правка легла в «Свежее»: нейросеть на ней учится' : took.some((c) => c.target === 'about') ? 'Готово: «О тебе» обновлено' : took.some((c) => c.target === 'base') ? 'Готово: правило основы выключено' : 'Готово');
   else toast('Текст поменялся, пока ты смотрел. Попроси ещё раз');
   askDone();
 });
+window.KS_ASK = { idle: (ms) => { askAct = Date.now() - ms; }, send: (q) => askSend(q) };   // для ворот test/ask-bar.js: страница запрещает eval, а время бездействия иначе не подставить
 function askDone() { if (askRes && askRes.changes.every((c) => c.st)) setTimeout(() => { if (askRes && askRes.changes.every((c) => c.st) && !askT) askClose(); }, 1800); }
 askSync();
 

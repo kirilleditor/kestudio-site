@@ -141,10 +141,12 @@
   function curAt(x, y, ms) {
     const c = run.cur, L = run.root.getBoundingClientRect();
     if (!c.classList.contains('on')) { c.style.transition = 'none'; c.style.transform = `translate(${x - L.left + 46}px, ${y - L.top + 34}px)`; void c.offsetWidth; c.classList.add('on'); }
-    c.style.transition = `transform ${ms}ms cubic-bezier(.4,0,.2,1)`;
+    c.style.transition = `transform ${ms}ms ${run.ctx.calm ? 'cubic-bezier(.45,.05,.55,.95)' : 'cubic-bezier(.4,0,.2,1)'}`;   // calm: ровный разгон и торможение, без броска в середине пути
     c.style.transform = `translate(${x - L.left}px, ${y - L.top}px)`;
     run.curXY = [x, y]; clearTimeout(run.curOff);
   }
+  const calmMs = (dist, lo, hi) => Math.round(Math.min(hi, Math.max(lo, dist * 1.6)));
+  const distTo = (el) => { const r = rectOf(run.ctx, el), p = run.cur.getBoundingClientRect(); return r ? Math.hypot(p.left - (r.left + r.width * .5), p.top - (r.top + r.height * .55)) : 0; };
   const tapEl = (step) => { try { return step && step.tap ? step.tap(run.ctx) : null; } catch (e) { return null; } };
   const cursorPaths = {
     arrow: 'M5 3.5v15.2l4.1-3.9 2.7 6.1 2.6-1.1-2.7-6h5.8z',
@@ -176,7 +178,8 @@
     pose('arrow');
     const x = r.left + r.width * .5, y = r.top + r.height * .55, pointer = run.cur.getBoundingClientRect(), dist = Math.hypot(pointer.left - x, pointer.top - y), far = dist > 3;
     // 24.11 замер: путь к вкладке после «Референса» всегда 420 мс, и пауза перед «Рутиной» росла до 970 мс. Близко = быстрее, не больше 420
-    if (far) { const ms = Math.round(Math.min(420, Math.max(240, dist * .8))); curTo(el, ms); await wait(ms + 10); }
+    // 06.12 его слова (KE Script): «курсор… рывками». calm: время пути по расстоянию (до 0,9 с), а не не больше 0,42 с на любой путь
+    if (far) { const ms = run.ctx.calm ? calmMs(dist, 300, 900) : Math.round(Math.min(420, Math.max(240, dist * .8))); curTo(el, ms); await wait(ms + 10); }
     if (!live()) return;
     run.cur.classList.add('press'); await wait(120);
     if (!live()) { if (run === me) run.cur.classList.remove('press'); return; }
@@ -203,8 +206,9 @@
     run.next.title = run.i === run.steps.length - 1 ? 'Закончить' : 'Дальше';
   }
   function arm(ms) { clearTimeout(run.t); clearTimeout(run.pre); run.t0 = Date.now(); run.left = ms; run.t = setTimeout(() => go(run.i + 1), ms);
-    const i = run.i, approach = run.steps[i].mediaHold ? 780 : 600;
-    run.pre = setTimeout(() => { if (run && run.i === i) { const next = run.steps[i + 1], el = tapEl(next); if (el) { pose('arrow'); curTo(el, approach); } } }, Math.max(0, ms - approach - 40)); }
+    const i = run.i, approach = run.ctx.calm ? 1100 : run.steps[i].mediaHold ? 780 : 600;
+    // calm: выезжаем за 1,1 с до перехода и едем столько, сколько нужно на этот путь (близко = 0,6 с, через всё окно = 1,1 с)
+    run.pre = setTimeout(() => { if (run && run.i === i) { const next = run.steps[i + 1], el = tapEl(next); if (el) { pose('arrow'); curTo(el, run.ctx.calm ? calmMs(distTo(el), 600, approach) : approach); } } }, Math.max(0, ms - approach - 40)); }
 
   function finishTabChange(r) {
     if (r.leaveAfterTap) { const leave = r.leaveAfterTap; r.leaveAfterTap = null; leave(); }
@@ -256,6 +260,9 @@
     run.el = hit.el; run.fromAt = true;
     fill(step);
     run.root.classList.toggle('light', !!step.light);          // шаг про цвет панели: затемнение лёгкое, цвет видно
+    // 06.12 его слова (KE Script, рамка вокруг всего окна): «выделять само окно как будто бессмысленно… оно и так в окне находится».
+    // plain: шаг идёт по всему окну продукта, выделять нечего: ни рамки, ни затемнения, только курсор и подпись
+    run.root.classList.toggle('plain', !!step.plain);
     if (first || step.sweep) run.root.classList.add('still');               // первый шаг: окно подсветки сразу на месте, без проезда из угла
     layout(ctx, hit.r); run.calm = performance.now() + 800;
     run.root.classList.toggle('clear-panel', !!step.clearPanel);
@@ -289,7 +296,7 @@
     if (!byUser) undoStep(r);
     r.root.classList.remove('guided', 'on', 'show'); setTimeout(() => r.root.remove(), 450);
     for (const off of r.offs) off();
-    window.KE_TOUR.lastRun = { finished: !!finished, missing: r.missing, shown: r.shown };
+    window.KE_TOUR.lastRun = { finished: !!finished, missing: r.missing, shown: r.shown, at: r.i };   // at: на каком шаге остановились (продолжение, live.js resume)
     if (r.ctx.onStop) r.ctx.onStop(!!finished, !!byUser);
   }
 
@@ -300,7 +307,7 @@
     const gone = (x) => (Array.isArray(x) ? x.some((e) => !e || !e.isConnected) : !(x && x.isConnected));
     if (run.el && run.fromAt && gone(run.el)) { try { const n = run.steps[run.i].at(run.ctx); if (n) run.el = n; } catch (e) {} }
     const r = run.el ? rectOf(run.ctx, run.el) : null; if (run.el && !r) return;
-    if (run.ctx.guided && run.anchor && run.curXY) {
+    if (run.ctx.guided && run.anchor && run.curXY && !run.ctx.calm) {   // calm: курсор стоит, где нажал, и не прыгает за уехавшей кнопкой
       const { el, fx, fy } = run.anchor, box = rectOf(run.ctx, el);
       if (box && Math.hypot(box.left + box.width * fx - run.curXY[0], box.top + box.height * fy - run.curXY[1]) > 1) curTo(el, 0, fx, fy);
     }
@@ -334,7 +341,8 @@
     requestAnimationFrame(follow);
     if (ctx.guided) {
       root.classList.add('guided');
-      curTo(ctx.box.querySelector('[data-live=tour]'), 0);
+      // calm: курсор появляется уже внутри окна продукта, у первой цели, а не едет от кнопки «Знакомство» через рамку
+      if (!ctx.calm) curTo(ctx.box.querySelector('[data-live=tour]'), 0);
     }
     run.prev.addEventListener('click', () => go(run.i - 1));
     run.next.addEventListener('click', () => go(run.i + 1));
@@ -348,7 +356,7 @@
     // нажал в самой панели: человек пробует сам, показ уступает
     const d = (ctx.frame && ctx.frame.contentDocument) || ctx.own;   // own: у эффектов ручки под кадром — потянул сам, показ уступает
     if (d) { const own = (e) => { if (e.isTrusted && run === me) stop(false, true); }; d.addEventListener('pointerdown', own, true); run.offs.push(() => { try { d.removeEventListener('pointerdown', own, true); } catch (e) {} }); }
-    go(0);
+    go(Math.max(0, Math.min(ctx.startAt || 0, ctx.steps.length - 1)));   // startAt: продолжить с шага, на котором человек остановился
   }
 
   window.KE_TOUR = { start, stop: () => stop(), on: () => !!run, refit, lastRun: null, wait,

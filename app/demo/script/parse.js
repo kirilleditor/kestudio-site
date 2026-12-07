@@ -285,6 +285,26 @@
     });
   }
 
-  const api = { inline, blocks, parse, plain, todos, srcOf, replaceLines, retime, spoken, diff, diffStats, lessonsOf };
+  // 06.12 его слова: «нажать «Скопировать» и сразу скопировать весь текст… по блокам разбито… чтобы не каша». Простой текст без разметки md:
+  // название, шапка, главы с таймкодом, «Экран» и «Вставка» строкой под абзацем, пустая строка между главами. speech = как «Только речь»
+  const TAG_RU = { screen: 'Экран', insert: 'Вставка', mine: 'Твоё', check: 'Проверь' }, TAG_EN = { screen: 'Screen', insert: 'Insert', mine: 'Yours', check: 'Check' };
+  function copyText(doc, speech, en) {
+    const TAG = en ? TAG_EN : TAG_RU;
+    const seg = (segs) => segs.map((x) => (x[0] === 't' ? x[1] : x[1] === 'remark' ? (speech ? '' : '[' + seg(x[2]) + ']')
+      : speech && (x[1] === 'screen' || x[1] === 'insert') ? '' : '[' + TAG[x[1]] + ': ' + seg(x[2]) + ']')).join('').replace(/\*\*|`/g, '');
+    const line = (s) => s.replace(/\s{2,}/g, ' ').replace(/\s+([.,!?:;…])/g, '$1').trim();
+    const blk = (b) => (b.k === 'cue' ? (speech ? '' : TAG[b.kind] + ': ' + line(seg(b.v)))
+      : b.k === 'ul' || b.k === 'ol' ? b.items.map((it, i) => (b.k === 'ol' ? i + 1 + '. ' : '- ') + line(seg(it))).join('\n')
+        : b.k === 'table' ? b.rows.map((r) => r.map((c) => line(seg(c))).join(' | ')).join('\n') : line(seg(b.v || [])));
+    const part = (head, bs) => [head, ...bs.map(blk)].filter(Boolean).join('\n');
+    const out = [doc.title];
+    if (doc.kind !== 'lesson') { out.push(...[doc.lead].concat(doc.sections.map((s) => s.b)).map((bs, i) => part(i ? doc.sections[i - 1].title : '', bs))); return out.filter(Boolean).join('\n\n') + '\n'; }
+    if (!speech && doc.meta.length) out.push(doc.meta.map(([k, v]) => k + ': ' + line(seg(v))).join('\n'));
+    out.push(...doc.chapters.map((c) => part(c.tc + ' ' + c.title, c.b)));
+    if (!speech && doc.extras.length) out.push(en ? 'For the shoot' : 'К съёмке', ...doc.extras.map((e) => part(e.title, e.b)));
+    return out.filter(Boolean).join('\n\n') + '\n';
+  }
+
+  const api = { inline, blocks, parse, plain, todos, srcOf, replaceLines, retime, spoken, diff, diffStats, lessonsOf, copyText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KEParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);

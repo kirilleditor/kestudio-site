@@ -209,6 +209,9 @@ footer { padding: 14px 32px 20px; }
 /* Claude и Codex на той же тёмной плитке, что «Инструменты» */
 .s-brand { background: radial-gradient(circle at 30% 20%, #2b3140 0%, #15161c 75%); display: grid; place-items: center; }
 .s-brand img { width: 22px; height: 22px; object-fit: contain; }
+.s-hub img { width: 30px; height: 30px; transition: transform .5s cubic-bezier(.2,.8,.2,1); }   /* мозг с полями: крупнее, чтобы по весу как знаки рядом */
+.row:hover .s-hub img { transform: scale(1.08) rotate(-6deg); }
+@media (prefers-reduced-motion: reduce) { .s-hub img { transition: none; } }
 /* значки эффектов (16.11): по картинке видно, что делает эффект; при наведении на карточку оживают */
 .app-ic:has(.fx-ic) { background: none; box-shadow: none; }
 .fx-ic { position: relative; width: 46px; height: 46px; border-radius: 13px; overflow: hidden; display: block; box-shadow: inset 0 .5px 0 rgba(255,255,255,.22), 0 8px 20px -10px rgba(0,0,0,.9); }
@@ -371,19 +374,11 @@ footer { padding: 16px 32px; min-height: 0; }
 html.intro .waves, html.intro-out .waves { opacity: 0; }
 html.intro .waves i, html.intro-out .waves i { animation-play-state: paused; }
 
-/* 17.11 имя в шапке: по клику «KE» разъезжается в «KirillEditor». Шапка тянет окно, поэтому само имя из перетаскивания исключено */
-.brand { -webkit-app-region: no-drag; cursor: pointer; outline: none; user-select: none; }
+/* имя в шапке всегда «KE Studio» (07.12 раскрытие в «KirillEditor» по клику убрано): не кнопка, за него окно тянется, как за шапку */
+.brand { user-select: none; }
 .brand b { white-space: nowrap; }
 .brand .pro { display: none; font-weight: 500; opacity: .62; }   /* 18.11: с активным ключом «KE Studio Pro», без ключа «KE Studio» */
 .brand.pro .pro { display: inline; }
-.brand .bx { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; vertical-align: bottom; filter: blur(5px); transform: translateX(-4px);
-  transition: max-width .75s cubic-bezier(.2,.8,.2,1), opacity .45s ease, filter .6s ease, transform .75s cubic-bezier(.2,.8,.2,1); }
-.brand.open .bx { max-width: 3.2em; opacity: 1; filter: none; transform: none; transition-delay: 0s, .12s, .1s, 0s; }
-.brand.open .bx + .bx, .brand .bx ~ .bx { transition-delay: .06s, .18s, .16s, .06s; }
-.brand:focus-visible .logo-t { box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
-.brand .logo-t { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
-.brand:active .logo-t { transform: scale(.94); }
-@media (prefers-reduced-motion: reduce) { .brand .bx { transition: none; } }
 /* 19.11 строка «Язык»: глобус на такой же тёмной плитке, как у «Инструментов»; при наведении на строку чуть поворачивается */
 .s-lang { background: radial-gradient(circle at 30% 20%, #2b3140 0%, #15161c 75%); display: grid; place-items: center; }
 /* 24.11 значок шрифтов как у «Языка»: тёмная плитка, светлая буква, на наведении чуть приподнимается */

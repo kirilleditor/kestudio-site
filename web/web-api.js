@@ -3,11 +3,14 @@
    Ничего не ставит и не ходит в сеть: установка рисует полосу, «Получить Pro» и «Ключ» ведут к цене на сайте.
    Подключает sync.py первым скриптом в app/index.html. */
 (function () {
+  // 07.12 его слова: «окно… абсолютно не кликабельное… загрузилось это обновление… нажал «Понятно»»: KE Studio показывает сводку,
+  // когда помнит прошлую версию (ke.news) меньше нынешней. На сайте сводки нет: метка всегда «уже видел» (app.js newsOnce)
+  try { localStorage.setItem('ke.news', '9999'); } catch (e) {}
   const wait = (t) => new Promise((r) => setTimeout(r, t));
   const toParent = (what) => { try { parent.postMessage({ ke: what }, location.origin); } catch (e) {} };
   const A = (id, status, extra) => Object.assign({ id, status }, extra);
   const S = {
-    os: /Mac/.test(navigator.userAgent) ? 'mac' : 'win', version: '0.1.44',
+    os: /Mac/.test(navigator.userAgent) ? 'mac' : 'win', version: '0.2.48',
     apps: [
       A('pr', 'installed', { ext: 1, kind: 'Плагин', name: 'ClodexCut', sub: 'для Premiere Pro', icon: 'Pr', desc: 'Нейропомощник для монтажа: нарезка, зумы, субтитры, музыка', version: '0.1.0' }),
       A('ae', 'installed', { ext: 1, kind: 'Плагин', name: 'ClodexCut', sub: 'для After Effects', icon: 'Ae', desc: 'Полезные инструменты и графика с нейросетью', version: '0.1.0' }),

@@ -18,8 +18,8 @@
   const now = Math.floor(Date.now() / 1000);
   // первая запись = письмо из предпоказа (live.js D_SAY): «История» продолжает тот же рассказ
   const HIST = (LANG === 'en'
-    ? ['I made the edits and swapped the music track in the second part. The vertical will be ready by morning.', 'Send the edit to the client by evening, and the music track in the second part.', 'Remind me to render the vertical version for Reels.']
-    : ['Правки внёс, трек музыки во второй части заменил. Вертикаль будет готова к утру.', 'Скинь клиенту правки до вечера и трек музыки во второй части.', 'Напомни отрендерить вертикальную версию для Reels.'])
+    ? ['Hi! I made the edits and swapped the music track in the second part. The vertical will be ready by morning.', 'Send the edit to the client by evening, and the music track in the second part.', 'Remind me to render the vertical version for Reels.']
+    : ['Привет! Правки внёс, трек музыки во второй части заменил. Вертикаль будет готова к утру.', 'Скинь клиенту правки до вечера и трек музыки во второй части.', 'Напомни отрендерить вертикальную версию для Reels.'])
     .map((t, i) => ({ id: 3 - i, file_name: '', timestamp: i ? now - (i + 1) * 3600 : now - 60, saved: i === 0, title: '', transcription_text: t, post_processed_text: null, post_process_prompt: null, post_process_requested: false }));
   let cur = UL, cb = 1;
   const R = {

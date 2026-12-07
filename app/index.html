@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KE Studio</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' file: https:">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="details.css">
 <link rel="stylesheet" href="intro.css">
 <link rel="stylesheet" href="look.css">
-<link rel="stylesheet" href="../web/web.css?v=17">
-<script src="../web/tame.js?v=17"></script>
-<script src="../web/web-api.js?v=17"></script>
+<link rel="stylesheet" href="../web/web.css?v=48">
+<script src="../web/tame.js?v=50"></script>
+<script src="../web/web-api.js?v=48"></script>
 <script src="i18n.js"></script>
 <script src="look.js"></script>
 <script src="intro.js"></script>
@@ -22,7 +22,7 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient><linearGradient id="mb" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#3f8cff"/><stop offset="1" stop-color="#cfe6ff"/></linearGradient></defs></svg><!-- 01.12 #mb: синий для бесплатных материалов (золото только у Pro) -->
   <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
   <header class="bar">
-    <div class="brand" id="brand" role="button" tabindex="0" aria-label="KE Studio: KirillEditor Studio"><span class="logo-t" aria-hidden="true"><img src="logo-mark.png" alt=""></span><b aria-hidden="true">K<span class="bx">irill</span>E<span class="bx">ditor</span> Studio<span class="pro" data-i18n-skip>Pro</span></b></div>
+    <div class="brand" id="brand" aria-label="KE Studio"><span class="logo-t" aria-hidden="true"><img src="logo-mark.png" alt=""></span><b aria-hidden="true">KE Studio<span class="pro" data-i18n-skip>Pro</span></b></div>
     <nav class="seg" id="tabs"><button class="on" data-tab="apps">Продукты</button><button data-tab="mats">Материалы</button><button data-tab="learn">Обучение</button><button data-tab="setup">Настройка</button></nav>
     <!-- 26.11 его слова: «В продуктах B, чтобы справа сверху было „Получить Pro“»: видна без ключа на обеих вкладках -->
     <div class="bar-r"><button class="btn-key pro-top" id="proTop" hidden><svg viewBox="0 0 24 24"><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg><span>Получить Pro</span></button>

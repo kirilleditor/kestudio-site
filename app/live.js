@@ -621,63 +621,226 @@
     { at: (c) => $d(c, '#pick'), side: ['bottom', 'left'], ms: 4000, t: 'Любая программа', s: 'Нет в списке: выбери её файл сам' },
   ];
   PANELS.snitch.snap = (c) => () => { try { c.frame.contentWindow.KE_DEMO_RESET(); } catch (e) {} };
-  // KE Script (04.12, его слова: «начать знакомство… нажимаешь „Нажми и говори“… пишет Gemini Antigravity… диктуется текст, и потом
-  // выдаётся какой-то сценарий большой под YouTube со всеми фишками… как у нас для After Effects… небольшой предпоказ»; прежнее
-  // «всё очень большим текстом… отпугивающее и не особо объясняет»). Живой путь на настоящем окне: YouTube → «Нажми и говори» →
-  // слова встают в поле → «Начать» → Gemini пишет на глазах → готовый сценарий листается → «Только речь» → «Что нужно от тебя».
-  // Диктовку и письмо делает заглушка demo-script.js, KE_DEMO_RESET после показа возвращает пустой главный экран
+  // KE Script (06.12): живой путь на сегодняшнем окне: проекты и «Готовые сценарии»/«Мой стиль» уже в меню →
+  // наговорить идею (YouTube) → Gemini пишет сценарий → листаем сценарий → «Только речь» → кружок «Попросить» («Было → Стало» → «Беру») →
+  // «Что нужно от тебя» → «Мой стиль» (карта обучения и «Основа») → «Готовые сценарии» (обложки и таблица).
+  // Диктовку, проекты, стиль и ответы делает заглушка demo-script.js, KE_DEMO_RESET возвращает исходный экран
   const sDoc = (c) => c.frame.contentDocument;
+  const sWin = (c) => c.frame.contentWindow;
   const sSeg = (id) => (c) => { const b = $d(c, id); return b && b.getAttribute('aria-pressed') !== 'true' ? b : null; };
+  const sEnsureScript = async (c, current) => {
+    try { sWin(c).KE_DEMO_FINISH_AI && sWin(c).KE_DEMO_FINISH_AI(); } catch (e) {}
+    if ($d(c, '#c0')) return;
+    try { sWin(c).KE_DEMO_ENSURE_SCRIPT && sWin(c).KE_DEMO_ENSURE_SCRIPT(); } catch (e) {}
+    if ($d(c, '[data-go="step:script"]')) {
+      $d(c, '[data-go="step:script"]').click();
+      await W8(() => !current() || !!$d(c, '#c0'), 2000);
+      if ($d(c, '#c0')) return;
+    }
+    const nav = $d(c, '#nav');
+    if (nav) {
+      let btn = nav.querySelector('[data-open="demo-new"]');
+      if (!btn) { btn = sDoc(c).createElement('button'); btn.dataset.open = 'demo-new'; btn.hidden = true; nav.appendChild(btn); }
+      btn.click();
+      await W8(() => !current() || !!$d(c, '#c0'), 2500);
+    }
+  };
+  const sResetAsk = (c) => {
+    try {
+      const d = sDoc(c), w = sWin(c);
+      const x = d.querySelector('.ask-x'); if (x) x.click();
+      const inp = d.querySelector('#ask-in'); if (inp) { inp.value = ''; inp.blur(); }
+      const dock = d.querySelector('.ask-dock'); if (dock) dock.classList.remove('open');
+      w.localStorage.removeItem('ks-ask-used');
+    } catch (e) {}
+  };
+  // 06.12 «Знакомство» с KE Script переделано целиком (его слова: «помечается одна область, хотя рабочая гораздо больше, и курсор
+  // за неё заходит при этом рывками… оказываешься снизу всего этого текста, происходит рывок вверх, когда карточка уже готова, и опять
+  // идёт вниз… нужно переделать знакомство полностью»). Правила нового показа, их держат ворота test/tour-trace.js:
+  // 1) сцена = всё окно KE Script на каждом шаге (sStage): курсор не может выйти за неё, ничего не скачет за растущим текстом.
+  //    Само окно при этом не обводится и не затемняется (plain: его слова «выделять само окно бессмысленно»);
+  // 2) курсор calm (tour.js): время пути по расстоянию, после нажатия стоит на месте (holdPosition), не прыгает за уехавшей кнопкой;
+  // 3) прокрутка только плавная и только вниз: сценарий появляется сверху (заглушка пишет один экран, demo-script.js LIVE_WORDS),
+  //    «Только речь» и «Что нужно от тебя» там же сверху (их кнопки в шапке сценария), потом один проезд по главам до конца,
+  //    «Попросить» уже внизу, дальше только меню слева («Мой стиль», «Готовые сценарии»). Назад вверх показ не ездит.
+  const sStage = (c) => c.frame;
+  const sTap = (el) => T().tap(el, { holdPosition: true });
+  const sEase = (f) => (f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2);
+  // плавный проезд #main до to за dur мс; у #main scroll-behavior: smooth, он гасит покадровый сдвиг, на время проезда выключаем
+  const sGlide = (c, to, dur, alive) => new Promise((ok) => {
+    const m = sDoc(c).querySelector('#main'); if (!m) return ok();
+    const from = m.scrollTop, end = Math.max(0, Math.min(to, m.scrollHeight - m.clientHeight));
+    if (Math.abs(end - from) < 2) return ok();
+    m.style.scrollBehavior = 'auto';
+    const t0 = performance.now(), tick = (now) => {
+      if (!alive()) { m.style.scrollBehavior = ''; return ok(); }
+      const f = Math.min(1, (now - t0) / dur); m.scrollTop = from + (end - from) * sEase(f);
+      if (f < 1) requestAnimationFrame(tick); else { m.style.scrollBehavior = ''; ok(); }
+    };
+    requestAnimationFrame(tick);
+  });
+  const sBottom = (c) => { const m = sDoc(c).querySelector('#main'); return m ? m.scrollHeight - m.clientHeight : 0; };
+  const sAllMode = (c) => { const a = $d(c, '#m-all'); if (a && a.getAttribute('aria-pressed') !== 'true') a.click(); };
   const scriptDictate = (c) => { let active = true;
     (async () => {
-      const d = sDoc(c), idea = c.frame.contentWindow.KE_DEMO_IDEA || '';
+      const d = sDoc(c), idea = sWin(c).KE_DEMO_IDEA || '';
       await T().wait(350);
+      if (!active) return;
       const f0 = d.querySelector('#idea');   // черновик прошлого показа (ks-draft) не должен встать перед диктовкой
       if (f0 && f0.value) { f0.value = ''; f0.dispatchEvent(new Event('input', { bubbles: true })); }
       const fmt = d.querySelector('.cbar [data-chip]');   // в тексте чипа и его меню есть «YouTube»: выбран ли он, видно по .on
       if (fmt && !d.querySelector('.cbar [data-fmt="yt"].on')) {
-        if (!active || !await T().tap(fmt)) return; await T().wait(300);
-        if (!active || !await T().tap(d.querySelector('.cbar [data-fmt="yt"]'))) return; await T().wait(350); }
-      if (!active || !await T().tap(d.querySelector('#mic'))) return;
+        if (!active || !await sTap(fmt)) return; await T().wait(300);
+        if (!active || !await sTap(d.querySelector('.cbar [data-fmt="yt"]'))) return; await T().wait(350); }
+      if (!active || !await sTap(d.querySelector('#mic'))) return;
       await W8(() => !active || (d.querySelector('#idea') || {}).value === idea, 9000);
       await T().wait(400);
-      if (!active || !await T().tap(d.querySelector('#mic'))) return;
+      if (!active || !await sTap(d.querySelector('#mic'))) return;
       await W8(() => !active || !d.querySelector('#mic.rec'), 2500);
       if (active) T().settle(1300);
     })();
     return () => { active = false; }; };
-  // сценарий готов (главы на месте): плавно пролистать его до концовки и вернуться к началу
-  const scriptScroll = (c) => { let active = true, raf = 0;
+  // нейросеть пишет: один экран текста сверху, без прокрутки, потом на том же месте встают главы
+  const scriptWrite = (c) => { let active = true, raf = 0;
+    const m = () => sDoc(c).querySelector('#main');
+    const pin = () => { const x = m(); if (x && x.scrollTop) { x.style.scrollBehavior = 'auto'; x.scrollTop = 0; } if (active && !$d(c, '#c0')) raf = requestAnimationFrame(pin); else if (x) x.style.scrollBehavior = ''; };
+    raf = requestAnimationFrame(pin);
+    (async () => { await W8(() => !active || !!$d(c, '#c0'), 12000); if (active) T().settle(1700); })();
+    return () => { active = false; cancelAnimationFrame(raf); const x = m(); if (x) x.style.scrollBehavior = ''; }; };
+  // «Только речь»: пометки ушли, посмотрели, и тот же курсор возвращает «Всё» (дальше сценарий нужен целиком)
+  const scriptSpeech = (c) => { let active = true;
     (async () => {
-      const m = sDoc(c).querySelector('#main'); if (!m) return;
-      // у #main scroll-behavior: smooth, он гасит покадровый сдвиг (04.12 кадр стоял 8 с): на время показа прокрутка мгновенная
-      const sb = m.style.scrollBehavior; m.style.scrollBehavior = 'auto'; m.scrollTop = 0;
-      await T().wait(1400);   // сначала шапка: название, кто пишет, для кого и что унесёт
-      const to = m.scrollHeight - m.clientHeight, t0 = performance.now(), dur = 4800;
-      const ease = (f) => (f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2);
-      await new Promise((ok) => { const tick = (now) => { if (!active) return ok(); const f = Math.min(1, (now - t0) / dur); m.scrollTop = to * ease(f); if (f < 1) raf = requestAnimationFrame(tick); else ok(); }; raf = requestAnimationFrame(tick); });
-      m.style.scrollBehavior = sb;
-      if (active) T().settle(1200);
+      await T().wait(2300);
+      const a = sSeg('#m-all')(c);
+      if (a && (!active || !await sTap(a))) return;
+      if (active) T().settle(900);
     })();
-    return () => { active = false; cancelAnimationFrame(raf); const m = sDoc(c).querySelector('#main'); if (m) m.style.scrollBehavior = ''; }; };
+    return () => { active = false; }; };
+  // главы на месте: один плавный проезд сверху до концовки, обратно не едем (внизу следующий шаг, «Попросить»)
+  const scriptScroll = (c) => { let active = true;
+    (async () => {
+      await T().wait(900);   // сначала шапка: название, кто пишет, для кого и что унесёт
+      if (!active) return;
+      await sGlide(c, sBottom(c), 5200, () => active);
+      if (active) T().settle(900);
+    })();
+    return () => { active = false; }; };
+  // «Попросить»: уже внизу сценария → кружок → подсказка «Концовку жёстче» → карточка «Было → Стало» → «Беру»
+  const scriptAsk = (c) => { let active = true;
+    (async () => {
+      const d = sDoc(c);
+      await sGlide(c, sBottom(c), 600, () => active);   // пришли «Назад» или «Дальше» не снизу: доезжаем плавно
+      await T().wait(450);
+      const bar = d.querySelector('.ask-bar');
+      if (!active || !bar || !await sTap(bar)) return;
+      await T().wait(700);
+      if (!active) return;
+      const sugs = [...d.querySelectorAll('.ask-sug button')];
+      const sug = sugs[1] || sugs[0];
+      if (!sug || !await sTap(sug)) return;
+      await W8(() => !active || !!d.querySelector('[data-ask-yes="1"]'), 4000);
+      if (!active) return;
+      await T().wait(1100);
+      const yes = d.querySelector('[data-ask-yes="1"]');
+      if (!active || !yes || !await sTap(yes)) return;
+      if (active) T().settle(1500);
+    })();
+    return () => { active = false; }; };
+  // «Мой стиль»: карта обучения («?») и переключаемые правила «Основы»
+  const scriptStyle = (c) => { let active = true;
+    (async () => {
+      await W8(() => !active || !!$d(c, '.st-map'), 2000);
+      if (!active) return;
+      await T().wait(750);
+      const q = $d(c, '[data-map-q]');
+      if (q && (!active || !await sTap(q))) return;
+      await T().wait(1400);
+      if (!active) return;
+      const baseBtn = $d(c, '[data-st-tab="base"]');
+      if (baseBtn && (!active || !await sTap(baseBtn))) return;
+      await W8(() => !active || !!$d(c, '[data-base][data-on="0"]'), 1500);
+      await T().wait(850);
+      const offBtn = $d(c, '[data-base][data-on="0"]');
+      if (offBtn && active) await sTap(offBtn);
+      if (active) T().settle(1300);
+    })();
+    return () => { active = false; }; };
+  // «Готовые сценарии» (06.12, его выбор «Шторка»): список с кружками статуса, щелчок по сценарию открывает справа текст, разбор и «Скопировать»
+  const scriptReady = (c) => { let active = true;
+    (async () => {
+      await W8(() => !active || !!$d(c, '.rl [data-rsel]'), 2000);
+      if (!active) return;
+      await T().wait(1200);
+      const row = $d(c, '.rl [data-rsel]');
+      if (row && (!active || !await sTap(row))) return;
+      await W8(() => !active || !!$d(c, '.rpane'), 1500);
+      await T().wait(1600);
+      const rv = $d(c, '.rpane [data-rrv="1"]');
+      if (rv && active) await sTap(rv);
+      if (active) T().settle(1100);
+    })();
+    return () => { active = false; }; };
+  // «Персонализация» (07.12, его слова: «чтобы можно было настроить внешний вид в настройках… сразу можно было посмотреть»): вкладка
+  // в «Настройках», выбор вида «Готовых» и превью рядом меняется сразу
+  const scriptLook = (c) => { let active = true;
+    (async () => {
+      await W8(() => !active || !!$d(c, '[data-set-tab="look"]'), 2000);
+      const tb = $d(c, '[data-set-tab="look"]');
+      if (tb && tb.getAttribute('aria-pressed') !== 'true' && (!active || !await sTap(tb))) return;
+      await W8(() => !active || !!$d(c, '.pz-p [data-rsel], .pz-p .rl'), 2000);
+      await T().wait(1300);
+      const bd = $d(c, '[data-rlook="board"]');
+      if (bd && (!active || !await sTap(bd))) return;
+      await T().wait(1700);
+      const ls = $d(c, '[data-rlook="list"]');
+      if (ls && active) await sTap(ls);
+      if (active) T().settle(1100);
+    })();
+    return () => { active = false; }; };
+  const sStep = (o) => Object.assign({ at: sStage, pad: 0, plain: true, dock: 'caption', autoAim: false }, o);
+  PANELS.script.calm = true;
+  // 06.12 его слова: «нажимаешь в процессе знакомства куда-то, и потом заново нажимаешь знакомство, то оно просто встаёт, и ничего не
+  // делается… чтобы человек остановился на каком-то моменте и мог с этого момента продолжить». Причина: после его щелчка в окне показ
+  // уступал и оставлял окно как есть (открытый проект, идущее «письмо»), а новый показ начинал первый шаг, не вернув экран «Новая идея»:
+  // микрофона на экране нет, шаг стоит. Теперь: fresh = вернуть окно к началу перед шагами 1–2; resume = кнопка становится «Продолжить»
+  // и показ идёт с шага, на котором остановились (щелчок в окне, «Стоп», Esc); дошёл до конца или открыл продукт заново: снова с начала
+  PANELS.script.resume = true;
+  PANELS.script.fresh = async (c) => { try { PANELS.script.snap(c)(); } catch (e) {} await W8(() => { const f = $d(c, '#idea'); return !!f && !f.value; }, 2500); await T().wait(150); };
   PANELS.script.tour = [
-    { at: (c) => $d(c, '.composer'), side: ['bottom'], autoAim: false, ms: 14000, play: scriptDictate,
-      t: 'Наговори идею', s: 'Выбери YouTube, нажми «Нажми и говори» и расскажи своими словами' },
-    { tap: (c) => { const f = $d(c, '#idea'); if (!f) return null;   // «дальше» раньше конца диктовки: идея встаёт сразу, путь не рвётся
-      if (!f.value) { f.value = c.frame.contentWindow.KE_DEMO_IDEA || ''; f.dispatchEvent(new Event('input', { bubbles: true })); }
-      return $d(c, '#start'); }, at: (c) => ($d(c, '#live') || $d(c, '.w-top')) && $d(c, '#main'), dock: 'caption', autoAim: false, ms: 16000,
-      play: (c) => { let active = true; (async () => { await W8(() => !active || !!$d(c, '#c0'), 15000); if (active) T().settle(900); })(); return () => { active = false; }; },
-      t: 'Пишет Gemini', s: 'Нейросеть собирает сценарий по твоим правилам. Можно Claude или Codex' },
-    { at: (c) => $d(c, '#c0') && $d(c, '#main'), dock: 'caption', autoAim: false, ms: 8500, play: scriptScroll,
-      t: 'Готовый сценарий под YouTube', s: 'Главы с таймингом, что на экране и где вставки' },
-    { tap: sSeg('#m-speech'), prep: (c) => { const m = $d(c, '#main'); if (m) { m.style.scrollBehavior = 'auto'; m.scrollTop = 0; m.style.scrollBehavior = ''; } },
-      at: (c) => [$d(c, '#m-speech') && $d(c, '#m-speech').closest('.vw'), $d(c, '#main')], dock: 'caption', ms: 5000, t: 'Только речь', s: 'Пометки ушли: остался текст, который говоришь в кадр' },
-    { tap: (c) => { const b = $d(c, '[data-go="step:shoot"]'); return b && b.getAttribute('aria-pressed') !== 'true' ? b : null; }, at: (c) => $d(c, '#view .head') && $d(c, '#view .head').parentElement, dock: 'caption', ms: 5500,
-      t: 'Что нужно от тебя', s: 'Твои примеры и что проверить перед съёмкой' },
+    sStep({ ms: 13500, play: scriptDictate,
+      t: 'Наговори идею', s: 'Выбери YouTube, нажми «Нажми и говори» и расскажи своими словами' }),
+    sStep({ tap: (c) => { const f = $d(c, '#idea'); if (!f) return null;   // «дальше» раньше конца диктовки: идея встаёт сразу, путь не рвётся
+        if (!f.value) { f.value = sWin(c).KE_DEMO_IDEA || ''; f.dispatchEvent(new Event('input', { bubbles: true })); }
+        return $d(c, '#start'); }, ms: 13000, play: scriptWrite,
+      t: 'Нейросеть пишет сценарий', s: 'По твоей идее и твоим правилам. Работает с Gemini, Claude или Codex' }),
+    sStep({ tap: (c) => ($d(c, '#m-speech') ? sSeg('#m-speech')(c) : $d(c, '[data-go="step:script"]')),
+      prep: async (c, current) => { await sEnsureScript(c, current); const s = $d(c, '#m-speech'); if (s && s.getAttribute('aria-pressed') !== 'true') s.click(); await sGlide(c, 0, 500, current); },
+      ms: 6000, play: scriptSpeech, t: 'Только речь', s: 'Пометки ушли: остался текст, который говоришь в кадр' }),
+    sStep({ tap: (c) => { const b = $d(c, '[data-go="step:shoot"]'); return b && b.getAttribute('aria-current') !== 'true' ? b : null; },
+      prep: async (c, current) => { await sEnsureScript(c, current); const b = $d(c, '[data-go="step:shoot"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); },
+      ms: 4800, t: 'Что нужно от тебя', s: 'Твои примеры и что проверить перед съёмкой' }),
+    sStep({ tap: (c) => { const b = $d(c, '[data-go="step:script"]'); return b && b.getAttribute('aria-current') !== 'true' && b.getAttribute('aria-pressed') !== 'true' ? b : sSeg('#m-all')(c); },
+      prep: async (c, current) => { await sEnsureScript(c, current); const b = $d(c, '[data-go="step:script"]'); if (!$d(c, '#m-all') && b) { b.click(); await W8(() => !current() || !!$d(c, '#m-all'), 1500); } sAllMode(c); await sGlide(c, 0, 500, current); },
+      ms: 9000, play: scriptScroll, t: 'Сценарий по главам', s: 'Главы с таймингом, что на экране и где вставки' }),
+    sStep({ prep: async (c, current) => { await sEnsureScript(c, current); const b = $d(c, '[data-go="step:script"]'); if (!$d(c, '#m-all') && b) { b.click(); await W8(() => !current() || !!$d(c, '#m-all'), 1500); } sAllMode(c); sResetAsk(c); },
+      undo: sResetAsk, ms: 12500, play: scriptAsk,
+      t: 'Попроси правку', s: 'Кружок внизу есть на любом экране: нейросеть покажет «Было → Стало»' }),
+    sStep({ tap: (c) => { const b = $d(c, '[data-go="taste"]'); return b && b.getAttribute('aria-current') !== 'true' ? b : null; },
+      undo: (c) => { try { const w = sWin(c); w.localStorage.removeItem('ks-map-open'); w.localStorage.setItem('ks-st-tab', '"taste"'); } catch (e) {} },
+      ms: 9500, play: scriptStyle, t: 'Мой стиль', s: 'Оценки, голос, факты о тебе и правила «Основы», которые можно выключить' }),
+    sStep({ tap: (c) => { const b = $d(c, '[data-go="ready"]'); return b && b.getAttribute('aria-current') !== 'true' ? b : null; },
+      undo: (c) => { try { const w = sWin(c); w.localStorage.removeItem('ks-rdy-look'); w.localStorage.removeItem('ks-rdy-tab'); } catch (e) {} },
+      ms: 7500, play: scriptReady, t: 'Готовые сценарии', s: 'Статус кружком. Щёлкни сценарий: справа текст, разбор и «Скопировать»' }),
+    sStep({ tap: (c) => { const b = $d(c, '[data-go="settings"]'); return b && b.getAttribute('aria-current') !== 'true' ? b : null; },
+      undo: (c) => { try { const w = sWin(c); w.localStorage.removeItem('ks-set-tab'); w.localStorage.removeItem('ks-rdy-look'); w.localStorage.removeItem('ks-rdy-dense'); } catch (e) {} },
+      ms: 8500, play: scriptLook, t: 'Персонализация', s: 'Тема и вид «Готовых»: превью рядом меняется сразу' }),
   ];
-  PANELS.script.snap = (c) => () => { try { const d = c.frame.contentDocument, w = c.frame.contentWindow, a = d.querySelector('#m-all'); if (a && a.getAttribute('aria-pressed') !== 'true') a.click();
+  PANELS.script.snap = (c) => () => { try { const d = sDoc(c), w = sWin(c), a = d.querySelector('#m-all'); if (a && a.getAttribute('aria-pressed') !== 'true') a.click();
     if (d.querySelector('#mic.rec')) d.querySelector('#mic').classList.remove('rec');
-    w.KE_DEMO_RESET(); w.localStorage.removeItem('ks-fmt'); const n = d.querySelector('.new'); if (n) n.click();
+    sResetAsk(c);
+    w.KE_DEMO_RESET();
+    for (const k of ['ks-draft', 'ks-fmt', 'ks-act', 'ks-ask-used', 'ks-st-tab', 'ks-st-type', 'ks-rdy-tab', 'ks-rdy-look', 'ks-map-open']) w.localStorage.removeItem(k);
+    const n = d.querySelector('.new'); if (n) n.click();
     setTimeout(() => { const f = d.querySelector('#idea'); if (f) { f.value = ''; f.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); } catch (e) {} };
   // Dictator (04.12, его слова: «то же самое сделать для диктатора… небольшой предпоказ», как у KE Script и AE). Первый шаг = сцена
   // поверх окна Dictator: заметка с курсором, зажата клавиша, внизу плашка записи как у настоящего Dictator (точка, волна, слова идут),
@@ -691,11 +854,14 @@
   const dShow = (find) => (c) => { const e = find(c); if (e) e.scrollIntoView({ block: 'center', behavior: 'instant' }); };
   const dTop = (c) => { try { c.frame.contentDocument.querySelectorAll('main, [class*=overflow-y-auto]').forEach((n) => { n.scrollTop = 0; }); } catch (e) {} };
   const dw = (ms) => T().wait(window.KE_TOUR_FAST ? 0 : ms);
-  const D_SAY = EN ? 'I made the edits and swapped the music track in the second part. The vertical will be ready by morning.'
-    : 'Правки внёс, трек музыки во второй части заменил. Вертикаль будет готова к утру.';
+  const D_SAY = EN ? 'Hi! I made the edits and swapped the music track in the second part. The vertical will be ready by morning.'
+    : 'Привет! Правки внёс, трек музыки во второй части заменил. Вертикаль будет готова к утру.';
   const D_CSS = `.kd-stage{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;font-family:Manrope,"Segoe UI",sans-serif;
     --kd-rec:#e3383d;background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--color-text) 7%,var(--color-background)) 0%,var(--color-background) 70%);color:var(--color-text);animation:kd-in .35s ease}
   @keyframes kd-in{from{opacity:0}}
+  /* 07.12 его слова: «переход к самому интерфейсу диктатора какой-то резкий». Сцена растворяется, окно Dictator проявляется под ней */
+  .kd-stage.out{opacity:0;pointer-events:none;transition:opacity .7s cubic-bezier(.4,0,.2,1)}
+  .kd-stage.out .kd-desk{transform:scale(.96);filter:blur(6px);transition:transform .7s cubic-bezier(.4,0,.2,1),filter .7s ease}
   .kd-desk{display:flex;flex-direction:column;align-items:center;gap:20px;padding:18px;zoom:1.45}
   .kd-win{width:500px;border-radius:16px;overflow:hidden;border:1px solid var(--color-line);
     background:linear-gradient(180deg,color-mix(in srgb,var(--color-text) 5%,var(--color-background)) 0%,var(--color-background) 46px);
@@ -706,10 +872,9 @@
   .kd-body{padding:6px 22px 20px;font-size:14px;line-height:1.6}
   .kd-to{display:flex;align-items:center;gap:8px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--color-line);font-size:12px;color:var(--color-ink-2)}
   .kd-to span{padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--color-text) 8%,transparent);color:var(--color-text);font-weight:600}
-  .kd-h{font-size:17px;font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
-  .kd-old{color:var(--color-ink-2)}
-  .kd-p{min-height:46px}
-  .kd-new i{font-style:normal;opacity:0;transition:opacity .25s ease}.kd-new i.on{opacity:1}
+  .kd-p{min-height:68px}
+  .kd-new i{font-style:normal;display:none}.kd-new i.on{display:inline;animation:kd-word .3s ease}
+  @keyframes kd-word{from{opacity:0;filter:blur(3px)}}
   .kd-caret{display:inline-block;width:2px;height:1.15em;margin-left:1px;vertical-align:-3px;border-radius:1px;background:var(--color-text);animation:kd-blink 1s steps(1) infinite}
   @keyframes kd-blink{50%{opacity:0}}
   .kd-kb{display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -724,67 +889,69 @@
   @keyframes kd-glow{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--kd-rec) 12%,transparent),0 0 34px color-mix(in srgb,var(--kd-rec) 40%,transparent)}}
   .kd-say{font-size:12px;color:var(--color-ink-2);height:16px;display:flex;align-items:center;gap:6px}
   .kd-say i{width:6px;height:6px;border-radius:50%;background:var(--kd-rec);display:none}.kd-kb.down .kd-say i{display:block}
-  .kd-pill{width:184px;border-radius:24px;background:color-mix(in srgb,var(--color-background) 98%,transparent);border:1px solid var(--color-line);
-    overflow:hidden;opacity:0;transform:scale(.92);transform-origin:bottom center;transition:opacity .3s ease,transform .46s cubic-bezier(.22,1,.36,1),width .46s cubic-bezier(.22,1,.36,1)}
-  .kd-pill.on{opacity:1;transform:none}.kd-pill.open{width:440px}
-  .kd-row{display:flex;align-items:center;gap:10px;height:40px;padding:0 16px}
-  .kd-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--kd-rec);animation:kd-pulse 1.9s infinite}
-  @keyframes kd-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--kd-rec) 45%,transparent)}70%{box-shadow:0 0 0 7px transparent}}
-  .kd-t{font-size:12px;color:var(--color-ink-2);font-variant-numeric:tabular-nums}
-  .kd-wave{display:flex;align-items:center;gap:3px;height:18px;margin-left:auto}
-  .kd-wave i{width:4px;min-height:3px;height:3px;border-radius:2px;background:var(--color-text);opacity:.75;transition:height .12s ease}
-  .kd-text{max-height:0;padding:0 16px;font-size:13px;line-height:1.45;overflow:hidden;white-space:nowrap;direction:rtl;text-overflow:ellipsis;transition:max-height .35s ease,padding .35s ease}
-  .kd-pill.open .kd-text{max-height:40px;padding:0 16px 12px}
-  .kd-text span{direction:ltr;unicode-bidi:isolate}
-  .kd-spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--color-line);border-top-color:var(--color-text);animation:kd-rot .7s linear infinite;display:none}
-  .kd-pill.work .kd-spin{display:block}.kd-pill.work .kd-dot,.kd-pill.work .kd-wave{display:none}
-  @keyframes kd-rot{to{transform:rotate(360deg)}}`;
+  /* 07.12 копия настоящей компактной плашки Dictator (apps/Dictator/src/overlay/RecordingOverlay.css): точка | волна | крестик */
+  .kd-pill{width:172px;border-radius:24px;background:color-mix(in srgb,var(--color-background) 98%,transparent);border:1px solid var(--color-line);
+    overflow:hidden;opacity:0;transform:scale(.92);transform-origin:bottom center;transition:opacity .2s ease-out,transform .46s cubic-bezier(.22,1,.36,1),width .46s cubic-bezier(.22,1,.36,1),border-radius .46s cubic-bezier(.22,1,.36,1)}
+  .kd-pill.on{opacity:1;transform:none}
+  .kd-row{height:40px;padding:0 10px;display:grid;grid-template-columns:minmax(22px,1fr) auto minmax(22px,1fr);align-items:center}
+  .kd-l{display:flex;align-items:center;padding-left:5px}
+  .kd-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--color-text);animation:kd-pulse 1.9s infinite}
+  @keyframes kd-pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--color-text) 20%,transparent)}70%{box-shadow:0 0 0 7px transparent}}
+  .kd-wave{display:flex;align-items:center;gap:3px;height:18px;padding-right:8px}
+  .kd-wave i{width:4px;min-height:3px;height:3px;border-radius:2px;background:var(--color-text);transition:height 80ms linear}
+  .kd-x{justify-self:end;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:var(--color-ink-2);background:color-mix(in srgb,var(--color-text) 8%,transparent)}
+  .kd-x svg{width:9px;height:9px;display:block}
+`;
   const D_SAY_IDLE = EN ? 'Hold right Ctrl' : 'Зажми правый Ctrl', D_SAY_REC = EN ? 'Speak, I am listening' : 'Говори, слушаю';
   function dStage(c) {
     const d = c.frame.contentDocument; dStageOff(c);
     const st = d.createElement('style'); st.className = 'kd-css'; st.textContent = D_CSS; d.head.append(st);
     const s = d.createElement('div'); s.className = 'kd-stage';
     s.innerHTML = `<div class="kd-desk"><div class="kd-win"><div class="kd-bar"><span class="dots"><i></i><i></i><i></i></span><b>${EN ? 'New message' : 'Новое письмо'}</b><span></span></div>
-      <div class="kd-body"><div class="kd-to">${EN ? 'From' : 'От'} <span>${EN ? 'Kirill, video editor' : 'Кирилл, монтажёр'}</span></div>
-      <div class="kd-h">${EN ? 'Edits for the video' : 'Правки по ролику'}</div><div class="kd-old">${EN ? 'Hi! About the cut:' : 'Привет! По монтажу:'}</div>
+      <div class="kd-body"><div class="kd-to">${EN ? 'From' : 'От'} <span>Kirilleditor</span></div>
       <div class="kd-p"><span class="kd-new"></span><span class="kd-caret"></span></div></div></div>
       <div class="kd-kb"><div class="kd-keys"><span class="kd-key">Alt</span><span class="kd-key sp"></span><span class="kd-key">Alt</span><span class="kd-key go">Ctrl</span></div>
       <div class="kd-say"><i></i><span>${D_SAY_IDLE}</span></div></div>
-      <div class="kd-pill"><div class="kd-row"><span class="kd-dot"></span><span class="kd-spin"></span><span class="kd-t">0:00</span><span class="kd-wave">${'<i></i>'.repeat(9)}</span></div>
-      <div class="kd-text"><span></span></div></div></div>`;
+      <div class="kd-pill"><div class="kd-row"><span class="kd-l"><span class="kd-dot"></span></span>
+      <span class="kd-wave">${'<i></i>'.repeat(9)}</span>
+      <span class="kd-x"><svg viewBox="0 0 16 16"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></div></div></div>`;
     d.body.append(s);
   }
   function dStageOff(c) { try { c.frame.contentDocument.querySelectorAll('.kd-stage, .kd-css').forEach((n) => n.remove()); } catch (e) {} }
-  // держит клавишу, слова идут в плашку, отпустил: распознаёт и вставляет в заметку
+  // уход с шага: сцена растворяется 0,7 с, потом убирается (если за это время шаг открыли снова, dStage уже убрал её сам)
+  function dStageFade(c) { try { const ns = [...c.frame.contentDocument.querySelectorAll('.kd-stage, .kd-css')], s = ns.find((n) => n.classList.contains('kd-stage'));
+    if (!s || window.KE_TOUR_FAST) return dStageOff(c); s.classList.add('out'); setTimeout(() => ns.forEach((n) => n.remove()), 750); } catch (e) {} }
+  // 07.12 его слова: «одновременно с голосом появлялись бы слова, то есть в реальном времени». Держит Ctrl: внизу плашка с волной,
+  // слова встают в письмо в такт волне (на точке и запятой волна стихает), отпустил: плашка уходит, текст уже на месте
   const dictatePlay = (c) => { let active = true, tick = 0;
     (async () => {
       const q = (s) => $d(c, '.kd-stage ' + s); if (!q('.kd-pill')) return;
-      const kb = q('.kd-kb'), say = q('.kd-say span'), pill = q('.kd-pill'), txt = q('.kd-text span'), t = q('.kd-t'), bars = [...pill.querySelectorAll('.kd-wave i')], put = q('.kd-new');
+      const kb = q('.kd-kb'), say = q('.kd-say span'), pill = q('.kd-pill'), bars = [...pill.querySelectorAll('.kd-wave i')], put = q('.kd-new');
       await dw(600); if (!active) return;
       T().guide(q('.kd-key.go'), 0.5, 0.65, 450); await dw(550); if (!active) return;
       kb.classList.add('down'); say.textContent = D_SAY_REC; pill.classList.add('on');
-      const t0 = Date.now();
-      tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); t.textContent = '0:' + String(s).padStart(2, '0');
-        bars.forEach((b, i) => { b.style.height = (3 + Math.round(Math.random() * (i % 4 === 0 ? 8 : 15))) + 'px'; }); }, 110);
-      await dw(500); if (!active) return;
-      pill.classList.add('open');
       const words = D_SAY.split(' ');
-      for (let n = 1; n <= words.length; n++) { if (!active) return; txt.textContent = words.slice(0, n).join(' '); await dw(170 + Math.random() * 80); }
-      await dw(450); if (!active) return;
-      kb.classList.remove('down'); say.textContent = EN ? 'Let go' : 'Отпустил'; clearInterval(tick); pill.classList.add('work'); pill.classList.remove('open'); t.textContent = EN ? 'Recognizing…' : 'Распознаю…';
-      await dw(800); if (!active) return;
-      pill.classList.remove('on');
       put.innerHTML = words.map((w) => '<i>' + w + ' </i>').join('');
-      const ws = [...put.children];
-      for (const w of ws) { if (!active) return; w.classList.add('on'); await dw(28); }
+      let lvl = 0, quiet = true;   // волна как от голоса: громкость прыгает по слогам, в паузах стихает
+      tick = setInterval(() => { lvl = quiet ? lvl * 0.45 : 0.35 + Math.random() * 0.65;
+        bars.forEach((b, i) => { const v = lvl * (1 - Math.abs(i - 4) / 6) * (0.6 + Math.random() * 0.4); b.style.height = Math.max(3, Math.min(18, 3 + Math.pow(v, 0.7) * 15)) + 'px'; }); }, 90);
+      await dw(450); if (!active) return;
+      for (const w of [...put.children]) { if (!active) return;
+        quiet = false; await dw(110 + Math.random() * 60); if (!active) return;   // сначала звук, слово встаёт чуть позже, как у распознавания
+        w.classList.add('on'); await dw(90 + Math.random() * 50);
+        if (/[,.!?]\s*$/.test(w.textContent)) { quiet = true; await dw(320); } }
+      quiet = true; await dw(500); if (!active) return;
+      kb.classList.remove('down'); say.textContent = EN ? 'Let go' : 'Отпустил'; clearInterval(tick); pill.classList.remove('on');
+      await dw(900); if (!active) return;
       say.textContent = D_SAY_IDLE;
       if (active) T().settle(1600);
     })();
     return () => { active = false; clearInterval(tick); }; };
   PANELS.dictator.tour = [
-    { prep: dStage, undo: dStageOff, at: (c) => $d(c, '.kd-desk'), dock: 'caption', autoAim: false, ms: 16000, play: dictatePlay,
-      t: 'Держи правый Ctrl и говори', s: 'Отпустил: текст сам встаёт туда, где курсор. В любой программе' },
-    { tap: dGo(0), prep: dShow((c) => dCard(c, /Язык|Language/i)), at: (c) => dCard(c, /Язык|Language/i), side: ['bottom'], ms: 4000,
+    { prep: dStage, undo: dStageFade, at: (c) => $d(c, '.kd-desk'), dock: 'caption', autoAim: false, ms: 16000, play: dictatePlay,
+      t: 'Держи правый Ctrl и говори', s: 'Говоришь, и слова сразу встают туда, где курсор. В любой программе' },
+    // письмо растворяется целиком, и только потом рамка едет к «Языкам» (07.12: вместе давало рывок)
+    { tap: dGo(0), prep: async (c) => { dShow((c) => dCard(c, /Язык|Language/i))(c); if ($d(c, '.kd-stage.out')) await dw(500); }, at: (c) => dCard(c, /Язык|Language/i), side: ['bottom'], ms: 4000,
       t: 'Твои языки', s: 'Отметь, на каких говоришь' },
     { tap: dGo(0), prep: dShow((c) => dCard(c, /^(Вид|Look)/i)), at: (c) => dCard(c, /^(Вид|Look)/i), side: ['top', 'bottom'], autoAim: false, ms: 7000,
       undo: (c) => { const d = c.frame.contentDocument, b = d.querySelector('.ke-look:not(.ke-icon)'), i = d.querySelector('.ke-icon'); if (b && !b.classList.contains('on')) b.click(); if (i && !i.classList.contains('on')) i.click(); },
@@ -825,7 +992,12 @@
   // красиво». Рывок давала перезагрузка панели перед показом (рамка гасла в черноту и проявлялась). Теперь панель приходит к виду первого
   // открытия при каждом открытии продукта (рамка в этот миг ещё прозрачна), а «Знакомство» начинается сразу, без перезагрузки.
   // Хранилище file:// общее с KE Studio: стираем ключи панели, кроме закрытого приветствия
-  const clean = (id) => { const re = id === 'ae' ? /^cc\./ : id === 'pr' ? /^chk\./ : null; if (!re) return;
+  const clean = (id) => {
+    if (id === 'script') {
+      try { for (const k of ['ks-draft', 'ks-ask-used', 'ks-side-off', 'ks-st-tab', 'ks-st-type', 'ks-rdy-tab', 'ks-rdy-look', 'ks-map-open', 'ks-fmt', 'ks-act']) localStorage.removeItem(k); } catch (e) {}
+      return;
+    }
+    const re = id === 'ae' ? /^cc\./ : id === 'pr' ? /^chk\./ : null; if (!re) return;
     try { for (const k of Object.keys(localStorage)) if ((re.test(k) && !/\.x\.welcome$/.test(k)) || k === 'clodex.lang') localStorage.removeItem(k);
       if (EN) localStorage.setItem('clodex.lang', 'en'); } catch (e) {} };   // язык панели в показе = язык KE Studio (русский у панели по умолчанию)
   // подпись под рамкой и Esc
@@ -855,21 +1027,39 @@
   }
   // 05.12 его слова: «в KE Studio сразу можно было посмотреть этот ролик… и на бесплатной версии»: у KE Script кнопка «Видеоурок»,
   // ролик (ui/video/ke-script-ru|en.mp4, из Remotion KeScript3) открывается поверх окна, Pro не нужен; закрыть: ×, клик мимо, Esc
-  const VIDEO = { script: { title: 'Видеоурок: как пользоваться KE Script, 3 минуты', src: 'video/ke-script-' + (EN ? 'en' : 'ru') + '.mp4' } };
+  const VIDEO = { script: { title: 'Видеоурок: как пользоваться KE Script, 3,5 минуты' } };
   const vidBtn = (id) => VIDEO[id] ? `<button class="tour" data-live="video" title="${esc(VIDEO[id].title)}"><svg viewBox="0 0 12 12"><path class="p" d="M3.5 2.2v7.6l6-3.8z"/></svg><span>Видеоурок</span></button>` : '';
   function openVideo(id) {
     const v = VIDEO[id]; if (!v || document.getElementById('vlesson')) return;
     if (T() && T().on()) T().stop();
     const o = document.createElement('div'); o.id = 'vlesson'; o.className = 'vl';
-    o.innerHTML = `<div class="vl-box"><video src="${v.src}" controls autoplay playsinline></video><button class="vl-x" aria-label="Закрыть" title="Закрыть (Esc)">×</button></div>`;
+    // 07.12: ролик не в программе, а в облаке (engine.js lesson): первый раз качается с процентами, дальше открывается сразу.
+    // Сайт без window.api берёт файл прямо из облака
+    const API = window.api && window.api.lesson, CLOUD_V = 'https://github.com/kirilleditor/ke-studio/releases/download/cloud/lesson-ke-script-' + (EN ? 'en' : 'ru') + '.mp4';
+    o.innerHTML = `<div class="vl-box"><video controls playsinline></video><div class="vl-load"><b>Загружаю урок</b><span class="vl-pc">0%</span></div><button class="vl-x" aria-label="Закрыть" title="Закрыть (Esc)">×</button></div>`;
     const close = () => { const vd = o.querySelector('video'); try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {} o.remove(); window.removeEventListener('keydown', esc1, true); };
     const esc1 = (e) => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };   // Esc закрывает ролик, а не подробности под ним
     o.addEventListener('click', (e) => { if (e.target === o || e.target.closest('.vl-x')) close(); });
     window.addEventListener('keydown', esc1, true);
     if (window.KE_I18N && window.KE_I18N.dom) window.KE_I18N.dom(o);
-    o.querySelector('video').volume = 0.2;   // 06.12 его слова: «стандартную громкость … на 20%» (было 50% с 05.12)
+    o.querySelector('video').volume = 0.07;   // 07.12 его слова: «громкость по дефолту сделать 5-10 процентов» (06.12 было 20%, 05.12 50%)
     document.body.appendChild(o);
+    const vd = o.querySelector('video'), ld = o.querySelector('.vl-load'), pc = o.querySelector('.vl-pc');
+    const play = (url) => { if (!o.isConnected) return; ld.hidden = true; vd.src = url; vd.play().catch(() => {}); };
+    if (!API) { play(CLOUD_V); return; }
+    if (!lessonProg) { lessonProg = true; window.api.onProgress((p) => { const e = document.querySelector('#vlesson .vl-pc'); if (e && p && p.id === 'lesson-' + vidOpen && p.total) e.textContent = Math.round(100 * p.done / p.total) + '%'; }); }
+    vidOpen = id;
+    window.api.lesson(id, EN ? 'en' : 'ru').then((r) => {
+      // ответ отдаём окну урока, открытому сейчас (его могли закрыть и открыть снова, пока шла загрузка)
+      const cur = document.getElementById('vlesson'); if (!cur || vidOpen !== id) return;
+      if (r && r.ok) { const v2 = cur.querySelector('video'); cur.querySelector('.vl-load').hidden = true; v2.src = r.url; v2.play().catch(() => {}); }
+      else {   // понятная ошибка (ui/oshibki.js)
+        const w = (r && r.why) || 'Урок не загрузился: проверь интернет и открой ещё раз';
+        cur.querySelector('.vl-load b').textContent = window.KE_ERR ? window.KE_ERR.human(w, EN ? 'en' : 'ru').text : w; cur.querySelector('.vl-pc').textContent = '';
+      }
+    });
   }
+  let lessonProg = false, vidOpen = '';
   function openPanel(id, headHtml) {
     const d = PANELS[id];
     box.innerHTML = head(headHtml, vidBtn(id) + '<button class="tour" data-live="tour" title="Короткий показ: за что отвечают главные инструменты"><svg viewBox="0 0 12 12"><path class="p" d="M3.5 2.2v7.6l6-3.8z"/><path class="s" d="M3 3h6v6H3z"/></svg><span>Знакомство</span></button>')
@@ -942,21 +1132,23 @@
   function startTour() {
     if (!box || !cur || !T()) return; const id = cur, btn = box.querySelector('[data-live="tour"]');
     const panel = !!PANELS[id], steps = panel ? PANELS[id].tour : fxTour(id, window.FXDEMO[id]), head = box.querySelector('header');
+    const P = panel ? PANELS[id] : null, startAt = P && P.resume && P.resumeAt > 0 && P.resumeAt < steps.length ? P.resumeAt : 0;
     btn.classList.add('on'); btn.querySelector('span').textContent = 'Стоп';
     // эффект: кадр отходит влево, карточке своё место справа; переход ширины кадра только на вход и выход знакомства (glide), не при смене размера окна
     const glide = () => { box.classList.add('glide'); clearTimeout(box.__glide); box.__glide = setTimeout(() => box.classList.remove('glide'), 600); };
     if (!panel) { glide(); box.classList.add('touring'); fit(); }
     if (id === 'ae') { document.body.classList.add('ae-tour'); fit(); }
-    const ctx = { box, steps, afterTour: [], guided: panel, frame: panel ? box.querySelector('iframe') : null, nodim: !panel, slot: panel ? null : () => box.__slot,
+    const ctx = { box, steps, startAt, afterTour: [], calm: !!(panel && PANELS[id].calm), guided: panel, frame: panel ? box.querySelector('iframe') : null, nodim: !panel, slot: panel ? null : () => box.__slot,
       area: () => { if (panel) return box.querySelector('.win').getBoundingClientRect(); const b = box.getBoundingClientRect(), h = head.getBoundingClientRect(); return new DOMRect(b.left, h.bottom, b.width, b.bottom - h.bottom); },
       own: panel ? null : box.querySelector('.fx-ctl'),
-      reset: panel ? async () => { await resetPanel(id); try { ctx.back = PANELS[id].snap && PANELS[id].snap(ctx); } catch (e) {} } : async () => { ctx.back = box.__save && box.__save(); if (box.__reset) box.__reset(); },
+      reset: panel ? async () => { await resetPanel(id); if (P.fresh && startAt < 2) { try { await P.fresh(ctx); } catch (e) {} } try { ctx.back = PANELS[id].snap && PANELS[id].snap(ctx); } catch (e) {} } : async () => { ctx.back = box.__save && box.__save(); if (box.__reset) box.__reset(); },
       // byUser: человек нажал в панели сам и ведёт её дальше, вид не возвращаем
       onStop: (finished, byUser) => { if (id === 'ae') { window.KE_REFERENCE_TOUR.clear(ctx, byUser); document.body.classList.remove('ae-tour'); fit(); }
         if (!byUser) for (const f of ctx.afterTour) { try { f(); } catch (e) {} }   // то, что шаги оставили до конца показа (плитки AE)
         if (!byUser && ctx.back) { try { Promise.resolve(ctx.back()).catch(() => {}); } catch (e) {} }   // продукт закрыли: рамки уже нет, тихо
         if (!panel && box.classList.contains('touring')) { glide(); box.classList.remove('touring'); fit(); }
-        if (btn.isConnected) { btn.classList.remove('on'); btn.querySelector('span').textContent = 'Знакомство'; } } };
+        if (P && P.resume) { const at = (T().lastRun || {}).at; P.resumeAt = !finished && at > 0 ? at : 0; }
+        if (btn.isConnected) { btn.classList.remove('on'); btn.querySelector('span').textContent = P && P.resumeAt > 0 ? 'Продолжить' : 'Знакомство'; } } };
     T().start(ctx);
   }
   document.addEventListener('click', (e) => { if (e.target.closest('#info [data-live="video"]') && cur) openVideo(cur); });
@@ -967,7 +1159,7 @@
 
   window.KE_LIVE = {
     has: (id) => !!(PANELS[id] || (window.FXDEMO && window.FXDEMO[id])),
-    open(id, b, headHtml) { if (T() && T().on()) T().stop(); box = b; cur = id; if (PANELS[id]) openPanel(id, headHtml); else openFx(id, headHtml); },
+    open(id, b, headHtml) { if (T() && T().on()) T().stop(); box = b; cur = id; if (PANELS[id]) PANELS[id].resumeAt = 0; if (PANELS[id]) openPanel(id, headHtml); else openFx(id, headHtml); },
     close() { if (T() && T().on()) T().stop(); if (raf) cancelAnimationFrame(raf); raf = 0; cur = null; if (box) box.__reset = null; },
     fit,
   };
