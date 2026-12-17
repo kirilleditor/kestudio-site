@@ -225,7 +225,7 @@ function fitFrame(src, dest, width, height) {
 // Uses the installed, signed-in Codex and its native ChatGPT image tool, not a separate paid API.
 function generateImage({ exe, env, cwd, model, prompt, reference, register, unregister, say }) {
   return new Promise((resolve, reject) => {
-    const args = ['exec', '--json', '--ignore-user-config', '--skip-git-repo-check', '-m', model,
+    const args = ['exec', '--json', '--ignore-user-config', '--skip-git-repo-check', ...(model ? ['-m', model] : []),
       '-c', 'sandbox_mode="workspace-write"', '-c', 'project_doc_max_bytes=0',
       '-c', 'skills.include_instructions=false', '-c', 'features.multi_agent=false'];
     if (reference) args.push('--image', reference);

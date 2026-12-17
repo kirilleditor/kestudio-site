@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-zima>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,7 @@
 <link rel="canonical" href="https://kestudio.pro/">
 <meta property="og:title" content="KE Studio">
 <meta property="og:description" content="One ecosystem for video editors.">
-<meta property="og:image" content="https://kestudio.pro/img/w-home-en.webp">
+<meta property="og:image" content="https://kestudio.pro/img/w-home-en.webp?v=53">
 <meta property="og:url" content="https://kestudio.pro/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -386,6 +386,18 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   .plan.p ul { margin: 18px 0 22px; gap: 10px; } .plan.p li { font-size: 15px; padding-left: 18px; } .plan.p li::before { top: 7px; width: 6px; height: 6px; } .plan.p li span { display: none; }
   .plan .fine { font-size: 13px; }
 }
+/* 17.12 закреплённая колонка блока ClodexCut: панели Premiere и After Effects стопкой, статично (его слова: «где просто серая… неинтересно»;
+   прокрутку с подсветкой пунктов он отклонил: «не очень нравится идея с прокруткой и перечислением пунктов»). Только ПК с высоким экраном */
+.cx-pan { margin: 36px 0 0; width: min(100%, calc((100vh - 590px) * 1.4)); }   /* колонка закреплена: композиция с подписью всегда помещается в экран */
+.cx-pan-b { position: relative; aspect-ratio: 1000 / 690; }
+.cx-pan img { position: absolute; width: 80%; height: auto; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: #111114; box-shadow: 0 22px 46px rgba(0,0,0,.45); }
+.cx-pan img[data-app="ae"] { right: 0; top: 0; opacity: .7; }
+.cx-pan img[data-app="pr"] { left: 0; bottom: 0; }
+.cx-pan figcaption { margin-top: 14px; font-size: 13px; color: rgba(242,242,245,.5); }
+@media (max-width: 960px), (max-height: 819px) { .cx-pan { display: none; } }
+/* 17.12 проверка удобства: «Windows» и «Mac» под «Скачать» на телефоне были 21 px в высоту, пальцем мимо. Зона нажатия больше, вид тот же */
+.note a.win, .note a.mac { position: relative; }
+.note a.win::after, .note a.mac::after { content: ""; position: absolute; inset: -12px -10px; }
 </style>
 <script>
 /* заставка сайта = заставка KE Studio (apps/ClodexCut-Installer/ui/intro.js), знак приземляется в большой знак героя (его слова 28.11: «чтобы оно уезжало вот в центральный значок»). Без неё: «меньше движения» или ?nointro */
@@ -464,11 +476,11 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     </div>
 
     <div class="stage" id="stage" aria-roledescription="carousel" aria-label="KE Script, ClodexCut for Premiere Pro, KE Studio, ClodexCut for After Effects, Dictator">
-      <div class="card" data-k="script" role="group" aria-label="KE Script"><img class="poster" data-src="img/c-script-en.webp?v=48" alt=""><div class="fit"><iframe title="KE Script" tabindex="-1"></iframe></div><div class="shade"></div></div>
+      <div class="card" data-k="script" role="group" aria-label="KE Script"><img class="poster" data-src="img/c-script-en.webp?v=53" alt=""><div class="fit"><iframe title="KE Script" tabindex="-1"></iframe></div><div class="shade"></div></div>
       <div class="card" data-k="pr" role="group" aria-label="ClodexCut for Premiere Pro"><img class="poster" src="img/c-pr-en.webp?v=17" alt=""><div class="fit"><iframe title="ClodexCut for Premiere Pro" tabindex="-1"></iframe></div><div class="shade"></div></div>
-      <div class="card" data-k="ks" role="group" aria-label="KE Studio"><img class="poster" src="img/w-home-en.webp?v=48" alt=""><div class="fit"><iframe title="KE Studio" tabindex="-1"></iframe></div><div class="shade"></div></div>
+      <div class="card" data-k="ks" role="group" aria-label="KE Studio"><img class="poster" src="img/w-home-en.webp?v=53" alt=""><div class="fit"><iframe title="KE Studio" tabindex="-1"></iframe></div><div class="shade"></div></div>
       <div class="card" data-k="ae" role="group" aria-label="ClodexCut for After Effects"><img class="poster" src="img/c-ae-en.webp?v=17" alt=""><div class="fit"><iframe title="ClodexCut for After Effects" tabindex="-1"></iframe></div><div class="shade"></div></div>
-      <div class="card" data-k="dictator" role="group" aria-label="Dictator"><img class="poster" data-src="img/c-dictator-en.webp?v=48" alt=""><div class="fit"><iframe title="Dictator" tabindex="-1"></iframe></div><div class="shade"></div></div>
+      <div class="card" data-k="dictator" role="group" aria-label="Dictator"><img class="poster" data-src="img/c-dictator-en.webp?v=53" alt=""><div class="fit"><iframe title="Dictator" tabindex="-1"></iframe></div><div class="shade"></div></div>
     </div>
 
     <div class="under" id="under">
@@ -520,11 +532,13 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
       <h2 class="rv" data-ru="Монтаж в&nbsp;одной панели">The edit in one panel</h2>
       <p class="lead rv" style="--i:1" data-ru="Нейросеть на твоём компьютере монтирует по правилам из реальных роликов, а&nbsp;не наугад.">An AI on your computer edits by rules taken from real videos, not by guesswork.</p>
       <p class="cx-need rv" style="--i:2" data-ru="Нужен Claude Code, Codex или Antigravity, KE Studio поможет поставить.">Needs Claude Code, Codex or Antigravity. KE Studio helps install it.</p>
+      <figure class="cx-pan rv" style="--i:3" aria-hidden="true"><div class="cx-pan-b"><img data-app="ae" src="img/cx-ae-en.webp?v=1" alt="" width="1160" height="830" loading="lazy" decoding="async"><img data-app="pr" src="img/cx-pr-en.webp?v=1" alt="" width="1063" height="734" loading="lazy" decoding="async"></div><figcaption data-ru="ClodexCut для Premiere&nbsp;Pro и&nbsp;After&nbsp;Effects">ClodexCut for Premiere&nbsp;Pro and After&nbsp;Effects</figcaption></figure>
     </div>
     <ol class="cx-list">
       <li class="rv"><span class="where">Premiere&nbsp;Pro</span><h3 data-ru="Паузы и дубли">Pauses and takes</h3><p data-ru="Вырезает паузы и оставляет лучший дубль. Этот ролик или все открытые сразу.">Cuts the pauses and keeps the best take. This video or every open one at once.</p></li>
       <li class="rv"><span class="where">Premiere&nbsp;Pro</span><h3 data-ru="Субтитры в твоём стиле">Subtitles in your style</h3><p data-ru="Ты выбираешь стиль, панель делит текст на строки и ставит субтитры.">You pick a style, the panel splits the text into lines and places the subtitles.</p></li>
       <li class="rv"><span class="where">Premiere&nbsp;Pro</span><h3 data-ru="Зумы и музыка">Zooms and music</h3><p data-ru="Крупность по смыслу и музыка под настроение ролика.">Punch-ins where the words land and music that fits the mood.</p></li>
+      <li class="rv"><span class="where">Premiere&nbsp;Pro</span><h3 data-ru="Голос в&nbsp;один клик">Voice in one click</h3><p data-ru="Кнопка «Голос»: естественная обработка голоса, без перекрученного звука.">The Voice button: natural voice processing, nothing overdone.</p></li>
       <li class="rv"><span class="where">Premiere&nbsp;Pro</span><h3 data-ru="Проверка до клиента">A check before the client</h3><p data-ru="Находит спорные резы, дыры между кусками и ошибки в субтитрах.">Finds questionable cuts, gaps between clips and subtitle mistakes.</p></li>
       <li class="rv"><span class="where">Premiere&nbsp;Pro · After&nbsp;Effects</span><h3 data-ru="Скажи, что поправить">Say what to fix</h3><p data-ru="Голосом или текстом: нейросеть делает прямо в программе.">By voice or text: the AI does it right in the app.</p></li>
       <li class="rv"><span class="where">After&nbsp;Effects</span><h3 data-ru="Графика с референса">Graphics from a reference</h3><p data-ru="Перетащи кадр в панель и смотри, как его графика оживает в After&nbsp;Effects.">Drop a frame into the panel and watch its graphics come to life in After&nbsp;Effects.</p></li>
@@ -539,19 +553,19 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     <div>
       <h2 class="rv" id="ks-h" data-ru="От сырой мысли до&nbsp;сценария">From a rough idea to&nbsp;a&nbsp;script</h2>
       <p class="lead rv" style="--i:1" data-ru="Наговори или напиши, о&nbsp;чём ролик. Нейросеть пишет хуки или сценарий целиком, а&nbsp;ты проверяешь и&nbsp;делаешь его своим.">Say or type what the video is about. The AI writes hooks or the whole script, then you check it and make it yours.</p>
-      <!-- 07.12 его слова: «key-скрипт… обновить… а то здесь старенькое все»: у каждого пункта свой снимок нынешнего окна KE Script (выпуск 48) -->
+      <!-- 07.12 его слова: «key-скрипт… обновить… а то здесь старенькое все»: у каждого пункта свой снимок нынешнего окна KE Script (17.12: выпуск 53) -->
       <ol class="cx-list ks-list" id="ksList">
         <li class="rv on" data-s="script"><h3 data-ru="Хуки или весь сценарий">Hooks or the whole script</h3><p data-ru="Reels или YouTube, хуки на&nbsp;выбор или сценарий целиком. Главы с&nbsp;хронометражом и&nbsp;пометки, что показать на&nbsp;экране.">Reels or YouTube, hooks to choose from or the full script. Chapters with timing and notes on what to show on screen.</p></li>
-        <li class="rv" style="--i:1" data-s="ready"><h3 data-ru="Готовые сценарии">Finished scripts</h3><p data-ru="Всё в&nbsp;одном списке: готов к&nbsp;съёмке, на&nbsp;разборе, набросок. Щелчок открывает сценарий сбоку, «Скопировать» забирает текст.">All in one list: ready to shoot, in review, draft. One click opens the script on the side, Copy takes the text.</p></li>
-        <li class="rv" style="--i:2" data-s="review"><h3 data-ru="Разбор">Review</h3><p data-ru="«Отправить на&nbsp;разбор»: нейросеть читает сценарий как зритель и&nbsp;говорит, где слабое место и&nbsp;как его поправить.">Send for review: the AI reads the script like a viewer and tells you where it’s weak and how to fix it.</p></li>
-        <li class="rv" style="--i:3" data-s="look"><h3 data-ru="Под тебя">Make it yours</h3><p data-ru="В&nbsp;«Персонализации» тема, значок и&nbsp;вид списка, рядом живой просмотр.">Personalization sets the theme, the icon and the list view, with a live preview.</p></li>
+        <li class="rv" style="--i:1" data-s="ready"><h3 data-ru="Сценарии и&nbsp;черновики">Scripts and drafts</h3><p data-ru="Слева «Сценарии» и&nbsp;«Черновики». В&nbsp;списке видно, что готово к&nbsp;съёмке, что на&nbsp;разборе и&nbsp;какой формат: Reels или YouTube. Сценарий открывается одним или двойным щелчком, как тебе удобнее.">Scripts and Drafts on the left. The list shows what’s ready to shoot, what’s in review and the format: Reels or YouTube. A script opens with one click or a double click, your choice.</p></li>
+        <li class="rv" style="--i:2" data-s="review"><h3 data-ru="Разбор">Review</h3><p data-ru="Нейросеть читает сценарий как зритель. Слабое место видно прямо в&nbsp;тексте, рядом подсказка, как поправить. Хороший сценарий разбор честно называет «Чисто».">The AI reads the script like a viewer. The weak spot shows right in the text, with a hint on how to fix it. A good script gets an honest “Clean”.</p></li>
+        <li class="rv" style="--i:3" data-s="look"><h3 data-ru="Под тебя">Make it yours</h3><p data-ru="В&nbsp;«Персонализации» тема или свой цвет, значок и&nbsp;живой фон с&nbsp;персонажами, рядом живой просмотр.">Personalization sets the theme or your own colour, the icon and a live background with characters, with a live preview.</p></li>
       </ol>
-      <p class="cx-need rv" style="--i:4" data-ru="Работает через Claude Code, Codex или Antigravity, как ClodexCut. Пока только Windows.">Works through Claude Code, Codex or Antigravity, like ClodexCut. Windows for now.</p>
+      <p class="cx-need rv" style="--i:4" data-ru="Работает через Claude Code, Codex или Antigravity, как ClodexCut. Windows и&nbsp;Mac.">Works through Claude Code, Codex or Antigravity, like ClodexCut. Windows and Mac.</p>
     </div>
-    <figure class="free-shot rv" style="--i:1" id="ksShot"><img class="on" src="img/ks-script-en.webp?v=48" data-s="script" alt="A script in KE Script" loading="lazy" width="1440" height="978"><img src="img/ks-ready-en.webp?v=48" data-s="ready" alt="Finished scripts with the side panel in KE Script" loading="lazy" width="1440" height="978"><img src="img/ks-review-en.webp?v=48" data-s="review" alt="Script review in KE Script" loading="lazy" width="1440" height="978"><img src="img/ks-look-en.webp?v=48" data-s="look" alt="Personalization in KE Script" loading="lazy" width="1440" height="978"></figure>
+    <figure class="free-shot rv" style="--i:1" id="ksShot"><img class="on" src="img/ks-script-en.webp?v=53" data-s="script" alt="A script in KE Script" loading="lazy" width="1440" height="978"><img src="img/ks-ready-en.webp?v=53" data-s="ready" alt="The script list in KE Script" loading="lazy" width="1440" height="978"><img src="img/ks-review-en.webp?v=53" data-s="review" alt="Script review in KE Script" loading="lazy" width="1440" height="978"><img src="img/ks-look-en.webp?v=53" data-s="look" alt="Personalization in KE Script" loading="lazy" width="1440" height="978"></figure>
     <div class="mob-free-tabs ks-tabs" id="ksTabs" role="tablist" aria-label="KE Script">
       <button type="button" class="on" data-s="script" data-ru="Сценарий">Script</button>
-      <button type="button" data-s="ready" data-ru="Готовые">Finished</button>
+      <button type="button" data-s="ready" data-ru="Список">List</button>
       <button type="button" data-s="review" data-ru="Разбор">Review</button>
       <button type="button" data-s="look" data-ru="Вид">Look</button>
     </div>
@@ -570,10 +584,10 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     <li class="rv" style="--i:1" data-s="shadow"><img src="img/i-shadow2.png" alt="" width="96" height="96" loading="lazy"><b>KE Shadow</b><span data-ru="Длинная мягкая тень: направление, длина, мягкость<small>After&nbsp;Effects</small>">Long soft shadow: direction, length, softness<small>After&nbsp;Effects</small></span></li>
     <li class="rv" style="--i:2" data-s="vignette"><img src="img/i-vignette2.png" alt="" width="96" height="96" loading="lazy"><b>KE Vignette</b><span data-ru="Виньетка: форма, мягкий край, цвет<small>After&nbsp;Effects</small>">Vignette: shape, soft edge, colour<small>After&nbsp;Effects</small></span></li>
     <li class="rv" style="--i:3" data-s="snitch"><img src="img/i-snitch.png" alt="" width="96" height="96" loading="lazy"><b>KE Snitch</b><span data-ru="Запрещает выбранной программе выходить в интернет<small>Windows и Mac</small>">Stops a chosen app from going online<small>Windows and Mac</small></span></li>
-    <li class="rv" style="--i:4" data-s="dictator"><img src="img/i-dictator.png?v=49" alt="" width="96" height="96" loading="lazy"><b>Dictator</b><span data-ru="Говоришь голосом, текст сам печатается в&nbsp;любом окне<small>Windows</small>">Speak, and the text types itself into any window<small>Windows</small></span></li>
+    <li class="rv" style="--i:4" data-s="dictator"><img src="img/i-dictator.png?v=49" alt="" width="96" height="96" loading="lazy"><b>Dictator</b><span data-ru="Говоришь голосом, текст сам печатается в&nbsp;любом окне. Умеет сразу на&nbsp;английский<small>Windows</small>">Speak, and the text types itself into any window. It can translate to English too<small>Windows</small></span></li>
     <li class="rv" style="--i:5" data-s="glassload"><img src="img/i-gl4.png" alt="" width="96" height="96" loading="lazy"><b>Glassload</b><span data-ru="Качает почти всё по ссылке, даже огромные исходники<small>Windows и Mac</small>">Downloads almost anything from a link, even huge source files<small>Windows and Mac</small></span></li>
   </ul>
-  <figure class="free-shot rv" style="--i:1" id="freeShot"><img src="img/w-glow-en.webp?v=48" data-s="glow" alt="KE Glow in the KE Studio window" class="on" loading="lazy" width="1440" height="981"><img src="img/w-shadow-en.webp?v=48" data-s="shadow" alt="KE Shadow in the KE Studio window" loading="lazy" width="1440" height="981"><img src="img/w-vignette-en.webp?v=48" data-s="vignette" alt="KE Vignette in the KE Studio window" loading="lazy" width="1440" height="981"><img src="img/w-snitch-en.webp?v=48" data-s="snitch" alt="KE Snitch in the KE Studio window" loading="lazy" width="1440" height="981"><img src="img/w-dictator-en.webp?v=48" data-s="dictator" alt="Dictator in the KE Studio window" loading="lazy" width="1440" height="981"><img src="img/w-glassload-en.webp?v=48" data-s="glassload" alt="Glassload in the KE Studio window" loading="lazy" width="1440" height="981"></figure>
+  <figure class="free-shot rv" style="--i:1" id="freeShot"><img src="img/w-glow-en.webp?v=53" data-s="glow" alt="KE Glow in the KE Studio window" class="on" loading="lazy" width="1440" height="981"><img src="img/w-shadow-en.webp?v=53" data-s="shadow" alt="KE Shadow in the KE Studio window" loading="lazy" width="1440" height="981"><img src="img/w-vignette-en.webp?v=53" data-s="vignette" alt="KE Vignette in the KE Studio window" loading="lazy" width="1440" height="981"><img src="img/w-snitch-en.webp?v=53" data-s="snitch" alt="KE Snitch in the KE Studio window" loading="lazy" width="1440" height="981"><img src="img/w-dictator-en.webp?v=53" data-s="dictator" alt="Dictator in the KE Studio window" loading="lazy" width="1440" height="981"><img src="img/w-glassload-en.webp?v=53" data-s="glassload" alt="Glassload in the KE Studio window" loading="lazy" width="1440" height="981"></figure>
   <div class="mob-free-tabs rv" id="freeTabs" role="tablist" aria-label="Free tools">
     <button type="button" class="on" data-s="glow">KE Glow</button>
     <button type="button" data-s="shadow">KE Shadow</button>
@@ -610,7 +624,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
       <ul>
         <li data-ru="ClodexCut для Premiere&nbsp;Pro<span>Паузы, дубли, субтитры, зумы, музыка, проверка, таймер работы и учёт денег</span>">ClodexCut for Premiere&nbsp;Pro<span>Pauses, takes, subtitles, zooms, music, checks, a work timer and money tracking</span></li>
         <li data-ru="ClodexCut для After&nbsp;Effects<span>Графика с референса, субтитры и инструменты</span>">ClodexCut for After&nbsp;Effects<span>Graphics from a reference, subtitles and tools</span></li>
-        <li data-ru="KE Script<span>Хуки и сценарии роликов с твоей нейросетью. Windows</span>">KE Script<span>Hooks and video scripts with your own AI. Windows</span></li>
+        <li data-ru="KE Script<span>Хуки и сценарии роликов с твоей нейросетью. Windows и Mac</span>">KE Script<span>Hooks and video scripts with your own AI. Windows and Mac</span></li>
         <li data-ru="Скилл монтажа для нейросети<span>Вертикальный ролик, где ты говоришь на зелёном фоне. Windows, лучше с видеокартой NVIDIA. Уроки скоро</span>">Editing skill for the AI<span>Vertical videos of you talking on a green screen. Windows, an NVIDIA card recommended. Lessons coming soon</span></li>
         <li data-ru="Персонализация<span>Темы, значки и вид под тебя</span>">Personalization<span>Themes, icons and layout made yours</span></li>
       </ul>
@@ -672,10 +686,10 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   // 07.12 его слова: «дополнительные приложения из Pro… добавить в окна»: в доке 5 окон (KE Script и Dictator по краям, у них живые окна),
   // на экране как раньше 3: центр и два соседа, остальные за краем невидимы и грузятся, только когда станут соседями
   var K = {
-    script: { w: 1089, h: 740, p: 'c-script-', v: 48, src: function () { return 'app/demo/script/index.html?v=50&lang=' + lang; }, d: ['KE Script.', 'Scripts with your own AI.', 'KE Script.', 'Сценарии с&nbsp;твоей нейросетью.'] },
-    dictator: { w: 1089, h: 740, p: 'c-dictator-', v: 48, src: function () { return 'app/demo/dictator/index.html?v=50&lang=' + lang; }, d: ['Dictator.', 'Speak, and it types in any window.', 'Dictator.', 'Говоришь, и&nbsp;текст печатается в&nbsp;любом окне.'] },
+    script: { w: 1089, h: 740, p: 'c-script-', v: 53, src: function () { return 'app/demo/script/index.html?v=53&lang=' + lang; }, d: ['KE Script.', 'Scripts with your own AI.', 'KE Script.', 'Сценарии с&nbsp;твоей нейросетью.'] },
+    dictator: { w: 1089, h: 740, p: 'c-dictator-', v: 53, src: function () { return 'app/demo/dictator/index.html?v=53&lang=' + lang; }, d: ['Dictator.', 'Speak, and it types in any window.', 'Dictator.', 'Говоришь, и&nbsp;текст печатается в&nbsp;любом окне.'] },
     pr: { w: 1063, h: 734, p: 'c-pr-', v: 17, src: function () { return 'app/demo/pr/index.html'; }, d: ['ClodexCut for Premiere&nbsp;Pro.', 'Pick the steps, press Run.', 'ClodexCut для Premiere&nbsp;Pro.', 'Отметь шаги и нажми Run.'] },
-    ks: { w: 1060, h: 720, p: 'w-home-', v: 48, src: function () { return 'app/index.html?nointro=1&lang=' + lang; }, d: ['KE Studio.', 'Every product in one window.', 'KE Studio.', 'Все продукты в одном окне.'] },
+    ks: { w: 1060, h: 720, p: 'w-home-', v: 53, src: function () { return 'app/index.html?nointro=1&lang=' + lang; }, d: ['KE Studio.', 'Every product in one window.', 'KE Studio.', 'Все продукты в одном окне.'] },
     ae: { w: 1160, h: 830, p: 'c-ae-', v: 17, src: function () { return 'app/demo/claudecut.ae/index.html'; }, d: ['ClodexCut for After&nbsp;Effects.', 'Tools, graphics, subtitles.', 'ClodexCut для After&nbsp;Effects.', 'Инструменты, графика, субтитры.'] } };
   var ORDER = ['script', 'pr', 'ks', 'ae', 'dictator'], N = ORDER.length, at = 2, fan = RM ? 1 : 0, small = false, dragging = false, drag = 0;
   var stage = document.getElementById('stage'), cards = {}, pick = document.getElementById('pick'), cap = document.getElementById('cap');
@@ -964,8 +978,9 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     ORDER.forEach(function (k) { var im = cards[k].querySelector('.poster'), u = 'img/' + K[k].p + l + '.webp?v=' + K[k].v; if (im.hasAttribute('src')) im.src = u; else im.dataset.src = u; });
     vPoster = 'img/run-' + l + '.jpg';
     if (vid.getAttribute('src') !== 'img/run-' + l + '.mp4?v=15') { if (vPosterOn) vid.poster = vPoster; vid.src = 'img/run-' + l + '.mp4?v=15'; if (state === 1) { state = 0; } }
-    [].forEach.call(fImgs, function (x) { x.src = 'img/w-' + x.dataset.s + '-' + l + '.webp?v=48'; });
-    [].forEach.call(document.querySelectorAll('#ksShot img'), function (x) { x.src = 'img/ks-' + x.dataset.s + '-' + l + '.webp?v=48'; });
+    [].forEach.call(fImgs, function (x) { x.src = 'img/w-' + x.dataset.s + '-' + l + '.webp?v=53'; });
+    [].forEach.call(document.querySelectorAll('#ksShot img'), function (x) { x.src = 'img/ks-' + x.dataset.s + '-' + l + '.webp?v=53'; });
+    [].forEach.call(document.querySelectorAll('.cx-pan img'), function (x) { x.src = 'img/cx-' + x.dataset.app + '-' + l + '.webp?v=1'; });
     freeDesc();
     if (fx) { root.classList.remove('swap'); void root.offsetWidth; root.classList.add('swap');
       var was = playing; ORDER.forEach(function (k) { if (loaded[k]) { loaded[k] = null; load(k); } }); autoDone = !was; }
@@ -1008,5 +1023,6 @@ if (!matchMedia('(hover: none)').matches) document.addEventListener('click', fun
   setTimeout(function () { removeEventListener('blur', mark); document.removeEventListener('visibilitychange', mark); if (!gone && document.hasFocus() && !window.open(a.href, '_blank')) location.href = a.href; }, 1600);   // окно заблокировали (Firefox, Safari): t.me в этой вкладке
 });
 </script>
+<script src="zima.js?v=31" async></script>
 </body>
 </html>

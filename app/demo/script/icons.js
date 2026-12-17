@@ -57,6 +57,51 @@
     speech: W(`<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A1.5 1.5 0 0 1 4 14.5z"/><path d="M8 9h8" ${G}/><path d="M8 12h5"/>`),
   };
 
+  // 15.12 его слова про прежние контуры: «не в моём стиле… дёшево… дефолтно… чтобы откликались, запоминались». Язык «Материалов» KE Studio: предмет
+  // с заливкой в два тона и одна светящаяся деталь, при наведении деталь двигается. f = основной тон, d = приглушённый, a = деталь (--ia);
+  // с приставкой s то же линией. m* = что двигается при наведении (app.css «значки»). Новый значок рисовать здесь же, этим же набором
+  const g = (b) => `<svg viewBox="0 0 24 24" class="gi" aria-hidden="true">${b}</svg>`;
+  const N = {
+    plus: g('<rect class="f" x="10.6" y="4" width="2.8" height="16" rx="1.4"/><rect class="f" x="4" y="10.6" width="16" height="2.8" rx="1.4"/>'),
+    clapper: g('<rect class="d" x="3" y="10.4" width="18" height="10.6" rx="2.6"/><rect class="f" x="6.4" y="14" width="7.4" height="1.9" rx=".95"/><rect class="d" x="6.4" y="17.1" width="4.6" height="1.6" rx=".8"/><g class="mclap"><path class="f" d="M3.2 9.3 2.7 6.9a1.9 1.9 0 0 1 1.5-2.3l13.9-2.8a1.9 1.9 0 0 1 2.3 1.5l.4 2.4z"/><path class="a" d="m7.2 4 2.7 3.9 3-.6-2.7-3.9zM13.4 2.8l2.6 3.9 3-.6-2.6-3.9z"/></g>'),
+    style: g('<path class="sd" d="M4.6 15.2V12a7.4 7.4 0 0 1 12.7-5.2M19.4 11.4V15"/><path class="sf" d="M8 18.6v-6.4a4 4 0 0 1 8 0v3.6"/><path class="sa ma" d="M12 12.2v8.2"/>'),
+    gear: g('<rect class="d" x="3" y="6.1" width="18" height="2.2" rx="1.1"/><rect class="d" x="3" y="15.7" width="18" height="2.2" rx="1.1"/><circle class="f mk1" cx="8.4" cy="7.2" r="3.5"/><circle class="a mk2" cx="15.4" cy="16.8" r="3.5"/>'),
+    theme: g('<circle class="d" cx="7.4" cy="7.4" r="4"/><circle class="a ma" cx="16.6" cy="7.4" r="4"/><circle class="f" cx="7.4" cy="16.6" r="4"/><circle class="d2" cx="16.6" cy="16.6" r="4"/>'),
+    appicon: g('<rect class="f ma" x="3.4" y="3.4" width="17.2" height="17.2" rx="5.2"/><path class="sk" d="M7.8 9h8.4M7.8 12.2h8.4M7.8 15.4h4.8"/>'),
+    colors: g('<circle class="f o7" cx="8.6" cy="9.2" r="5.2"/><circle class="a o8 ma" cx="15.4" cy="9.2" r="5.2"/><circle class="d2 o7" cx="12" cy="15" r="5.2"/>'),
+    type: g('<path class="sf" d="M2.8 19 7.7 5.4h1.2L13.8 19M4.7 14.3h7.2"/><path class="sa ma" d="M15.4 12c.7-.8 1.6-1.2 2.6-1.2 1.7 0 2.6 1 2.6 2.6V19M20.6 14.9c-3.2 0-5.3.7-5.3 2.4 0 1.1.9 1.9 2.2 1.9 1.7 0 3.1-1.3 3.1-3"/>'),
+    fit: g('<rect class="d" x="3" y="3" width="18" height="18" rx="4.4"/><rect class="f" x="6.8" y="7" width="10.4" height="2.2" rx="1.1"/><rect class="f" x="6.8" y="11" width="10.4" height="2.2" rx="1.1"/><rect class="a mw" x="6.8" y="15" width="6" height="2.2" rx="1.1"/>'),
+    width: g('<rect class="a ml" x="2.4" y="4" width="2.4" height="16" rx="1.2"/><rect class="a mr" x="19.2" y="4" width="2.4" height="16" rx="1.2"/><rect class="f" x="7.4" y="6.8" width="9.2" height="2.2" rx="1.1"/><rect class="d" x="7.4" y="10.9" width="9.2" height="2.2" rx="1.1"/><rect class="f" x="7.4" y="15" width="5.6" height="2.2" rx="1.1"/>'),
+    cards: g('<rect class="d" x="2.6" y="4" width="18.8" height="7" rx="2.4"/><rect class="d" x="2.6" y="13" width="18.8" height="7" rx="2.4"/><rect class="a mu" x="5.2" y="5.6" width="2.4" height="3.8" rx="1.2"/><rect class="a md" x="5.2" y="14.6" width="2.4" height="3.8" rx="1.2"/><rect class="f" x="9.6" y="6.4" width="8.6" height="2.2" rx="1.1"/><rect class="f" x="9.6" y="15.4" width="6" height="2.2" rx="1.1"/>'),
+    rows: g('<rect class="f mu" x="3" y="3.6" width="18" height="4.6" rx="2.1"/><rect class="d" x="3" y="9.7" width="18" height="4.6" rx="2.1"/><rect class="d md" x="3" y="15.8" width="18" height="4.6" rx="2.1"/><circle class="a mu" cx="6" cy="5.9" r="1.25"/>'),
+    checklist: g('<path class="sa ma" stroke-width="2.6" d="m3 7.4 2.3 2.3L9.6 5"/><rect class="f" x="12.4" y="5.4" width="9" height="3" rx="1.5"/><path class="sd" stroke-width="2.6" d="m3 16.9 2.3 2.3 4.3-4.7"/><rect class="d" x="12.4" y="15" width="9" height="3" rx="1.5"/>'),
+    lang: g('<rect class="d" x="2.6" y="2.8" width="12" height="12" rx="3.4"/><path class="sf" d="m5.8 11.6 2.8-6 2.8 6M6.8 9.6h3.6"/><g class="ma"><rect class="f" x="9.6" y="9.4" width="12" height="12" rx="3.4"/><path class="sk" d="M17.6 18.4v-6h-2.3a1.7 1.7 0 0 0 0 3.5h2.3m-2 0-2 2.5"/></g>'),
+    folder: g('<path class="d" d="M3 7.2a2.4 2.4 0 0 1 2.4-2.4h3.4c.7 0 1.3.3 1.8.8l1 1.2h7a2.4 2.4 0 0 1 2.4 2.4v2H3z"/><rect class="a mu" x="6.4" y="7.4" width="11.2" height="8" rx="1.5"/><path class="f" d="M2.6 11.6a1.5 1.5 0 0 1 1.5-1.6h15.8a1.5 1.5 0 0 1 1.5 1.6l-.6 6a2.4 2.4 0 0 1-2.4 2.2H5.6a2.4 2.4 0 0 1-2.4-2.2z"/>'),
+    notes: g('<rect class="d" x="6.6" y="2.8" width="13.4" height="16.4" rx="2.8" transform="rotate(7 13 11)"/><rect class="f" x="4" y="4.4" width="13.4" height="16.8" rx="2.8"/><path class="sk" d="M7.4 12.4h6.6M7.4 15.8h4.2"/><path class="a mu" d="M11.6 4.4h3.4v6.1l-1.7-1.3-1.7 1.3z"/>'),
+    wave: g('<rect class="d mb" x="2.8" y="9.6" width="2.4" height="4.8" rx="1.2"/><rect class="f mb" x="6.8" y="6.4" width="2.4" height="11.2" rx="1.2"/><rect class="a mb" x="10.8" y="3" width="2.4" height="18" rx="1.2"/><rect class="f mb" x="14.8" y="7.2" width="2.4" height="9.6" rx="1.2"/><rect class="d mb" x="18.8" y="10" width="2.4" height="4" rx="1.2"/>'),
+    doc: g('<path class="f" d="M5 5.4A2.6 2.6 0 0 1 7.6 2.8h5.9L19 8.3v10.3a2.6 2.6 0 0 1-2.6 2.6H7.6A2.6 2.6 0 0 1 5 18.6z"/><path class="a ma" d="M13.4 2.8 19 8.4h-3.6a2 2 0 0 1-2-2z"/><path class="sk" d="M8.4 12.4h7.2M8.4 16h4.4"/>'),
+    play: g('<circle class="d" cx="12" cy="12" r="9.2"/><path class="a ma" d="M9.6 7.9v8.2a.9.9 0 0 0 1.4.8l6.2-4.1a.9.9 0 0 0 0-1.6L11 7.1a.9.9 0 0 0-1.4.8z"/>'),
+    idcard: g('<circle class="a ma" cx="12" cy="7.6" r="4.4"/><path class="f" d="M3.8 20.2a8.2 8.2 0 0 1 16.4 0 1 1 0 0 1-1 1H4.8a1 1 0 0 1-1-1z"/>'),
+    pencil: g('<rect class="d" x="3.4" y="19" width="17.2" height="2.2" rx="1.1"/><g class="ma"><path class="f" d="m6 12.2 7.9-7.9 4 4L10 16.2l-4.7 1.1a.6.6 0 0 1-.7-.7z"/><path class="a" d="m13.9 4.3 1.2-1.2a1.9 1.9 0 0 1 2.7 0l1.3 1.3a1.9 1.9 0 0 1 0 2.7l-1.2 1.2z"/></g>'),
+    trophy: g('<path class="sd" d="M6.4 5.6H3.6v1.6a3.6 3.6 0 0 0 3.6 3.6M17.6 5.6h2.8v1.6a3.6 3.6 0 0 1-3.6 3.6"/><path class="f" d="M6.2 3h11.6v6.4a5.8 5.8 0 0 1-11.6 0z"/><path class="a ma" d="m12 4.9 1.1 2.2 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z"/><rect class="d" x="10.8" y="14.8" width="2.4" height="3.4"/><rect class="f" x="7.4" y="18" width="9.2" height="3" rx="1.5"/>'),
+    gauge: g('<path class="sd" stroke-width="3" d="M4.2 17.4a8.4 8.4 0 1 1 15.6 0"/><path class="sf" stroke-width="3" d="M4.2 17.4A8.4 8.4 0 0 1 8 6.9"/><path class="sa mn" d="m12 14.4 3.4-4.2"/><circle class="a" cx="12" cy="14.6" r="2.2"/>'),
+    ban: g('<circle class="sf" cx="12" cy="12" r="8"/><path class="sa ma" d="M6.6 17.4 17.4 6.6"/>'),
+    box: g('<path class="d md" d="m12 13.2 8.8 4.1-8.2 3.8a1.5 1.5 0 0 1-1.2 0l-8.2-3.8z"/><path class="f" d="m12 8.6 8.8 4.1-8.2 3.8a1.5 1.5 0 0 1-1.2 0l-8.2-3.8z"/><path class="a mu" d="M11.4 3a1.5 1.5 0 0 1 1.2 0l8.2 3.8-8.2 3.8a1.5 1.5 0 0 1-1.2 0L3.2 6.8z"/>'),
+    alert: g('<path class="d" d="M10 4a2.3 2.3 0 0 1 4 0l7.4 13a2.3 2.3 0 0 1-2 3.4H4.6a2.3 2.3 0 0 1-2-3.4z"/><rect class="a ma" x="10.8" y="8.2" width="2.4" height="6" rx="1.2"/><circle class="a" cx="12" cy="16.9" r="1.4"/>'),
+    key: g('<path class="sf" stroke-width="2.6" d="M11.2 12.8 19.4 4.6M16 8l2.6 2.6"/><circle class="a ma" cx="8.2" cy="15.8" r="5"/><circle class="k" cx="7.6" cy="16.4" r="1.7"/>'),
+    lock: g('<path class="sd" stroke-width="2.4" d="M8 11V8a4 4 0 0 1 8 0v3"/><rect class="f" x="4.8" y="10.4" width="14.4" height="10.6" rx="3"/><rect class="k" x="11" y="14" width="2" height="3.6" rx="1"/>'),
+    hist: g('<circle class="d" cx="12" cy="12" r="9.2"/><path class="sf" d="M12 7.2V12"/><path class="sa mn" d="m12 12 3.6 2.2"/>'),
+    minus: g('<rect class="f" x="4" y="10.6" width="16" height="2.8" rx="1.4"/>'),
+    trash: g('<path class="d" d="M5.6 8.4h12.8l-.9 10.3a2.6 2.6 0 0 1-2.6 2.4H9.1a2.6 2.6 0 0 1-2.6-2.4z"/><path class="sf" d="M10 12v5M14 12v5"/><path class="f mlid" d="M9.2 4.3c.2-.9.9-1.5 1.8-1.5h2c.9 0 1.6.6 1.8 1.5l.1.5h3.7a1.2 1.2 0 0 1 0 2.4H5.4a1.2 1.2 0 0 1 0-2.4h3.7z"/>'),
+    copy: g('<rect class="d" x="8.4" y="3" width="12.6" height="12.6" rx="3.2"/><rect class="f mc" x="3" y="8.4" width="12.6" height="12.6" rx="3.2"/>'),
+    mic: g('<rect class="f" x="8.4" y="2.6" width="7.2" height="11.8" rx="3.6"/><path class="sd" d="M5 11.4a7 7 0 0 0 14 0M12 18.4v2.8"/>'),
+    screen: g('<rect class="d" x="2.6" y="4" width="18.8" height="12.6" rx="2.8"/><path class="f" d="M10 8v4.6a.7.7 0 0 0 1 .6l3.9-2.3a.7.7 0 0 0 0-1.2L11 7.4a.7.7 0 0 0-1 .6z"/><rect class="f" x="7.4" y="18.4" width="9.2" height="2.2" rx="1.1"/>'),
+    insert: g('<rect class="d" x="5.6" y="3" width="15.6" height="12.4" rx="2.8"/><rect class="f" x="2.8" y="7.8" width="15.6" height="13" rx="2.8"/><path class="k" d="m5.4 18 3.7-4.4a.8.8 0 0 1 1.2 0l1.7 1.9 1-1a.8.8 0 0 1 1.2 0l2 3.5z"/><circle class="k" cx="14" cy="11.4" r="1.3"/>'),
+    good: g('<path class="d" d="M12 2.4c1.3 0 2 1.4 3.2 1.8s2.7-.3 3.6.6.2 2.4.6 3.6 1.8 1.9 1.8 3.2-1.4 2-1.8 3.2.3 2.7-.6 3.6-2.4.2-3.6.6-1.9 1.8-3.2 1.8-2-1.4-3.2-1.8-2.7.3-3.6-.6-.2-2.4-.6-3.6S2.8 12.9 2.8 11.6s1.4-2 1.8-3.2-.3-2.7.6-3.6 2.4-.2 3.6-.6S10.700 2.4 12 2.400z"/><path class="sf" stroke-width="2.6" d="m8.2 11.900 2.700 2.700 5-5.400"/>'),
+  };
+  for (const k of Object.keys(N)) N[k] = N[k].replace('class="gi"', `class="gi g-${k}"`);   // имя значка в классе: «Больше цвета» красит детали по смыслу
+  N.target = N.style; N.sliders = N.gear; N.stopwatch = N.fit; N.ruler = N.width; N.chat = N.wave; N.speech = N.wave; N.camera = N.screen; N.image = N.insert;
+
   // глава -> значок: порядок важен, первое совпадение по названию главы
   const RULES = [
     [/хук|hook/i, 'hook'], [/что такое ke studio/i, 'app'], [/продукт/i, 'box'], [/настройк/i, 'gear'], [/материал|ke hub|папк/i, 'folder'],
@@ -79,6 +124,6 @@
   const TONE = { hook: 'hook', alert: 'hook', target: 'hook', flag: 'hook', ban: 'hook',
     chip: 'ai', key: 'ai', coins: 'ai', trophy: 'ai', sliders: 'ai', compass: 'ai', gauge: 'ai', tag: 'ai',
     camera: 'screen', image: 'screen', eye: 'screen', play: 'screen', phone: 'screen', scissors: 'screen', showcase: 'screen', app: 'screen', desk: 'screen', headphones: 'screen' };
-  const api = { I, pick, lessonIcon, tone: (k) => TONE[k] || '', svg: (k) => I[k] || I.speech };
+  const api = { I, N, pick, lessonIcon, tone: (k) => TONE[k] || '', svg: (k) => N[k] || I[k] || N.wave };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KEIcons = api;
 })(typeof window !== 'undefined' ? window : globalThis);

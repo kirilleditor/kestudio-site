@@ -150,6 +150,8 @@
   const tapEl = (step) => { try { return step && step.tap ? step.tap(run.ctx) : null; } catch (e) { return null; } };
   const cursorPaths = {
     arrow: 'M5 3.5v15.2l4.1-3.9 2.7 6.1 2.6-1.1-2.7-6h5.8z',
+    // 09.12 выделение текста в знакомстве Dictator: курсор-палочка, точка прицела наверху, как у стрелки
+    text: 'M5.6 3.5h4.6v1.7H8.8v13.6h1.4v1.7H5.6v-1.7H7V5.2H5.6z',
     grip: 'M6.7 11V8.6a1.5 1.5 0 0 1 3 0v1.1-3a1.5 1.5 0 1 1 3 0v2.8-2.2a1.45 1.45 0 0 1 2.9 0v2.6-1.4a1.45 1.45 0 0 1 2.9 0v4.8c0 3.4-1.5 6.3-5 6.3h-2.4c-2 0-3.3-1.3-4.5-2.9l-2.8-3.9a1.6 1.6 0 0 1 2.3-2.1z'
   };
   function pose(shape) {
@@ -263,8 +265,11 @@
     // 06.12 его слова (KE Script, рамка вокруг всего окна): «выделять само окно как будто бессмысленно… оно и так в окне находится».
     // plain: шаг идёт по всему окну продукта, выделять нечего: ни рамки, ни затемнения, только курсор и подпись
     run.root.classList.toggle('plain', !!step.plain);
-    if (first || step.sweep) run.root.classList.add('still');               // первый шаг: окно подсветки сразу на месте, без проезда из угла
+    // holeIn (09.12, Dictator после сцены-письма, его слова «фон уже поменялся, а выделение осталось прошлое»): рамка не едет со старого места, а проявляется на новом
+    if (first || step.sweep || step.holeIn) run.root.classList.add('still');               // первый шаг: окно подсветки сразу на месте, без проезда из угла
+    run.hole.getAnimations().forEach((a) => { if (!(a instanceof CSSTransition)) a.cancel(); });   // гашение рамки с прошлого шага (live.js dTrLeave) не должно пережить переход; плавный ход рамки не трогаем
     layout(ctx, hit.r); run.calm = performance.now() + 800;
+    if (step.holeIn && !window.KE_TOUR_FAST) run.hole.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
     run.root.classList.toggle('clear-panel', !!step.clearPanel);
     if (step.sweep && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       run.sweep = run.hole.animate([{width: '2px'}, {width: run.hole.style.width}],

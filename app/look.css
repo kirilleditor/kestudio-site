@@ -65,6 +65,7 @@ html.lt .main.busy::after, html.lt .btn.busy::after { border-color: rgba(255,255
 html.lt .card p { color: rgba(23,23,27,.72); }
 html.lt .card .act, html.lt footer, html.lt .t-it { border-color: rgba(0,0,0,.08); }
 html.lt .setup-msg { background: rgba(255,255,255,.55); }
+html.lt .lg-code input { background: rgba(255,255,255,.8); }
 html.lt .keybox textarea, html.lt .man-c pre { background: rgba(255,255,255,.75); }
 html.lt .keybox textarea:focus { border-color: rgba(0,0,0,.3); }
 html.lt #refresh.checking::before { border-color: rgba(0,0,0,.18); border-top-color: currentColor; }

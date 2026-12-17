@@ -87,7 +87,7 @@
   }
 
   const sb = $('syncBtn'), vb = $('voiceBtn');
-  if (!fs.existsSync(GOLOS)) vb.remove();   // у людей (сборка KE Studio) нет нашей цепочки и DeepFilterNet
+  if (!fs.existsSync(GOLOS)) vb.remove();   // 09.12: сборка KE Studio кладёт golos.py в brain/ (dev/build-test.js), без DeepFilterNet он сам в режиме «без нейросети»; нет файла = старая сборка
   sb.addEventListener('click', () => run(sb, 'sync', sync));
   vb.addEventListener('click', () => run(vb, 'voice', voice));
 })();

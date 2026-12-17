@@ -28,6 +28,7 @@
     get_available_microphones: () => [{ index: 'default', name: LANG === 'en' ? 'Default microphone' : 'Микрофон по умолчанию', is_default: true }],
     get_available_output_devices: () => [{ index: 'default', name: LANG === 'en' ? 'Default speakers' : 'Динамики по умолчанию', is_default: true }],
     get_history_entries: () => ({ entries: HIST, has_more: false, total: HIST.length }), get_active_notices: () => [], get_retired_models: () => [],
+    translation_engine: () => 'claude', check_translation: () => ({ status: 'ok', data: 'Hello' }),
     is_recording: () => false, is_portable: () => false, is_laptop: () => false, is_update_checks_locked: () => true, check_apple_intelligence_available: () => false,
     get_available_accelerators: () => ({ transcribe: ['auto', 'gpu', 'cpu'], gpu_devices: [] }), get_microphone_channels: () => [], is_language_detector_downloaded: () => true,
     get_windows_microphone_permission_status: () => ({ supported: true, overall_access: 'allowed', device_access: 'allowed', app_access: 'allowed', desktop_app_access: 'allowed' }), get_secure_input_status: () => false,

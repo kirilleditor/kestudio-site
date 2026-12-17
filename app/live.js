@@ -21,6 +21,12 @@
     // 03.12 KE Script: настоящее окно (apps/KE-Script/ui), вместо Electron заглушка demo-script.js с примером урока: нейросеть не зовётся, диск не трогается
     script: { src: 'demo/script/index.html?lang=' + (EN ? 'en' : 'ru'), w: 960, h: 740, ready: '#idea', title: 'Студия сценариев', hint: 'Это настоящее окно KE Script: наговори идею и смотри, как пишется сценарий. В показе нейросеть не зовётся' },
     dictator: { src: 'demo/dictator/index.html?lang=' + (EN ? 'en' : 'ru'), w: 960, h: 740, ready: '.ke-nav', title: 'Диктовка в любое окно', hint: 'Это настоящее окно Dictator: листай, переключай, меняй вид. В показе микрофон не слушается' },
+    // 08.12 Blip (чужая программа, ставится с её сайта): копия окна ui/blip по снимкам Windows-версии из Microsoft Store, подписи как в Blip.
+    // Не «настоящее окно»: так и сказано в подсказке. В показе ничего не отправляется (сеть в странице закрыта)
+    // 08.12 Takt (его «можешь делать знакомства для такта»): настоящее окно apps/Takt/ui, заглушка demo-takt.js, пример — его блог C0442.
+    // Окно Takt только русское (английского у Takt пока нет): подсказка и карточки знакомства переводятся, само окно нет
+    takt: { src: 'demo/takt/index.html', w: 1180, h: 760, ready: '#openv', title: 'Монтаж для чайников', hint: 'Это настоящее окно Takt: создай проект, добавь видео и попроси смонтировать. В показе нейросеть не зовётся, звука нет' },
+    blip: { src: 'blip/index.html', w: 920, h: 580, ready: '.bl-row', title: 'Кидает файлы между твоими устройствами', hint: 'Это копия окна Blip: нажимай устройства. В показе ничего не отправляется' },
   };
   // «Знакомство» (tour.js): что умеют главные инструменты. Коротко, человеческим языком, без схем-цепочек (его слова: «зачем слои, готово, клик»)
   const T = () => window.KE_TOUR, $d = (ctx, sel) => ctx.frame.contentDocument.querySelector(sel);
@@ -768,15 +774,13 @@
   // «Готовые сценарии» (06.12, его выбор «Шторка»): список с кружками статуса, щелчок по сценарию открывает справа текст, разбор и «Скопировать»
   const scriptReady = (c) => { let active = true;
     (async () => {
-      await W8(() => !active || !!$d(c, '.rl [data-rsel]'), 2000);
+      await W8(() => !active || !!$d(c, '.rdy2 [data-rsel]'), 2000);
       if (!active) return;
       await T().wait(1200);
-      const row = $d(c, '.rl [data-rsel]');
+      const row = $d(c, '.rdy2 [data-rsel]');
       if (row && (!active || !await sTap(row))) return;
       await W8(() => !active || !!$d(c, '.rpane'), 1500);
       await T().wait(1600);
-      const rv = $d(c, '.rpane [data-rrv="1"]');
-      if (rv && active) await sTap(rv);
       if (active) T().settle(1100);
     })();
     return () => { active = false; }; };
@@ -792,7 +796,7 @@
       const bd = $d(c, '[data-rlook="board"]');
       if (bd && (!active || !await sTap(bd))) return;
       await T().wait(1700);
-      const ls = $d(c, '[data-rlook="list"]');
+      const ls = $d(c, '[data-rlook="steps"]');
       if (ls && active) await sTap(ls);
       if (active) T().settle(1100);
     })();
@@ -830,10 +834,10 @@
       ms: 9500, play: scriptStyle, t: 'Мой стиль', s: 'Оценки, голос, факты о тебе и правила «Основы», которые можно выключить' }),
     sStep({ tap: (c) => { const b = $d(c, '[data-go="ready"]'); return b && b.getAttribute('aria-current') !== 'true' ? b : null; },
       undo: (c) => { try { const w = sWin(c); w.localStorage.removeItem('ks-rdy-look'); w.localStorage.removeItem('ks-rdy-tab'); } catch (e) {} },
-      ms: 7500, play: scriptReady, t: 'Готовые сценарии', s: 'Статус кружком. Щёлкни сценарий: справа текст, разбор и «Скопировать»' }),
+      ms: 7500, play: scriptReady, t: 'Сценарии', s: 'Статус кружком. Щёлкни сценарий: справа откроется его текст' }),
     sStep({ tap: (c) => { const b = $d(c, '[data-go="settings"]'); return b && b.getAttribute('aria-current') !== 'true' ? b : null; },
       undo: (c) => { try { const w = sWin(c); w.localStorage.removeItem('ks-set-tab'); w.localStorage.removeItem('ks-rdy-look'); w.localStorage.removeItem('ks-rdy-dense'); } catch (e) {} },
-      ms: 8500, play: scriptLook, t: 'Персонализация', s: 'Тема и вид «Готовых»: превью рядом меняется сразу' }),
+      ms: 8500, play: scriptLook, t: 'Персонализация', s: 'Тема и вид «Сценариев»: превью рядом меняется сразу' }),
   ];
   PANELS.script.snap = (c) => () => { try { const d = sDoc(c), w = sWin(c), a = d.querySelector('#m-all'); if (a && a.getAttribute('aria-pressed') !== 'true') a.click();
     if (d.querySelector('#mic.rec')) d.querySelector('#mic').classList.remove('rec');
@@ -901,6 +905,19 @@
   .kd-wave i{width:4px;min-height:3px;height:3px;border-radius:2px;background:var(--color-text);transition:height 80ms linear}
   .kd-x{justify-self:end;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:var(--color-ink-2);background:color-mix(in srgb,var(--color-text) 8%,transparent)}
   .kd-x svg{width:9px;height:9px;display:block}
+  /* 09.12 перевод: на плашке EN, как в настоящей (.sen в RecordingOverlay.css, плашка шире на 30); правый Alt жмётся, текст выделен, потом английский */
+  .kd-pill{width:202px}
+  .kd-r{justify-self:end;display:flex;align-items:center;gap:6px}
+  .kd-en{height:22px;min-width:28px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-size:10.5px;font-weight:600;letter-spacing:.04em;
+    color:var(--color-ink-2);background:color-mix(in srgb,var(--color-text) 8%,transparent)}
+  .kd-key.alt{position:relative;transition:transform .14s cubic-bezier(.3,.7,.4,1),background-color .2s ease,border-color .2s ease,color .2s ease}
+  .kd-kb.tr .kd-key.alt{transform:translateY(2px);color:#fff;background:var(--kd-rec);border-color:var(--kd-rec);
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--kd-rec) 22%,transparent),0 0 26px color-mix(in srgb,var(--kd-rec) 55%,transparent)}
+  .kd-new.still i.on{animation:none}
+  .kd-new i{transition:background-color .09s ease-out,opacity .32s ease,filter .32s ease}
+  .kd-new i.s{background:color-mix(in srgb,#3b82f6 38%,transparent)}
+  .kd-new.sel+.kd-caret{visibility:hidden}
+  .kd-new.gone i{opacity:0;filter:blur(4px)}
 `;
   const D_SAY_IDLE = EN ? 'Hold right Ctrl' : 'Зажми правый Ctrl', D_SAY_REC = EN ? 'Speak, I am listening' : 'Говори, слушаю';
   function dStage(c) {
@@ -910,17 +927,67 @@
     s.innerHTML = `<div class="kd-desk"><div class="kd-win"><div class="kd-bar"><span class="dots"><i></i><i></i><i></i></span><b>${EN ? 'New message' : 'Новое письмо'}</b><span></span></div>
       <div class="kd-body"><div class="kd-to">${EN ? 'From' : 'От'} <span>Kirilleditor</span></div>
       <div class="kd-p"><span class="kd-new"></span><span class="kd-caret"></span></div></div></div>
-      <div class="kd-kb"><div class="kd-keys"><span class="kd-key">Alt</span><span class="kd-key sp"></span><span class="kd-key">Alt</span><span class="kd-key go">Ctrl</span></div>
+      <div class="kd-kb"><div class="kd-keys"><span class="kd-key">Alt</span><span class="kd-key sp"></span><span class="kd-key alt">Alt</span><span class="kd-key go">Ctrl</span></div>
       <div class="kd-say"><i></i><span>${D_SAY_IDLE}</span></div></div>
       <div class="kd-pill"><div class="kd-row"><span class="kd-l"><span class="kd-dot"></span></span>
       <span class="kd-wave">${'<i></i>'.repeat(9)}</span>
-      <span class="kd-x"><svg viewBox="0 0 16 16"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></div></div></div>`;
+      <span class="kd-r"><span class="kd-en">EN</span><span class="kd-x"><svg viewBox="0 0 16 16"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></span></div></div></div>`;
     d.body.append(s);
   }
   function dStageOff(c) { try { c.frame.contentDocument.querySelectorAll('.kd-stage, .kd-css').forEach((n) => n.remove()); } catch (e) {} }
   // уход с шага: сцена растворяется 0,7 с, потом убирается (если за это время шаг открыли снова, dStage уже убрал её сам)
+  let dFadeT = 0;
   function dStageFade(c) { try { const ns = [...c.frame.contentDocument.querySelectorAll('.kd-stage, .kd-css')], s = ns.find((n) => n.classList.contains('kd-stage'));
-    if (!s || window.KE_TOUR_FAST) return dStageOff(c); s.classList.add('out'); setTimeout(() => ns.forEach((n) => n.remove()), 750); } catch (e) {} }
+    if (!s || window.KE_TOUR_FAST) return dStageOff(c); s.classList.add('out'); clearTimeout(dFadeT); dFadeT = setTimeout(() => ns.forEach((n) => n.remove()), 750); } catch (e) {} }
+  // шаг перевода идёт в том же письме: сцена, начавшая растворяться, возвращается, а не пересоздаётся (иначе рывок)
+  let dSoonT = 0;
+  const dStageFadeSoon = (c) => { clearTimeout(dSoonT); dSoonT = setTimeout(() => dStageFade(c), window.KE_TOUR_FAST ? 0 : 450); };
+  function dStageKeep(c) { clearTimeout(dSoonT); const s = $d(c, '.kd-stage'); if (!s) return dStage(c); clearTimeout(dFadeT); s.classList.remove('out'); }
+  // 09.12 его слова: «эта фишка… которой нет у многих… в знакомстве на этом нужно сделать акцент». Как в жизни (actions.rs TranslateAction):
+  // письмо по-русски уже написано, правый Alt, последняя диктовка выделяется, через миг на её месте английский
+  const D_SRC = EN ? '¡Hola! Hice los cambios y cambié la música en la segunda parte. El vertical estará listo por la mañana.'
+    : 'Привет! Правки внёс, трек музыки во второй части заменил. Вертикаль будет готова к утру.';
+  const D_EN = 'Hi! I made the edits and swapped the music track in the second part. The vertical will be ready by morning.';
+  const dWords = (t) => t.split(' ').map((w) => '<i class="on">' + w + ' </i>').join('');
+  function dTrPrep(c) {
+    dStageKeep(c);
+    const q = (s) => $d(c, '.kd-stage ' + s), put = q('.kd-new');
+    if (!put) return;
+    put.classList.remove('sel', 'gone'); put.classList.add('still');
+    if (put.textContent.trim() !== D_SRC) put.innerHTML = dWords(D_SRC);   // после диктовки письмо уже это: не трогаем (иначе слова мигают заново)
+    q('.kd-kb').classList.remove('down', 'tr'); q('.kd-pill').classList.remove('on'); q('.kd-say span').textContent = EN ? 'Select the text' : 'Выдели текст';
+  }
+  // 09.12 его слова: «анимации сделать, выделение, что ты выделяешь как бы текст, и потом нажимаешь Alt… а то сейчас какой-то рывок».
+  // Курсор-палочка протягивает выделение по словам (строка за строкой), едет к правому Alt, жмёт; русский растворяется, английский встаёт по словам
+  // уход со сцены перевода: рамка гаснет вместе с письмом (его слова «задний фон уже поменялся, а выделение осталось прошлое»)
+  const dTrLeave = (c) => { const h = c.box && c.box.querySelector('.kt-hole'); if (h && !window.KE_TOUR_FAST) h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }); dStageFade(c); };
+  const translatePlay = (c) => { let active = true;
+    (async () => {
+      const q = (s) => $d(c, '.kd-stage ' + s); if (!q('.kd-key.alt')) return;
+      const kb = q('.kd-kb'), say = q('.kd-say span'), put = q('.kd-new'), ws = [...put.children];
+      await dw(700); if (!active) return;
+      T().guide(ws[0], 0, 0.1, 500, 'text'); await dw(560); if (!active) return;
+      put.classList.add('sel');
+      // 09.12 его слова: «как у Apple… выделил, бац-бац, и потом Alt»: протяжка за ~0,4 с, подсветка набегает за курсором
+      const lines = []; ws.forEach((w, i) => { if (!i || w.offsetTop > ws[i - 1].offsetTop + 4) lines.push([]); lines[lines.length - 1].push(w); });
+      const per = 380 / ws.length;
+      for (const line of lines) {
+        T().guide(line[line.length - 1], 1, 0.1, per * line.length, 'text');
+        for (const w of line) { if (!active) return; w.classList.add('s'); await dw(per); }
+      }
+      await dw(350); if (!active) return;
+      say.textContent = EN ? 'Press right Alt' : 'Нажми правый Alt';
+      T().guide(q('.kd-key.alt'), 0.5, 0.65, 550, 'arrow'); await dw(620); if (!active) return;
+      kb.classList.add('tr'); await dw(380); kb.classList.remove('tr');
+      say.textContent = EN ? 'Translating' : 'Перевожу';
+      await dw(900); if (!active) return;
+      put.classList.add('gone'); await dw(340); if (!active) return;
+      put.classList.remove('sel', 'gone', 'still'); put.innerHTML = D_EN.split(' ').map((w) => '<i>' + w + ' </i>').join('');
+      for (const w of [...put.children]) { if (!active) return; w.classList.add('on'); await dw(55); }
+      say.textContent = EN ? 'Already in English' : 'Уже по-английски';
+      if (active) T().settle(2000);
+    })();
+    return () => { active = false; }; };
   // 07.12 его слова: «одновременно с голосом появлялись бы слова, то есть в реальном времени». Держит Ctrl: внизу плашка с волной,
   // слова встают в письмо в такт волне (на точке и запятой волна стихает), отпустил: плашка уходит, текст уже на месте
   const dictatePlay = (c) => { let active = true, tick = 0;
@@ -948,10 +1015,13 @@
     })();
     return () => { active = false; clearInterval(tick); }; };
   PANELS.dictator.tour = [
-    { prep: dStage, undo: dStageFade, at: (c) => $d(c, '.kd-desk'), dock: 'caption', autoAim: false, ms: 16000, play: dictatePlay,
+    { prep: dStage, undo: dStageFadeSoon, at: (c) => $d(c, '.kd-desk'), dock: 'caption', autoAim: false, ms: 16000, play: dictatePlay,
       t: 'Держи правый Ctrl и говори', s: 'Говоришь, и слова сразу встают туда, где курсор. В любой программе' },
+    { prep: dTrPrep, undo: dTrLeave, at: (c) => $d(c, '.kd-desk'), dock: 'caption', autoAim: false, ms: 13000, play: translatePlay,
+      t: 'Выдели текст и нажми правый Alt', s: 'Он станет грамотным английским. Без выделения переведётся последняя диктовка, а EN на плашке сразу пишет по-английски' },
     // письмо растворяется целиком, и только потом рамка едет к «Языкам» (07.12: вместе давало рывок)
-    { tap: dGo(0), prep: async (c) => { dShow((c) => dCard(c, /Язык|Language/i))(c); if ($d(c, '.kd-stage.out')) await dw(500); }, at: (c) => dCard(c, /Язык|Language/i), side: ['bottom'], ms: 4000,
+    { tap: dGo(0), prep: async (c) => { dShow((c) => dCard(c, /Язык|Language/i))(c);
+if ($d(c, '.kd-stage.out')) await dw(500); }, holeIn: true, at: (c) => dCard(c, /Язык|Language/i), side: ['bottom'], ms: 4000,
       t: 'Твои языки', s: 'Отметь, на каких говоришь' },
     { tap: dGo(0), prep: dShow((c) => dCard(c, /^(Вид|Look)/i)), at: (c) => dCard(c, /^(Вид|Look)/i), side: ['top', 'bottom'], autoAim: false, ms: 7000,
       undo: (c) => { const d = c.frame.contentDocument, b = d.querySelector('.ke-look:not(.ke-icon)'), i = d.querySelector('.ke-icon'); if (b && !b.classList.contains('on')) b.click(); if (i && !i.classList.contains('on')) i.click(); },
@@ -963,6 +1033,122 @@
       t: 'Свои слова', s: 'Названия и имена пишутся правильно' },
   ];
   PANELS.dictator.snap = (c) => () => { dStageOff(c); dTop(c); try { const d = c.frame.contentDocument, b = d.querySelector('.ke-look:not(.ke-icon)'), i = d.querySelector('.ke-icon'); if (b && !b.classList.contains('on')) b.click(); if (i && !i.classList.contains('on')) i.click(); const n = d.querySelectorAll('.ke-nav')[0]; if (n) n.click(); } catch (e) {} };
+  // 08.12 Blip: его слова «сделать знакомство для Blip, как по нашему примеру». По правилам 07.12: файл едет курсором и падает на телефон,
+  // проценты и скорость растут вживую; окно Blip ведёт себя само (ui/blip/blip.js, KE_BLIP), снимок после показа возвращает первый вид
+  const bW = (c) => c.frame.contentWindow.KE_BLIP, B_FILE = 'Reels_final.mp4', B_SIZE = 2.4e9;   // за показ полоска доходит примерно до 80 %: видно, что идёт
+  const bDrag = (c) => { let active = true, raf = 0;
+    (async () => {
+      const B = bW(c), d = c.frame.contentDocument, pane = d.querySelector('.bl-pane'), ring = d.querySelector('.bl-ring');
+      if (!B || !ring) return;
+      const g = B.ghost(B_FILE), pr = pane.getBoundingClientRect(), rr = ring.getBoundingClientRect();
+      const x0 = pr.left + 90, y0 = pr.bottom - 140, x1 = rr.left + rr.width / 2, y1 = rr.top + rr.height / 2;
+      const put = (x, y) => { g.style.left = (x - 46) + 'px'; g.style.top = (y - 36) + 'px'; };
+      put(x0, y0); g.classList.add('on'); await dw(450); if (!active) return;
+      T().guide(g, 0.5, 0.4, 900); await dw(1000); if (!active) return;   // курсор из списка к файлу ровно, без рывка (tour-trace)
+      const t0 = performance.now(), dur = window.KE_TOUR_FAST ? 1 : 1400;
+      await new Promise((res) => { const step = (now) => { if (!active) return res();
+        const t = Math.min(1, (now - t0) / dur), u = t * t * (3 - 2 * t);
+        put(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - 28 * Math.sin(Math.PI * u)); T().point(g, 0.5, 0.4, 0, true); pane.classList.toggle('over', u > 0.5);
+        if (t < 1) raf = requestAnimationFrame(step); else res(); }; raf = requestAnimationFrame(step); });
+      if (!active) return;
+      T().point(g, 0.5, 0.4, 0, false); g.remove(); B.send(B_FILE, B_SIZE);
+      T().settle(2600);
+    })();
+    return () => { active = false; cancelAnimationFrame(raf); try { const d = c.frame.contentDocument, g = d.querySelector('.bl-ghost'), p = d.querySelector('.bl-pane'); if (g) g.remove(); if (p) p.classList.remove('over'); } catch (e) {} }; };
+  PANELS.blip.tour = [
+    { prep: (c) => { try { bW(c).reset(); } catch (e) {} }, at: (c) => $d(c, '.bl-list'), side: ['right'], ms: 5500,
+      t: 'Все твои устройства', s: 'Поставь Blip на телефон и компьютер под одним входом: они сами появятся здесь' },
+    // окно Blip узкое для карточки сбоку: карточка в строке подписи под окном (как у Dictator), файл виден весь путь
+    // вернулись стрелкой с отправки: снова айфон и круг «Drop files to send», иначе тянуть некуда
+    { prep: (c) => { if (!$d(c, '.bl-ring')) bW(c).select('iphone'); }, at: (c) => $d(c, '.bl-pane'), dock: 'caption', autoAim: false, ms: 9000, play: bDrag,
+      t: 'Перетащи файл на телефон', s: 'Видео уходит как есть: без сжатия и любого размера' },
+    // шаг открыли стрелкой раньше, чем файл упал: отправка начинается сразу, цель есть всегда
+    { prep: (c) => { if (!$d(c, '.bl-prog')) bW(c).send(B_FILE, B_SIZE); }, at: (c) => $d(c, '.bl-prog'), side: ['top'], ms: 6500,
+      t: 'Видно, сколько осталось', s: 'Проценты и скорость сразу. Оборвалась связь: Blip докачает сам' },
+    { at: (c) => $d(c, '.bl-row[data-id="iphone"]'), side: ['right', 'bottom'], ms: 5000,
+      t: 'С телефона так же', s: 'Открой Blip на айфоне, нажми на компьютер и выбери видео' },
+  ];
+  PANELS.blip.snap = (c) => () => { try { bW(c).reset(); } catch (e) {} };
+  // 08.12 Takt: коротко, по его словам «вкратце». Сцена = всё окно Takt (как KE Script, правило 06.12), курсор спокойный, жмёт настоящие кнопки.
+  // Путь как у человека: новый проект → видео в проект → «Смонтируй» в чате → магия на таймлайне (волна, слова, паузы уходят) → правка словами.
+  // Звук в показе выключен (заглушка глушит всё, что играет). Экспорт не жмём: только показываем кнопку
+  const kDoc = (c) => c.frame.contentDocument, kWin = (c) => c.frame.contentWindow, kTap = (el) => T().tap(el, { holdPosition: true });
+  const kStep = (o) => Object.assign({ at: (c) => c.frame, pad: 0, plain: true, dock: 'caption', autoAim: false }, o);
+  // окно Takt держит свои функции внутри блока: показ жмёт настоящие кнопки (домик, «Играть», «Отправить»), снаружи есть только window.Studio
+  const kHome = async (c) => { const w = kWin(c), d = kDoc(c); try { w.KE_DEMO_RESET(); } catch (e) {} const ns = d.getElementById('nsheet'); if (ns) ns.hidden = true;
+    if (!d.getElementById('s-home').hidden) return; await kW8(() => !d.body.classList.contains('working'), 1500); const h = d.getElementById('homeb'); if (h) h.click(); await kW8(() => !d.getElementById('s-home').hidden, 1500); };
+  const kBlank = async (c, current) => {   // шаг открыли стрелкой: пустой проект уже должен быть
+    const d = kDoc(c); if (d.body.classList.contains('blank') || d.body.classList.contains('studio')) return;
+    await kHome(c); d.getElementById('openv').click(); await kW8(() => !current() || !d.getElementById('nsheet').hidden, 1500); d.getElementById('ns-go').click();
+    await kW8(() => !current() || d.body.classList.contains('blank'), 2500);
+  };
+  const kWithVideo = async (c, current) => { await kBlank(c, current); const w = kWin(c); if (!w.KE_TAKT.videoIn()) await w.Studio.importFiles(await w.api.pickMedia()); };
+  // ожидание по настоящим часам: монтаж в окне Takt идёт ~8 с и в быстром прогоне ворот (KE_TOUR_FAST сжимает T().wait и W8)
+  const kW8 = async (ok, ms) => { const end = Date.now() + ms; while (Date.now() < end && !ok()) await new Promise((r) => setTimeout(r, 100)); };
+  const kDone = (c) => { const b = kDoc(c).body.classList; return b.contains('studio') && !b.contains('blank') && !b.contains('working'); };   // P в окне Takt не виден снаружи (let)
+  const kMade = async (c, current) => {   // ролик уже смонтирован (шаги 4–6, открыли стрелкой)
+    const d = kDoc(c); if (kDone(c)) return;
+    if (!d.body.classList.contains('working')) { await kWithVideo(c, current); const ch = d.querySelector('#chips button'); if (ch) ch.click(); }   // монтаж уже идёт: только ждём
+    await kW8(() => !current() || kDone(c), 20000);
+  };
+  const kNew = (c) => { let active = true;
+    (async () => { const d = kDoc(c);
+      await T().wait(700); const go = d.getElementById('openv'); if (!active || !go || !await kTap(go)) return;
+      await W8(() => !active || !d.getElementById('nsheet').hidden, 1500); await T().wait(1300);
+      const fm = d.querySelector('#fmt0 [data-fmt="9:16"]'); if (active && fm && !fm.classList.contains('on') && fm.getAttribute('aria-pressed') !== 'true') { if (!await kTap(fm)) return; await T().wait(500); }
+      const ok = d.getElementById('ns-go'); if (!active || !ok || !await kTap(ok)) return;
+      if (active) T().settle(1200);
+    })();
+    return () => { active = false; }; };
+  const kAdd = (c) => { let active = true;
+    (async () => { const d = kDoc(c); await T().wait(600);
+      const f = d.getElementById('addf'); if (!active || !f || !await kTap(f)) return;
+      if (active) T().settle(1500);
+    })();
+    return () => { active = false; }; };
+  const kMake = (c) => { let active = true;
+    (async () => { const d = kDoc(c); await T().wait(800);
+      if (!d.body.classList.contains('working')) { const ch = d.querySelector('#chips button'); if (!active || !ch || !await kTap(ch)) return; }
+      await kW8(() => !active || kDone(c), 16000);
+      if (active) T().settle(1800);
+    })();
+    return () => { active = false; }; };
+  const kPlay = (c) => { let active = true;
+    const sv = () => kDoc(c).getElementById('sv'), btn = () => kDoc(c).getElementById('b-play');
+    (async () => { await T().wait(500); if (active && sv() && sv().paused && btn()) btn().click(); })();
+    return () => { active = false; if (sv() && !sv().paused && btn()) btn().click(); }; };
+  const kAsk = (c) => { let active = true;
+    (async () => { const d = kDoc(c), t = d.getElementById('askt'), want = 'Пусть слово загорается, когда я его говорю';
+      await T().wait(600); if (!active || !t || !await kTap(t)) return;
+      for (let i = 1; i <= want.length && active; i++) { t.value = want.slice(0, i); t.dispatchEvent(new Event('input', { bubbles: true })); await T().wait(38); }
+      await T().wait(500); const b = d.getElementById('askb'); if (!active || !b || !await kTap(b)) return;
+      await W8(() => !active || !d.querySelector('#chat .wait'), 5000);
+      if (active) T().settle(1500);
+    })();
+    return () => { active = false; }; };
+  PANELS.takt.calm = true;
+  PANELS.takt.resume = true;
+  PANELS.takt.fresh = async (c) => { await kHome(c); await W8(() => !!$d(c, '#openv') && !kDoc(c).getElementById('s-home').hidden, 2500); await T().wait(150); };
+  PANELS.takt.tour = [
+    kStep({ prep: async (c) => { if (kDoc(c).getElementById('s-home').hidden) await kHome(c); }, ms: 6500, play: kNew,
+      t: 'Новый проект', s: 'Название и формат: вертикальный 9:16 или горизонтальный 16:9' }),
+    kStep({ prep: kBlank, ms: 4800, play: kAdd,
+      t: 'Добавь видео', s: 'Ролик, где говоришь в камеру. Можно просто перетащить в окно' }),
+    // быстрый прогон ворот: монтаж стартует сразу (шаг идёт 0,9 с, а свои анимации Takt ~1 с), в обычном темпе чип жмёт курсор
+    kStep({ prep: async (c, current) => { await kWithVideo(c, current); if (window.KE_TOUR_FAST) { const ch = kDoc(c).querySelector('#chips button'); if (ch) ch.click(); } }, ms: 15000, play: kMake,
+      t: 'Нейросеть монтирует', s: 'Слушает речь, выбирает лучшие дубли, убирает паузы, ставит субтитры и музыку. Прямо на таймлайне' }),
+    kStep({ prep: kMade, ms: 6500, play: kPlay,
+      t: 'Таймлайн как в Premiere', s: 'Текст, видео, голос и музыка. Режь, двигай, правь субтитры' }),
+    kStep({ prep: kMade, ms: 9500, play: kAsk,
+      t: 'Попроси правку словами', s: 'Субтитры, планы, музыка, графика. Отменить одной кнопкой' }),
+    kStep({ prep: kMade, at: (c) => $d(c, '#export'), plain: false, pad: 6, dock: undefined, side: ['bottom', 'left'], ms: 5000,
+      t: 'Сохрани ролик', s: 'Takt соберёт MP4 с субтитрами, графикой и музыкой' }),
+  ];
+  PANELS.takt.snap = (c) => () => { kHome(c); };   // после показа (конец, Esc, «Стоп») окно Takt снова на предокне, как до показа
+  // 08.12 его слова: «людям пока не выкладываем, оно очень сырое и мне вообще не нравится… потом будем его дорабатывать».
+  // Показ выключен: карточка Takt без превью и «Знакомства». Включить = true, когда он одобрит переделанный показ
+  const TAKT_TOUR = false;
+  if (!TAKT_TOUR) delete PANELS.takt;
   // эффекты: кадр, ручки (шкала сама плавно ходит), сравнение с оригиналом
   // 19.11 его слова: «показать ещё больше значений, а то ты крутишь только одно, amount… Tint я не понимаю, что означает… Exposure тоже
   // показать, на что он влияет… KE Shadow больше ползунков, больше вариаций». Шаг на каждую ручку: своя строка подсвечена, ручка сама
@@ -1000,6 +1186,16 @@
     const re = id === 'ae' ? /^cc\./ : id === 'pr' ? /^chk\./ : null; if (!re) return;
     try { for (const k of Object.keys(localStorage)) if ((re.test(k) && !/\.x\.welcome$/.test(k)) || k === 'clodex.lang') localStorage.removeItem(k);
       if (EN) localStorage.setItem('clodex.lang', 'en'); } catch (e) {} };   // язык панели в показе = язык KE Studio (русский у панели по умолчанию)
+  // 08.12 его скрин «Новая идеяГотовые сценарии2Мой стильНеда»: имя под рамкой брал textContent целого блока (меню, список),
+  // слова слипались и резались на 40 буквах. Имя берём только у одиночной кнопки: слова через пробел, целиком, иначе подписи хватает
+  function capName(t) {
+    if (!t || t.querySelector('button, a, input, select, textarea, [role=button], [title], [data-tip], [aria-label]')) return '';
+    const w = t.ownerDocument.createTreeWalker(t, NodeFilter.SHOW_TEXT), parts = [];
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const s = n.nodeValue.trim(); if (s && !n.parentElement.closest('style, script, title, [hidden]')) parts.push(s); }
+    const s = parts.join(' ').replace(/\s+/g, ' ');
+    return s.length > 40 ? '' : s;
+  }
+  window.KE_CAP_NAME = capName;   // test/cap-skleyka.js проверяет этим же кодом
   // подпись под рамкой и Esc
   function wire(fr, d) {
     fr.addEventListener('load', () => {
@@ -1019,7 +1215,7 @@
         if (!e.isTrusted) return;   // 23.11: наведение из «Знакомства» (Инструменты) оставляло подпись «Раздвинуть…» до конца показа
         const t = e.target.closest && e.target.closest('[title], [data-tip], [aria-label]'); const c = box && box.querySelector('.cap'); if (!c) return;
         const text = t && (t.getAttribute('data-tip') || t.getAttribute('title') || t.getAttribute('aria-label'));
-        const name = t && (t.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+        const name = capName(t);
         c.innerHTML = text ? `<b>${esc(name && name.length > 1 && name !== text ? name : text)}</b><span>${esc(name && name.length > 1 && name !== text ? text : d.hint)}</span>` : `<b>${esc(d.title)}</b><span>${esc(d.hint)}</span>`;
       });
       doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !doc.querySelector('.open, [open]')) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });

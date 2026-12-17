@@ -682,8 +682,8 @@ const PANEL_MODEL = 'claude-opus-5-5';
 const PANEL_EFFORT = 'high';
 
 // Мозг Codex — как в Premiere-панели (premiere-panel/js/main.js, 22.10.2026): когда кончились лимиты Claude.
-// 23.10: Sol, как в Premiere-панели (там живой тест: качество как у Astra, лимит в 4 раза меньше); на задачах AE не проверен
-const CODEX_MODEL = 'gpt-6.2-sol';
+// 15.12 монтажёр: Astra 6.3 вместо Sol, как в Premiere-панели (там же про расход лимита)
+const CODEX_MODEL = 'gpt-6.3-astra';
 let engine = 'claude';
 try { engine = localStorage.getItem('cc.engine') || 'claude'; } catch (e) {}
 if (!['claude', 'agy', 'codex'].includes(engine)) engine = 'claude';
@@ -691,6 +691,7 @@ if (!['claude', 'agy', 'codex'].includes(engine)) engine = 'claude';
 function codexArgs(nodeExe) {
   const str = (s) => JSON.stringify(s.replace(/\\/g, '/'));
   return ['--json', '--skip-git-repo-check', '--ignore-user-config', ...(codexNoModel ? [] : ['-m', CODEX_MODEL]),
+    ...(PLAT.MAC ? [] : ['-c', 'windows.sandbox="unelevated"']),   // 15.12: без него Codex 0.177+ на Windows отклоняет любую команду, даже чтение файла; запись остаётся закрытой
     '-c', 'model_reasoning_effort="high"', '-c', 'sandbox_mode="read-only"',
     '-c', `mcp_servers.ae.command=${str(nodeExe)}`, '-c', `mcp_servers.ae.args=[${str(MCP_SCRIPT)}]`,
     '-c', `mcp_servers.ae.env={CC_PORT="${PORT}",CC_TOKEN="${TOKEN}"}`,
@@ -726,7 +727,7 @@ const AGY_MODEL = 'gemini-4-neon-high';
 let agyNoModel = false;
 const AGY_NOMODEL_RE = /invalid model selection|not recognized as a known model/i;
 const AGY_NOMODEL_HINT = 'Gemini 4 Neon нет в твоём аккаунте Antigravity: дальше беру модель из его настроек. Отправь ещё раз.';
-// 03.12 аудит: Opus 5.5 и GPT-6.2 Sol есть не на каждом тарифе. Нет модели = дальше модель по умолчанию его аккаунта (как у agy)
+// 03.12 аудит: Opus 5.5 и GPT-6.3 Astra есть не на каждом тарифе. Нет модели = дальше модель по умолчанию его аккаунта (как у agy)
 let claudeNoModel = false, codexNoModel = false;
 const NOMODEL_RE = /model[^\n]{0,80}(not (available|found|supported)|does not exist|isn.t available|no access|not allowed)|model_not_found|invalid model|unknown model|does not have access to (the )?model|not_found_error[^\n]{0,80}model|issue with the selected model/i;
 const NOMODEL_HINT = 'Этой модели нет в твоём тарифе: дальше беру модель по умолчанию твоего аккаунта. Отправь ещё раз.';
@@ -734,7 +735,7 @@ const AGY_SRV = 'ke_ae';   // не «ae»: у человека в Antigravity м
 function agyDir(nodeExe) {
   const dir = path.join(os.tmpdir(), 'clodexcut-ae-agy'), cfg = path.join(dir, '.agents', 'mcp_config.json');
   fs.mkdirSync(path.dirname(cfg), { recursive: true });
-  fs.writeFileSync(cfg, JSON.stringify({ mcpServers: { [AGY_SRV]: { command: nodeExe, args: [MCP_SCRIPT], timeoutSeconds: 4200, env: { CC_PORT: String(PORT), CC_TOKEN: TOKEN, CC_ENGINE: 'agy' } } } }), { mode: 0o600 });
+  fs.writeFileSync(cfg, JSON.stringify({ mcpServers: { [AGY_SRV]: { command: nodeExe, args: [MCP_SCRIPT], timeoutSeconds: 4200, env: { CC_PORT: String(PORT), CC_TOKEN: TOKEN, CC_ENGINE: 'agy', ...PLAT.agyRealHome() } } } }), { mode: 0o600 });
   try { fs.chmodSync(cfg, 0o600); } catch (e) {}
   return dir;
 }
@@ -775,8 +776,8 @@ function handleAgyEvent(ev, state) {
 }
 const ENGINES = ['claude', 'agy', 'codex'];   // по кругу в ≡ → «Мозг», порядок как в KE Studio
 const ENG_NAME = { claude: 'Claude', agy: 'Antigravity', codex: 'Codex' };
-const ENG_MODEL = { claude: 'Opus', agy: 'Gemini', codex: /sol/.test(CODEX_MODEL) ? 'Sol' : 'Astra' };   // коротко, в плитке шапки
-const ENG_FULL = { claude: 'Opus 5.5', agy: 'Gemini 4 Neon', codex: /sol/.test(CODEX_MODEL) ? 'GPT-6.2 Sol' : 'GPT-6.2 Astra' };   // полностью, в меню «Мозг»
+const ENG_MODEL = { claude: 'Opus', agy: 'Gemini', codex: 'Astra' };   // коротко, в плитке шапки
+const ENG_FULL = { claude: 'Opus 5.5', agy: 'Gemini 4 Neon', codex: 'GPT-6.3 Astra' };   // полностью, в меню «Мозг»
 const NO_EXE = { claude: 'Не нашёл Claude Code (claude.exe) на компьютере.', codex: 'Не нашёл Codex (codex.exe) на компьютере.',
   agy: 'Не нашёл Antigravity (agy) на компьютере. Если он уже стоял, подожди минуту и повтори. Не помогло: поставь его в KE Studio → «Настройка».' };
 const chatLogs = {};                                  // журнал мозга, пока думает другой
@@ -831,7 +832,7 @@ function runClaude(prompt, fresh) {
     '--mcp-config', writeMcpConfig(nodeExe), '--strict-mcp-config',
     '--tools', 'Read,Glob,Grep', '--disable-slash-commands',
     '--allowedTools', 'mcp__ae,Read,Glob,Grep',
-    '--settings', JSON.stringify({ enabledPlugins: { 'ponytail@ponytail': false } }),   // как в Premiere-панели (23.10)
+    '--setting-sources', 'project', '--settings', JSON.stringify({ enabledPlugins: { 'ponytail@ponytail': false } }),   // как в Premiere-панели (23.10, 08.12)
     '--add-dir', AE.WORK, '--add-dir', path.join(EXT_DIR, 'presets'),
     '--append-system-prompt', SYSTEM_PROMPT + whoNote('ae_remember_name') + (window.I18N ? I18N.note() : '')];
   if (sessionId && !fresh) args.push('--resume', sessionId);
@@ -854,8 +855,9 @@ function runClaude(prompt, fresh) {
   env.ENABLE_TOOL_SEARCH = 'false';
   env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1';             // AGENTS.md и память второго мозга графике не нужны:
   env.CLAUDE_CODE_DISABLE_CLAUDE_MDS = '1';              // правила даёт SYSTEM_PROMPT (базовый контекст 17k → 3,3k)
-  if (agy) Object.assign(env, PLAT.agyEnv(env));
-  else Object.assign(env, PLAT.brainEnv(env));   // 03.12: и Claude/Codex видят системный прокси Windows   // 02.12: agy без прокси из окружения не выходит в сеть
+  // 08.12: agy и Claude без личных хуков, плагинов и MCP человека (platform.js agyHome, claudeEnv; у Claude ещё --setting-sources project)
+  if (agy) Object.assign(env, PLAT.agyHome(PLAT.agyEnv(env)));
+  else Object.assign(env, codex ? PLAT.brainEnv(env) : PLAT.claudeEnv(env));   // 03.12: и Claude/Codex видят системный прокси Windows   // 02.12: agy без прокси из окружения не выходит в сеть
 
   return new Promise((resolve) => {
     child = (codex || agy ? spawn : PLAT.spawnProtected)(claudeExe, args, { cwd, env, windowsHide: true });

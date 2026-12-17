@@ -1,0 +1,987 @@
+/* Редактор «Takt» (08.12): как CapCut, только нужное. Сверху видео и боковая панель (Нейросеть, Стиль, Правка),
+   посередине кнопки инструментов со словами, снизу таймлайн как в Premiere: тянуть края, двигать, резать, масштаб.
+   Вид KE Studio (графит, белая главная кнопка, Manrope), но проще: значок + слово у каждого действия, крупные цели. */
+@font-face { font-family: "Odna Montserrat Light"; src: url(fonts/Montserrat-Light.ttf); font-weight: 300; }
+@font-face { font-family: "Odna Montserrat Black"; src: url(fonts/Montserrat-Black.ttf); font-weight: 900; }
+@font-face { font-family: "Odna Golos"; src: url(fonts/Golos-Text_Bold.ttf); font-weight: 700; }
+@font-face { font-family: "Odna Manrope"; src: url(fonts/Manrope-Regular.ttf); font-weight: 400; }
+
+body.studio main { padding: 0; display: block; place-items: normal; }   /* без normal Chromium центрует и сжимает блок по place-items */
+.bar .export { display: none; height: 36px; padding: 0 20px; margin-right: 12px; border: 0; border-radius: 11px; background: rgba(var(--w),.94); color: var(--on); font-weight: 700; font-size: 14px; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
+.bar .export svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+body.studio .bar .export { display: inline-flex; }
+.bar .export:hover { background: rgb(var(--w)); } .bar .export:disabled { opacity: .4; cursor: default; }
+
+.st { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; }
+.st .up { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; padding: 2px 16px 10px; }
+.st .stage { min-width: 0; min-height: 0; border-radius: 18px; background: var(--stage); border: 1px solid var(--line); display: grid; place-items: center; padding: 14px; container-type: size; }
+.st .screen.w169 { height: auto; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; }   /* горизонталь вписывается и по ширине, и по высоте */
+.st .screen { position: relative; height: 100%; max-height: 100%; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #000; cursor: pointer; container-type: size; }
+.st .screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }   /* без перехода: смена крупности на резе мгновенная */
+.st .screen .big { position: absolute; inset: 0; margin: auto; width: 15cqmin; height: 15cqmin; border-radius: 50%; background: rgba(0,0,0,.45); display: grid; place-items: center; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.st .screen .big svg { width: 40%; height: 40%; fill: #fff; margin-left: 8%; }
+.st .screen:hover .big { opacity: 1; } .st .screen.on .big { opacity: 0; }
+
+/* субтитры в предпросмотре: размеры в долях кадра (cqmax = 1/100 высоты), числа те же, что у сборки (styles.js, engine/subs_edit.py).
+   Без обводки (его правило 14.11 и 08.12), мягкая тень, вход из блюра с мягкой остановкой */
+.cap { position: absolute; left: 0; right: 0; margin: 0 auto; width: min(94%, 46cqmax); text-align: center; pointer-events: none; white-space: pre-line; color: #fff; }
+.cap.in { animation: capin var(--in, .28s) cubic-bezier(.2,.8,.2,1) both; }
+@keyframes capin { from { opacity: 0; filter: blur(.5cqmax); transform: translateY(.5cqmax) scale(.96); } to { opacity: 1; filter: none; transform: none; } }
+.cap.s-blog { font: 700 4.2cqmax/1.02 "Tactic Sans", "Tactic Sans Bld", "Odna Montserrat Black", sans-serif; text-transform: uppercase; text-shadow: 0 0 1.2cqmax rgba(255,255,255,.45), 0 .3cqmax .8cqmax rgba(0,0,0,.6); }
+.cap.s-blog .a { display: block; color: #ff3b3b; font-size: 1.25em; font-weight: 900; font-family: "Tactic Sans Extended", "Tactic Sans Ext", "Tactic Sans", "Odna Montserrat Black", sans-serif; text-shadow: 0 0 1.4cqmax rgba(255,40,40,.55); }
+/* 09.12 его стили «Чистый» и «Док» из Premiere один в один: 48 px из 1920 = 2.5cqmax, межстрочие 1.2, тень 30 %, сдвиг 3 px, размытие 40 px (2.08cqmax) */
+.cap.s-clean { font: 700 2.5cqmax/1.2 "Odna Golos", sans-serif; text-transform: uppercase; text-shadow: 0 .16cqmax 2.08cqmax rgba(0,0,0,.3); }
+.cap.s-doc { font: 400 2.5cqmax/1.2 "Odna Manrope", sans-serif; text-transform: uppercase; text-shadow: 0 .16cqmax 2.08cqmax rgba(0,0,0,.3); }
+.cap.s-two, .cap.s-glow { font: 300 3.15cqmax/1.1 "Odna Montserrat Light", sans-serif; text-transform: uppercase; text-shadow: 0 .16cqmax .73cqmax rgba(0,0,0,.45); }
+.cap.s-two .a { font-family: "Odna Montserrat Black"; font-weight: 900; }
+.cap.s-glow .d { opacity: .4; transition: opacity .12s; }
+.cap .k { white-space: nowrap; }
+
+/* боковая панель */
+.st .side { min-height: 0; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); display: flex; flex-direction: column; overflow: hidden; }
+.st .tabs { margin: 12px 12px 0; display: flex; }
+.st .tabs button { flex: 1; height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13.5px; }
+.st .tabs svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px; overflow: auto; text-align: left; }
+.pane h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.pane p.m { margin: -8px 0 0; color: var(--muted); font-size: 13.5px; }
+.li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(var(--w),.05); border: 1px solid var(--line); width: 100%; text-align: left; }
+button.li:hover { background: rgba(var(--w),.1); }
+.li svg { width: 20px; height: 20px; flex: none; stroke: var(--text); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.li b { display: block; font-weight: 700; font-size: 14.5px; }
+.li span { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li div { min-width: 0; flex: 1; }
+.pane textarea { width: 100%; min-height: 96px; resize: none; border-radius: 14px; border: 1px solid var(--line); background: var(--field); color: var(--text); font: 600 16px/1.4 var(--sans); padding: 12px 14px; user-select: text; }
+.pane textarea:focus { outline: 2px solid rgba(var(--w),.6); }
+.rowi { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14.5px; }
+.rowi input[type=range] { flex: 1; accent-color: rgb(var(--w)); }
+.pane .seg { width: 100%; } .pane .seg button { flex: 1; height: 36px; }
+.sw { width: 44px; height: 26px; border-radius: 13px; border: 0; background: rgba(var(--w),.16); position: relative; flex: none; transition: background .15s; }
+.sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+.sw[aria-pressed="true"] { background: rgba(var(--w),.75); } .sw[aria-pressed="true"]::after { transform: translateX(18px); background: var(--on); }
+.del { margin-top: auto; height: 40px; border-radius: 12px; border: 1px solid rgba(255,90,100,.35); background: rgba(255,70,80,.1); color: #ff8a8f; font-weight: 600; font-size: 14px; flex: none; }
+.del:hover { background: rgba(255,70,80,.2); }
+.two { display: flex; gap: 10px; } .two > * { flex: 1; }
+
+/* стили субтитров: карточки с образцом на тёмном спокойном фоне (его правка 14.11: глаз на субтитры, не на картинку) */
+.styles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sty { position: relative; height: 118px; border-radius: 14px; border: 1.5px solid var(--line); background: radial-gradient(120% 90% at 50% 30%, #2a2c31, #101114); overflow: hidden; padding: 0; container-type: size; }
+.sty:hover { border-color: rgba(var(--w),.35); }
+.sty[aria-pressed="true"] { border-color: rgb(var(--w)); box-shadow: 0 0 0 2px rgba(var(--w),.22); }
+.sty .cap { top: 50%; transform: translateY(-50%); left: 5%; right: 5%; width: auto; margin: 0; font-size: 15cqh; }   /* 09.12 без названий: образец по центру плитки */
+.sty .cap.s-two, .sty .cap.s-glow, .sty .cap.s-clean, .sty .cap.s-doc { font-size: 13.5cqh; }
+.sty .cap.s-blog .a { font-size: 1.1em; }
+.sty em { position: absolute; left: 11px; bottom: 9px; font-style: normal; font-size: 12.5px; font-weight: 700; color: rgba(255,255,255,.85); }
+
+/* чат */
+.chat { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: auto; padding-right: 2px; }
+.msg { max-width: 92%; padding: 10px 13px; border-radius: 16px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; user-select: text; }
+.msg.ai { align-self: flex-start; background: rgba(var(--w),.07); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.msg.me { align-self: flex-end; background: rgba(var(--w),.92); color: var(--on); border-bottom-right-radius: 6px; }
+.msg .done { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 12.5px; }
+.msg .done button { border: 0; background: none; color: var(--text); font-weight: 700; font-size: 12.5px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.msg.wait i { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: var(--muted); animation: dot 1s ease-in-out infinite; }
+.msg.wait i:nth-child(2) { animation-delay: .15s; } .msg.wait i:nth-child(3) { animation-delay: .3s; }
+@keyframes dot { 50% { transform: translateY(-4px); opacity: .5; } }
+.chips { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; flex: none; padding-bottom: 2px; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; }
+.chips button { height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--line); background: rgba(var(--w),.05); font-size: 12.5px; color: var(--text); }
+.chips button:hover { background: rgba(var(--w),.12); }
+/* строка чата как «Попросить» в KE Script (08.12 его слова: «мне нравится значок там Gemini, Claude… в месте, где ты пишешь ей»):
+   слева значок выбранной нейросети кнопкой (меню выбора открывается вверх), справа отправить, во время ответа «Стоп». Всегда раскрыта (решили с Gemini) */
+.ask { position: relative; display: flex; gap: 8px; align-items: center; padding: 7px 7px 7px 6px; border-radius: 18px; background: var(--menu); border: 1px solid var(--line);
+  box-shadow: inset 0 .5px 0 rgba(255,255,255,.08), 0 18px 50px -24px rgba(0,0,0,.7); flex: none; }
+.ask:focus-within { border-color: rgba(var(--w),.2); }
+.ask.tall { align-items: flex-end; }
+.ask textarea { flex: 1; min-width: 0; width: auto; min-height: 0; height: 34px; max-height: 120px; border: 0; background: none; padding: 7px 2px; font: 500 14.5px/20px var(--sans); color: var(--text); resize: none; user-select: text; }
+.ask textarea::placeholder { color: var(--soft); }
+.ask textarea:focus { outline: none; }
+.ask-br { flex: none; height: 34px; display: inline-flex; align-items: center; gap: 2px; padding: 0 4px 0 6px; border: 0; border-radius: 11px; background: none; }
+.ask-br:hover, .ask-br[aria-expanded="true"] { background: rgba(var(--w),.08); }
+.ask-br img { width: 22px; height: 22px; border-radius: 6px; object-fit: contain; }
+.ask-br svg { width: 13px; height: 13px; stroke: var(--soft); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; transform: rotate(180deg); transition: transform .2s; }
+.ask-br[aria-expanded="true"] svg { transform: none; }
+.ask-go { flex: none; width: 34px; height: 34px; border-radius: 11px; border: 0; background: rgba(var(--w),.92); display: grid; place-items: center; }
+.ask-go svg { width: 16px; height: 16px; stroke: var(--on); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ask-go.stop svg { fill: var(--on); stroke: none; width: 14px; height: 14px; }
+.bmenu { position: absolute; left: -1px; right: -1px; bottom: calc(100% + 8px); z-index: 8; padding: 6px; border-radius: 16px; background: var(--menu); border: 1px solid var(--line);
+  box-shadow: 0 24px 50px -16px rgba(0,0,0,.6); display: flex; flex-direction: column; gap: 2px; animation: bmIn .2s cubic-bezier(.16,1,.3,1); }
+@keyframes bmIn { from { opacity: 0; transform: translateY(6px); } }
+.bm { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 11px; background: none; text-align: left; }
+.bm:hover:not(:disabled) { background: rgba(var(--w),.07); }
+.bm:disabled { opacity: .45; cursor: default; }
+.bm img, .br img { width: 26px; height: 26px; border-radius: 7px; object-fit: contain; flex: none; }
+.bm span, .br span { flex: 1; min-width: 0; }
+.bm b, .br b { display: block; font-size: 14px; font-weight: 700; }
+.bm small, .br small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bm svg { width: 16px; height: 16px; stroke: var(--text); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.bm[aria-pressed="true"] svg { opacity: 1; }
+.bm.more { justify-content: center; padding: 9px; margin-top: 2px; border-top: 1px solid var(--line); border-radius: 0 0 11px 11px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.bm.more:hover { color: var(--text); background: none; }
+.msg .who { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--soft); font-size: 12px; font-weight: 700; }
+.msg .who img { width: 15px; height: 15px; border-radius: 4px; object-fit: contain; }
+.msg.wait { display: flex; align-items: center; gap: 4px; } .msg.wait .who { margin: 0 4px 0 0; } .msg.wait .think { color: var(--muted); font-size: 13px; margin-right: 4px; }
+
+/* инструменты над таймлайном */
+.tools { display: flex; align-items: center; gap: 4px; padding: 6px 16px; border-top: 1px solid var(--line); background: var(--bar2); }
+.tools .g { display: flex; gap: 2px; align-items: center; }
+.tools .g.c { flex: 1; justify-content: center; gap: 12px; }   /* «Играть» точно по центру окна не влезает: левая группа шире половины (проверено 08.12 на 1325 px) */
+.tools .t { height: 34px; padding: 0 11px; border-radius: 10px; border: 0; background: none; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tools .t:hover:not(:disabled) { background: rgba(var(--w),.08); color: var(--text); }
+.tools .t:disabled { opacity: .35; cursor: default; }
+.tools .t svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tools .sep { width: 1px; height: 20px; background: var(--line); margin: 0 6px; }
+.tools .play { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(var(--w),.92); display: grid; place-items: center; }
+.tools .play svg { width: 14px; height: 14px; fill: var(--on); }
+.tools .time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 96px; white-space: nowrap; }
+.tools .time b { color: var(--text); font-weight: 700; }
+
+/* таймлайн как в Premiere (08.12, его «нужна логика как с Премьером»): сверху линейка с таймкодом, V2 Текст над V1 Видео,
+   ниже черта и звук: A1 Голос (связан с куском видео), A2 Музыка. У дорожки заголовок и свой цвет, плейхед синий и не закрывает цифры. */
+.tlz { --tk: 1; --rows: 34px calc(26px * min(var(--tk), 1.5)) var(--vr,) calc(50px * var(--tk)) calc(60px * var(--tk)) 9px calc(52px * var(--tk)) calc(42px * var(--tk)) calc(30px * var(--tk)) var(--xr,); display: grid; grid-template-columns: var(--hdw, 220px) minmax(0, 1fr); background: var(--tl); border-top: 1px solid var(--line); user-select: none; }
+.labs { position: relative; container-type: inline-size; display: grid; grid-template-rows: var(--rows); padding: 0 0 14px; border-right: 1px solid rgba(var(--w),.08); background: var(--tlh); }
+.tc { display: flex; align-items: center; padding-left: 12px; font: 700 15px/1 var(--sans); color: var(--tcol); font-variant-numeric: tabular-nums; letter-spacing: .02em; border-bottom: 1px solid rgba(var(--w),.08); }
+.hd { display: flex; align-items: center; gap: 9px; padding-left: 12px; font-size: 13px; font-weight: 600; color: var(--ink); border-bottom: 1px solid rgba(var(--w),.06); }
+.hd i { flex: none; font-style: normal; width: 28px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; }
+.hd.v i { background: rgba(var(--w),.1); color: var(--text); } .hd.a i { background: rgba(90,190,145,.2); color: #b8ecd2; }
+.hd-sep, .tk-sep { background: rgba(var(--w),.12); margin: 4px 0; height: 1px; align-self: center; width: 100%; }
+.tlw { overflow-x: auto; overflow-y: hidden; padding: 0 16px 14px 0; }
+.tline { position: relative; display: grid; grid-template-rows: var(--rows); min-width: 100%; }
+.tk { position: relative; border-bottom: 1px solid rgba(var(--w),.06); }
+.tk:nth-child(odd) { background: rgba(var(--w),.012); }
+.ruler { position: relative; cursor: text; color: var(--soft); font-size: 11px; font-variant-numeric: tabular-nums; border-bottom: 1px solid rgba(var(--w),.08); }
+.ruler i { position: absolute; bottom: 0; height: 10px; border-left: 1px solid rgba(var(--w),.28); font-style: normal; }
+.ruler i b { position: absolute; left: 4px; bottom: 9px; font-weight: 500; white-space: nowrap; }
+.ruler i.s { height: 5px; border-left-color: rgba(var(--w),.14); }
+.it { position: absolute; top: 4px; bottom: 4px; border-radius: 5px; overflow: hidden; cursor: grab; box-shadow: inset 0 0 0 1px var(--c-edge); }
+.it.sel { box-shadow: inset 0 0 0 2px #fff; z-index: 2; }
+.it .h { position: absolute; top: 0; bottom: 0; width: 9px; cursor: ew-resize; z-index: 2; }
+.it .h.l { left: 0; } .it .h.r { right: 0; }
+.it.sel .h::after { content: ""; position: absolute; top: 28%; bottom: 28%; left: 3px; width: 3px; border-radius: 2px; background: #fff; }
+.it.sub, .it.clip, .it.mus { display: flex; align-items: center; }
+.it span { position: relative; display: block; min-width: 0; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* V2 текст: розовый, как графика в Premiere */
+.it.sub { background: var(--c-sub); color: var(--c-sub-t); font-size: 12px; font-weight: 600; }
+.it.sub.acc { background: var(--c-sub2); } .it.sub.acc span::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ffd25e; margin-right: 6px; vertical-align: 1px; }
+/* V1 видео: фиолетовый, номер куска и крупность */
+.it.clip { background: var(--c-vid); cursor: pointer; } .it.clip.z { background: var(--c-vid2); }
+.it.clip span { font-size: 12px; font-weight: 600; color: var(--c-vid-t); }
+.it.clip em { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 700 10.5px/1 var(--sans); font-style: normal; color: #fff; background: rgba(0,0,0,.28); padding: 4px 7px; border-radius: 5px; }
+/* A1 голос и A2 музыка: зелёные, волна по центру */
+.it.aud { background: var(--c-aud); cursor: pointer; } .it.aud canvas, .it.mus canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.it.mus { background: var(--c-mus); cursor: pointer; } .it.mus span { font-size: 12.5px; font-weight: 600; color: var(--c-mus-t); }
+.it.mus.off { opacity: .4; }
+.ph { position: absolute; top: 0; bottom: 0; width: 0; z-index: 5; pointer-events: none; }
+.ph::before { content: ""; position: absolute; top: 12px; bottom: 0; left: -1px; width: 2px; background: #3d8bff; }
+.ph::after { content: ""; position: absolute; top: 0; left: -7px; width: 14px; height: 13px; background: #3d8bff; clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
+.snapl { position: absolute; top: 34px; bottom: 0; width: 1px; background: #ffd25e; z-index: 4; pointer-events: none; }
+.toast { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); padding: 9px 16px; border-radius: 12px; background: rgba(20,20,24,.92); color: #f2f2f4; border: 1px solid rgba(255,255,255,.1); font-size: 13.5px; z-index: 20; pointer-events: none; transition: opacity .25s; }
+
+/* граница между кадром и таймлайном: тянется мышью, как граница панелей в Premiere */
+.grip { height: 12px; position: relative; z-index: 6; cursor: ns-resize; display: grid; place-items: center; }
+.grip::before { content: ""; position: absolute; left: 16px; right: 16px; top: 50%; height: 1px; background: rgba(var(--w),.08); transition: background .15s; }
+.grip i { position: relative; width: 56px; height: 5px; border-radius: 3px; background: rgba(var(--w),.22); transition: background .15s, width .15s; }
+.grip:hover::before { background: rgba(var(--w),.3); } .grip:hover i { background: rgba(var(--w),.7); width: 72px; }
+.tlz { overflow-y: auto; align-items: start; }
+
+/* инструменты и кнопки дорожек (08.12, разбор Premiere и CapCut) */
+.tools .t.i { padding: 0 9px; font-size: 14px; font-weight: 800; }
+.tools .t[aria-pressed="true"] { color: var(--text); background: rgba(var(--w),.1); }
+.toolsel { padding: 2px; }
+.toolsel button { height: 30px; padding: 0 11px; display: inline-flex; align-items: center; gap: 6px; }
+.toolsel svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.zr { width: 110px; accent-color: #3d8bff; margin: 0 2px; }
+.hd { justify-content: space-between; padding: 0 12px; gap: 10px; }
+/* 08.12 его снимок: «замочек прям вплотную… некрасиво». Поля слева и справа по 12 px (числа сверили с Gemini),
+   кнопки 24 px с зазором 4, как у дорожек Premiere; слово дорожки ужимается многоточием, а в узкой шапке прячется */
+.hd .nm { display: flex; align-items: center; gap: 8px; border: 0; background: none; color: inherit; font: inherit; padding: 4px 0; border-radius: 6px; min-width: 0; white-space: nowrap; }
+.hd .nm .tn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hd .nm:hover { color: var(--text); }
+.hd .tb { display: flex; gap: 4px; flex: none; }
+.hd .tb button { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); display: grid; place-items: center; padding: 0; font: 800 11px/1 var(--sans); }
+.hd .tb button:hover { background: rgba(var(--w),.1); color: var(--text); }
+.hd .tb svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.hd .tb [data-act="hide"][aria-pressed="true"] { color: #ff8a8f; }
+.hd .tb [data-act="mute"][aria-pressed="true"] { background: #2f9e6a; color: #fff; }   /* как в Premiere: M зелёная */
+.hd .tb [data-act="solo"][aria-pressed="true"] { background: #d9a520; color: #1a1a1a; }   /* S жёлтая */
+.hd .tb [data-act="lock"][aria-pressed="true"] { background: rgba(var(--w),.22); color: var(--text); }
+.hd.lk .nm { opacity: .5; }
+.tk.off .it { opacity: .38; }
+.tk.lk { background-image: repeating-linear-gradient(135deg, rgba(var(--w),.05) 0 6px, transparent 6px 12px); }
+.tk.lk .it { cursor: not-allowed; }
+.band { position: absolute; z-index: 6; border: 1px solid #3d8bff; background: rgba(61,139,255,.14); border-radius: 3px; pointer-events: none; }
+.cutl { position: absolute; z-index: 6; width: 0; border-left: 2px dashed #ffd25e; pointer-events: none; }
+.tline.razor .it, .tline.razor .tk { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2724%27%20height%3D%2724%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M3%2021L15%209%27%20stroke%3D%27black%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M3%2021L15%209%27%20stroke%3D%27white%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M13%204l7%207-4%201-4-4z%27%20fill%3D%27white%27%20stroke%3D%27black%27%20stroke-width%3D%271.2%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") 3 21, crosshair; }   /* лезвие курсором, как в Premiere */
+.screen.novid video { opacity: 0 !important; }
+.keys { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: grid; place-items: center; }
+.kbox { width: min(980px, 92vw); max-height: 84vh; overflow: auto; border-radius: 18px; background: var(--menu); border: 1px solid var(--line); padding: 22px 24px; }
+.khd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 18px; }
+.kcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px 28px; }
+.kcols h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.kcols > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 7px 12px; align-content: start; align-items: center; } .kcols h3 { grid-column: 1 / -1; }
+.kcols p { display: contents; font-size: 13.5px; } .kcols p span { font-size: 13.5px; align-self: center; }
+.kcols kbd { justify-self: start; min-width: 96px; max-width: 150px; font: 700 12px/1.3 var(--sans); color: var(--text); background: rgba(var(--w),.08); border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; }
+
+/* граница шапки дорожек: тянется влево-вправо (08.12), как граница высоты таймлайна .grip */
+.vgrip { position: absolute; top: 0; bottom: 0; right: -5px; width: 10px; z-index: 7; cursor: col-resize; }
+.vgrip::before { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px; border-radius: 1px; background: transparent; transition: background .15s; }
+.vgrip:hover::before, .vgrip.on::before { background: rgba(var(--w),.45); }
+@container (max-width: 199px) { .hd .nm .tn { display: none; } }
+
+/* ===== 08.12 Настройки: лист поверх окна из шапки (нейросеть, субтитры по умолчанию, внешний вид) ===== */
+.bar .setb { height: 36px; padding: 0 14px; margin-right: 8px; border: 0; border-radius: 11px; background: none; color: var(--muted); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
+.bar .setb:hover { background: rgba(var(--w),.08); color: var(--text); }
+.bar .setb svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sheet { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.35); display: grid; place-items: center; }   /* подложка лёгкая: видно, как перекрасилось окно */
+.sbox { width: min(940px, 94vw); max-height: 90vh; overflow: auto; border-radius: 20px; background: var(--menu); border: 1px solid var(--line); padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 22px;
+  box-shadow: 0 40px 90px -30px rgba(0,0,0,.7); text-align: left; animation: bmIn .25s cubic-bezier(.16,1,.3,1); }
+.shd { display: flex; justify-content: space-between; align-items: center; font-size: 19px; }
+.shd b { font-weight: 800; letter-spacing: -.02em; }
+.sbox section { display: flex; flex-direction: column; gap: 12px; }
+.scols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }   /* две колонки: весь лист без прокрутки */
+.scol { display: flex; flex-direction: column; gap: 26px; }
+@media (max-width: 860px) { .scols { grid-template-columns: minmax(0, 1fr); } }
+.sbox h3 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.sbox p.m { margin: -8px 0 2px; color: var(--muted); font-size: 13.5px; }
+.brs { display: flex; flex-direction: column; gap: 8px; }
+.br { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); text-align: left; }
+.br:hover:not(:disabled) { background: rgba(var(--w),.1); }
+.br:disabled { opacity: .5; cursor: default; }
+.br[aria-pressed="true"] { border-color: rgba(var(--w),.3); }
+.br .rad { width: 20px; height: 20px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1.5px rgba(var(--w),.3); display: grid; place-items: center; }
+.br[aria-pressed="true"] .rad { background: rgb(var(--w)); box-shadow: none; }
+.br[aria-pressed="true"] .rad::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--on); }
+.styles.s2 .sty { height: 104px; }
+.ths { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 4px; }
+.th { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; border: 0; border-radius: 12px; background: none; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.th:hover { color: var(--text); }
+.th i { width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(var(--w),.3); }
+.th[aria-pressed="true"] { color: var(--text); }
+.th[aria-pressed="true"] i { box-shadow: 0 0 0 2px var(--menu), 0 0 0 4px rgb(var(--w)); }
+.th-temnaya i { background: linear-gradient(160deg, #2a2b31, #0b0b0e); }
+.th-grafit i { background: linear-gradient(160deg, #343a43, #1f2226); }
+.th-sinyaya i { background: linear-gradient(160deg, #1c3263, #0a1226); }
+.th-svetlaya i { background: linear-gradient(160deg, #f6f7f9, #dcdee4); }
+.th-rozovaya i { background: linear-gradient(160deg, #fbf0f3, #e6c7d0); }
+.th-bronza i { background: linear-gradient(160deg, #3d3229, #1c1815); }
+.th-hvoya i { background: linear-gradient(160deg, #24413a, #101d19); }
+
+/* ===== 08.12 темы. Цвета KE один в один из apps/KE-Script/ui/app.css (а там из KE Studio look.css), Бронза и Хвоя свои (числа Gemini).
+   Таймлайн в светлых темах тоже светлый (решили с Gemini: тёмный на 40–70 % окна выглядит недокрашенным); тёмными остаются кадр и образцы субтитров ===== */
+:root { --menu: #202024; --stage: rgba(0,0,0,.3); --field: rgba(0,0,0,.25); --bar2: rgba(0,0,0,.18); --tl: #141417; --tlh: #18181c; --ink: rgba(235,235,245,.78); --tcol: #6aa8ff; }
+html[data-theme=grafit] { --bg: #1f2226; --glass: rgba(140,150,165,.17); --line: rgba(210,225,245,.12); --menu: #2a2e34; --tl: #181a1e; --tlh: #1c1f23; }
+html[data-theme=grafit] body { background: radial-gradient(520px 380px at 18% 12%, rgba(150,170,195,.26), transparent 70%), radial-gradient(640px 460px at 70% 85%, rgba(120,140,165,.17), transparent 72%), var(--bg); }
+html[data-theme=sinyaya] { --bg: #0a1226; --glass: rgba(96,130,210,.16); --line: rgba(170,195,245,.12); --menu: #13203f; --tl: #070e1d; --tlh: #0a1328; }
+html[data-theme=sinyaya] body { background: radial-gradient(520px 380px at 18% 12%, rgba(70,115,220,.36), transparent 70%), radial-gradient(640px 460px at 70% 85%, rgba(50,90,190,.26), transparent 72%), var(--bg); }
+html[data-theme=bronza] { --bg: #1c1815; --glass: rgba(184,154,128,.14); --line: rgba(244,226,208,.12); --menu: #27221e; --tl: #151210; --tlh: #1a1613; }
+html[data-theme=bronza] body { background: radial-gradient(520px 380px at 18% 12%, rgba(196,156,118,.22), transparent 70%), radial-gradient(640px 460px at 70% 85%, rgba(150,116,86,.16), transparent 72%), var(--bg); }
+html[data-theme=hvoya] { --bg: #101d19; --glass: rgba(104,164,142,.15); --line: rgba(198,236,222,.12); --menu: #172823; --tl: #0b1512; --tlh: #0e1a16; }
+html[data-theme=hvoya] body { background: radial-gradient(520px 380px at 18% 12%, rgba(96,170,142,.22), transparent 70%), radial-gradient(640px 460px at 70% 85%, rgba(62,124,102,.16), transparent 72%), var(--bg); }
+html.lt { --bg: #e8e9ed; --text: #17171b; --muted: rgba(23,23,27,.62); --soft: rgba(23,23,27,.45); --glass: rgba(255,255,255,.6); --line: rgba(0,0,0,.09); --w: 23,23,27; --on: #fff; --menu: #fafafc;
+  --stage: rgba(0,0,0,.06); --field: rgba(255,255,255,.7); --bar2: rgba(255,255,255,.4); --tl: #dfe1e6; --tlh: #e7e8ec; --ink: rgba(23,23,27,.78); --tcol: #2563eb; color-scheme: light; }
+html.lt body { background: radial-gradient(520px 380px at 18% 12%, rgba(255,255,255,.9), transparent 70%), radial-gradient(640px 460px at 70% 85%, rgba(210,214,224,.7), transparent 72%), var(--bg); }
+html[data-theme=rozovaya] { --bg: #f1e3e7; --text: #2b1c22; --muted: rgba(43,28,34,.62); --soft: rgba(43,28,34,.45); --glass: rgba(255,255,255,.56); --line: rgba(90,30,50,.1); --w: 43,28,34; --menu: #fbf3f5;
+  --tl: #e9d8dd; --tlh: #efe2e6; --ink: rgba(43,28,34,.78); }
+html[data-theme=rozovaya] body { background: radial-gradient(520px 380px at 18% 12%, rgba(255,255,255,.85), transparent 70%), radial-gradient(640px 460px at 70% 85%, rgba(246,205,216,.7), transparent 72%), var(--bg); }
+/* светлые: выбранное в сегменте белым, как в KE; белый знак Codex тёмным; выделение клипа тёмной рамкой */
+html.lt .seg button[aria-pressed="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+html.lt img[src="logo-codex.webp"] { filter: invert(1); }
+html.lt .it.sel { box-shadow: inset 0 0 0 2px var(--text); }
+html.lt .hd.a i { background: rgba(35,120,80,.14); color: #1f6b48; }
+html.lt .ask, html.lt .sbox { box-shadow: inset 0 .5px 0 rgba(255,255,255,.9), 0 20px 50px -34px rgba(0,0,0,.35); }
+html.lt .msg.me { color: #fff; }
+/* второй круг Gemini 08.12: светлые темы */
+html.lt .sty[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }   /* тёмная рамка на тёмной карточке не видна */
+html.lt .br { background: rgba(var(--w),.035); } html.lt .br[aria-pressed="true"] { background: #fff; border-color: rgba(var(--w),.28); box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+html.lt .it.sel { box-shadow: inset 0 0 0 2px #fff, 0 0 0 1.5px var(--text); }
+html.lt .del { color: #c82333; border-color: rgba(200,35,51,.3); } html.lt .hd .tb [data-act="hide"][aria-pressed="true"] { color: #c82333; }
+html.lt .tl { background: #1d1d21; }   /* экран прохода нейросети: белая волна на тёмном, как кадр */
+html.lt .main { box-shadow: 0 14px 30px -16px rgba(0,0,0,.45); } html.lt .bmenu { box-shadow: 0 24px 50px -20px rgba(0,0,0,.25); }
+
+/* Прогресс: в предокне при разборе, на месте экрана при смене формата (09.12) */
+.st .stage .intro { width: min(520px, 100%); }
+#prog { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; width: 100%; }
+#prog h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+#prog .track { width: 100%; height: 6px; border-radius: 6px; background: rgba(var(--w),.1); overflow: hidden; }
+#prog .track i { display: block; height: 100%; width: 0; border-radius: 6px; background: rgba(var(--w),.92); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+#prog p { margin: 0; font-size: 13px; color: var(--soft); }
+body.empty .bar .export, body.empty .bar .newb { display: none !important; }
+body.empty .st .tabs, body.empty .st .ask { display: none; }
+body.empty .st .tools, body.empty .st .tlz { opacity: .45; pointer-events: none; }
+.bar .newb { display: none; } body.studio .bar .newb { display: inline-flex; }
+.bar .newb svg { width: 15px; height: 15px; }
+/* 08.12 вечер, меньше каши (разбор Gemini): ярко-белые только «Экспорт» и «Играть»; выбранный инструмент и вкладка мягкие; имя проекта в шапке */
+.st .tabs button[aria-pressed="true"], .st .toolsel button[aria-pressed="true"] { background: rgba(var(--w),.13); color: var(--text); }
+.bar .pname { font-weight: 600; font-size: 14px; color: var(--muted); letter-spacing: 0; max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .pname:not(:empty)::before { content: "/"; margin-right: 10px; color: var(--soft); }
+
+/* Формат 9:16 / 16:9 (08.12 вечер): на пустом экране и в шапке редактора; значок-рамка показывает форму кадра */
+.fmts { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: var(--glass); border: 1px solid var(--line); }
+.fmts button { border: 0; background: none; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; }
+.fmts button[aria-pressed="true"] { background: rgba(var(--w),.13); color: var(--text); }
+.fmts .r { display: inline-block; border: 1.6px solid currentColor; border-radius: 2.5px; }
+.fmts .r.v { width: 8px; height: 13px; } .fmts .r.h { width: 14px; height: 8px; }
+.bar .fmtb { display: none; margin-right: 10px; -webkit-app-region: no-drag; } body.studio:not(.empty) .bar .fmtb { display: inline-flex; }
+.bar .fmtb button { height: 28px; }
+#s-done.w169 video { height: auto; width: min(640px, 56vw); aspect-ratio: 16 / 9; }
+
+body.empty .bar .fmtb { pointer-events: none; opacity: .5; }   /* во время смены формата и разбора переключатель не жмётся */
+/* субтитры строками пирамиды (studio.js pyramidLines = subs_edit.pyramid): строка не переносится сама, длинное слово уменьшает fitCap */
+.cap .ln { white-space: nowrap; }
+.cap.w169 { width: min(94%, 74cqmax); }   /* 16:9: строка шире, как в сборке (subs_edit WIDE 1,6) */
+.toolsel kbd { margin-left: 7px; font: 600 10.5px/1 var(--sans); padding: 2px 5px; border-radius: 4px; background: rgba(var(--w),.1); color: var(--muted); }
+
+/* Цвета дорожек (08.12 вечер, его «цвета на таймлайне… ублюдски, особенно светлая»): спокойные, приглушённые, как в Premiere
+   (текст лиловый, видео синее, звук зелёный), в светлых темах светлые тона с тёмной подписью, а не тёмные плашки на светлом */
+:root { --c-sub: #4f3f5e; --c-sub2: #614c72; --c-sub-t: #ece3f6; --c-vid: #2f3d6b; --c-vid2: #3a4a80; --c-vid-t: #e3e8ff;
+  --c-aud: #1b3f33; --c-mus: #18362c; --c-mus-t: #cfe9dc; --c-wave: rgba(140,225,185,.95); --c-wave0: rgba(140,225,185,.28); --c-edge: rgba(0,0,0,.35); }
+html.lt { --c-sub: #e6dcf0; --c-sub2: #d9cbea; --c-sub-t: #46325e; --c-vid: #d6def6; --c-vid2: #c6d1f2; --c-vid-t: #26335f;
+  --c-aud: #dcefe5; --c-mus: #e6f3ec; --c-mus-t: #23573f; --c-wave: #2f7d5a; --c-wave0: rgba(47,125,90,.3); --c-edge: rgba(0,0,0,.1); }
+html.lt .it.clip em { background: rgba(255,255,255,.6); color: var(--c-vid-t); }
+
+/* Вид 9:16 как в Premiere (08.12 вечер): экран на всю высоту справа (.monl = слева), освободившееся место = панель «Проекты» */
+.st .bin { display: none; }
+.st.v916 { --monw: min(calc((100vh - 52px - 18px) * 9 / 16 + 30px), 42vw); grid-template-columns: minmax(220px, 1fr) minmax(340px, 1fr) var(--monw); grid-template-rows: minmax(0, 1fr) auto auto auto; }
+.st.v916 .up { display: contents; }
+.st.v916 .bin { display: flex; grid-column: 1; grid-row: 1; margin: 2px 0 10px 16px; }
+.st.v916 .side { grid-column: 2; grid-row: 1; margin: 2px 0 10px 14px; }
+.st.v916 .stage { grid-column: 3; grid-row: 1 / -1; margin: 2px 16px 14px 14px; padding: 10px; }
+.st.v916 > .grip, .st.v916 > .tools, .st.v916 > .tlz { grid-column: 1 / 3; }
+.st.v916.monl { grid-template-columns: var(--monw) minmax(220px, 1fr) minmax(340px, 1fr); }
+.st.v916.monl .stage { grid-column: 1; margin: 2px 0 14px 16px; }
+.st.v916.monl .bin { grid-column: 2; margin-left: 14px; } .st.v916.monl .side { grid-column: 3; margin-right: 16px; }
+.st.v916.monl > .grip, .st.v916.monl > .tools, .st.v916.monl > .tlz { grid-column: 2 / 4; }
+.st.v916 .tproj { display: none; }   /* в 9:16 проекты своей панелью, вкладка не нужна */
+.st .bin { min-height: 0; flex-direction: column; gap: 12px; padding: 14px; border-radius: 18px; background: var(--glass); border: 1px solid var(--line); overflow: hidden; text-align: left; }
+.bhd { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bhd h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+.pick.sm { height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background: rgba(var(--w),.94); color: var(--on); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+.pick.sm svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.2; fill: none; }
+.blist { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; }
+.bp { display: flex; flex-direction: column; gap: 7px; padding: 6px; border-radius: 12px; border: 1px solid transparent; background: none; text-align: left; min-width: 0; }
+.bp:hover { background: rgba(var(--w),.06); } .bp.on { border-color: rgba(var(--w),.35); background: rgba(var(--w),.05); }
+.bp .th { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; background: rgba(0,0,0,.35); overflow: hidden; display: grid; place-items: center; }
+.bp .th img { height: 100%; width: auto; display: block; } .bp .th.w img { width: 100%; height: auto; }
+.bp .bt { display: flex; flex-direction: column; min-width: 0; }
+.bp b { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp small { font-size: 11.5px; color: var(--muted); }
+.bin .link, #p-proj .link { align-self: flex-start; }
+#p-proj .blist { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.mons { width: 100%; } .mons button { flex: 1; }
+/* Узкая панель инструментов (9:16 с экраном сбоку, маленькое окно): подписи прячутся, остаются значки с подсказками */
+.tools { container-type: inline-size; min-width: 0; overflow: hidden; }
+/* 09.12 (его снимок 4: справа обрезались масштаб, «Весь», «?»): пороги по замеру ширины содержимого, ничего не прячется целиком */
+@container (max-width: 1340px) {
+  .tools .t:not(.i) { font-size: 0; gap: 0; padding: 0 9px; }
+  .tools .toolsel button { font-size: 0; gap: 0; } .tools .toolsel kbd { font-size: 10.5px; margin-left: 5px; }
+  .tools .zr { width: 80px; } .tools .sep { margin: 0 3px; }
+}
+@container (max-width: 830px) {
+  .tools .t, .tools .t.i, .tools .t:not(.i) { padding: 0 6px; } .tools .toolsel button { padding: 0 8px; } .tools .sep { margin: 0 2px; }
+  .tools .g.c { gap: 8px; } .tools .time { min-width: 0; font-size: 12px; } .tools .zr { width: 56px; }
+}
+@container (max-width: 680px) {   /* 9:16 в самом маленьком окне: буквы V и C остаются в подсказке кнопки */
+  .tools .toolsel kbd { display: none; } .tools .zr { width: 44px; } .tools .g.c { gap: 6px; } .tools .sep { margin: 0 1px; } .tools .time { font-size: 11.5px; letter-spacing: -.01em; }
+  .tools .t, .tools .t.i, .tools .t:not(.i) { padding: 0 5px; } .tools .toolsel button { padding: 0 7px; }
+}
+@container (max-width: 600px) { .tools .sep { display: none; } .tools .zr { width: 36px; } }   /* узкое высокое окно 980×1040 (Gemini 09.12) */
+.st .tabs button { gap: 5px; font-size: 13px; padding: 0 6px; min-width: 0; }   /* 4 вкладки в 16:9 влезают в 380 px */
+.st .tabs .tproj svg { display: none; }
+/* окно экспорта */
+.xbox { width: min(560px, 94vw); gap: 16px; }
+.xrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 40px; }
+.xrow > span { color: var(--muted); font-size: 14px; flex: none; }
+.xrow input { flex: 1; max-width: 340px; height: 40px; border-radius: 11px; border: 1px solid var(--line); background: var(--field); color: var(--text); font: 600 14px var(--sans); padding: 0 12px; user-select: text; }
+.xrow input:focus { outline: 2px solid rgba(var(--w),.5); }
+.xdir { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 340px; }
+.xdir b { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; text-align: left; }
+.ghost.sm { height: 32px; padding: 0 12px; font-size: 13px; flex: none; }
+.xrow .seg button { padding: 0 12px; font-size: 13px; }
+.xbox .pick { margin-top: 4px; height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 12px; background: rgba(var(--w),.94); color: var(--on); font-weight: 700; font-size: 15px; }
+.xbox .pick:hover { background: rgb(var(--w)); }
+.xbox .pick svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.xwarn { color: #e0a23a !important; }
+/* микрофон в строке чата (как «Попросить» в KE Script) */
+.ask-mic { flex: none; width: 34px; height: 34px; border-radius: 11px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
+.ask-mic svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
+.ask-mic:hover { background: rgba(var(--w),.08); color: var(--text); }
+/* референсы: прикреплённое над полем чата и карточки в сообщении */
+.refbar { display: flex; gap: 8px; overflow-x: auto; padding: 0 2px 8px; flex: none; }
+.rchip { flex: none; display: flex; align-items: center; gap: 8px; max-width: 260px; padding: 5px 6px 5px 5px; border-radius: 12px; background: var(--menu); border: 1px solid var(--line); }
+.rchip i { flex: none; width: 34px; height: 34px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: rgba(0,0,0,.35); color: var(--muted); }
+.rchip i img { width: 100%; height: 100%; object-fit: cover; } .rchip i svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.6; fill: none; }
+.rchip > span { min-width: 0; display: flex; flex-direction: column; } .rchip b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rchip small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rchip.err small { color: #ff8a7a; }
+.rchip button { flex: none; width: 22px; height: 22px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 16px; line-height: 1; }
+.rchip button:hover { background: rgba(var(--w),.1); color: var(--text); }
+.msg .refs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.msg .rcard { display: flex; flex-direction: column; gap: 4px; width: 132px; } .msg .rcard img { width: 132px; max-height: 150px; object-fit: cover; border-radius: 8px; display: block; }
+.msg .rcard > svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.6; fill: none; }
+.msg .rcard em { font-style: normal; font-size: 11.5px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ask-mic.rec { background: #e5484d; color: #fff; animation: micp 1.4s ease-in-out infinite; }
+@keyframes micp { 50% { box-shadow: 0 0 0 5px rgba(229,72,77,.18); } }
+/* чат легче читать (08.12 его «чтобы было полегче читать в окне нейросети»): сообщения во всю ширину панели, крупнее и с воздухом */
+.msg { max-width: 100%; font-size: 14.5px; line-height: 1.55; padding: 11px 14px; }
+.msg.me { max-width: 88%; }
+.chat { gap: 10px; }
+#s-done.w169 { flex-direction: column; align-items: center; text-align: center; gap: 22px; }   /* 16:9: ролик сверху, кнопки под ним (Gemini: справа оставалось 80 px) */
+#s-done.w169 .side { align-items: center; width: min(420px, 100%); }
+.ask textarea { overflow-y: hidden; } .ask.tall textarea { overflow-y: auto; }   /* полоса только у длинного текста */
+
+/* разбор Gemini 08.12 поздно: */
+.st.v916 .screen { height: auto; width: min(100cqw, 100cqh * 9 / 16); }   /* экран вписывается по обеим осям (узкое и вертикальное окно) */
+.st .tabs button { flex: 1 1 auto; }   /* четыре вкладки по своей ширине, не поровну */
+.bar .fmts button[aria-pressed="true"], .home .fmts button[aria-pressed="true"] { background: rgba(var(--w),.13); color: var(--text); box-shadow: none; }   /* index.html грузится позже и красил белым */
+html.lt .bar .fmts button[aria-pressed="true"], html.lt .home .fmts button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.toast { top: auto; bottom: 22px; }   /* тост не закрывает заголовки панелей */
+html.lt .it.sub.acc span::before { background: #b87600; }   /* точка акцента видна на светлом */
+.bp .th img, .bp .th.w img { width: 100%; height: 100%; object-fit: cover; }
+.sty { height: 96px; } .styles.s2 .sty { height: 92px; }   /* все пять стилей видно без прокрутки */
+.bhd .ghost { display: inline-flex; align-items: center; gap: 6px; } .bhd .ghost svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+
+/* ===== 09.12 его ночные снимки (пункты 60–64 сверки) ===== */
+/* 62: все полосы прокрутки тонкие, как у таймлайна, без системных стрелок */
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(var(--w),.16); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(var(--w),.3); }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner, ::-webkit-scrollbar-button { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+.bp .th { padding: 0; }   /* у превью был отступ кружка темы (.th из «Настроек») */
+.bp .th:not(.w) img { object-position: 50% 30%; }   /* вертикальный кадр в карточке: лицо (верхняя треть), а не середина */
+/* 09.12 его «исходники выглядят странно: башка и зелёный»: вертикальное превью целиком, по центру на тёмном */
+.bp .th.v { position: relative; }
+.bp .th.v img, .bp .th.v.w img { position: absolute; inset: 0; margin: auto; width: auto; height: 100%; max-width: 100%; object-fit: contain; }
+.screen.shot .safe, .screen.shot .big { visibility: hidden !important; }
+#ns-err .nsx { display: flex; gap: 8px; margin-top: 8px; }
+/* 64: предокно как Home в Premiere и главная CapCut: создать сверху, проекты карточками ниже */
+main:has(> #s-home:not([hidden])) { padding: 4px 32px 28px; }
+.home { align-self: stretch; justify-self: center; width: min(1180px, 100%); min-height: 0; display: flex; flex-direction: column; gap: 26px; text-align: left; }
+.hnew { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 172px; padding: 26px 30px; border-radius: 22px; border: 1.5px dashed rgba(var(--w),.18); background: var(--glass); transition: border-color .15s, background .15s; }
+body.dragv .hnew, body.dragv .addv, body.dragv .tlhint { border-color: rgba(var(--w),.7); background: rgba(var(--w),.08); }   /* видео тащат над окном */
+.hn-in { display: flex; align-items: center; gap: 24px; }
+.hn-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 22px; padding: 0; border: 0; background: none; text-align: left; border-radius: 18px; }
+.hn-go > i { flex: none; width: 72px; height: 72px; border-radius: 22px; background: rgba(var(--w),.94); display: grid; place-items: center; box-shadow: 0 14px 30px -16px rgba(0,0,0,.6); transition: transform .15s cubic-bezier(.2,.8,.2,1), background .15s; }
+.hn-go > i svg { width: 30px; height: 30px; stroke: var(--on); stroke-width: 2.2; fill: none; stroke-linecap: round; }
+.hn-go:hover > i { background: rgb(var(--w)); transform: scale(1.04); }
+.hn-go b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
+.hn-go small { display: block; margin-top: 5px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.hlist { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.hhd { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.hhd h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.hgrid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 14px; padding-right: 4px; }
+.hgrid .bp { padding: 8px; gap: 9px; } .hgrid .bp b { font-size: 14px; } .hgrid .bp small { font-size: 12.5px; }
+.hgrid > .m { margin: 0; color: var(--muted); font-size: 14px; }
+.bp .th > svg { width: 30px; height: 30px; stroke: var(--soft); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }   /* превью ещё нет */
+html.lt .bp .th { background: rgba(0,0,0,.08); }
+.bar .brand { min-width: 0; } .bar .pname { min-width: 0; flex: 0 1 auto; } .bar .setb, .bar .export { flex: none; white-space: nowrap; }   /* длинное имя проекта ужимается многоточием, «Экспорт» и крестик на месте */
+/* второй круг Gemini 09.12 */
+html.lt .seg, html.lt .fmts { background: rgba(0,0,0,.055); }   /* белая выбранная кнопка не сливалась с белой подложкой */
+.bar .brand { padding-right: 12px; }
+.hgrid { margin: 0 -8px; }   /* карточки ровно по краю заголовка «Проекты» */
+/* 09.12 пустой проект (его «создал проект… появилось рабочее окно… перетащи сюда видео… на таймлайн»): body.blank */
+.addv { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 34px 28px 28px; border: 1.5px dashed rgba(var(--w),.2); border-radius: 18px; transition: border-color .15s, background .15s; }
+.addv > svg { width: 34px; height: 34px; stroke: var(--muted); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 4px; }
+.addv h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.addv p { margin: 0; color: var(--muted); font-size: 14px; max-width: 380px; }
+.addv .pick { margin-top: 10px; height: 42px; padding: 0 22px; border: 0; border-radius: 12px; background: rgba(var(--w),.94); color: var(--on); font-weight: 700; font-size: 14.5px; }
+.addv .pick:hover { background: rgb(var(--w)); }
+.tlz { position: relative; }
+.tlhint { display: none; position: absolute; z-index: 3; left: calc(var(--hdw, 220px) + 16px); right: 16px; top: 46px; bottom: 16px; place-content: center; justify-items: center; gap: 10px;
+  border: 1.5px dashed rgba(var(--w),.2); border-radius: 14px; color: var(--muted); font-size: 14.5px; font-weight: 600; pointer-events: none; transition: border-color .15s, background .15s; }
+.tlhint svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+body.blank .tlhint { display: grid; }
+body.blank .bar .export, body.blank .bar .fmtb { display: none !important; }
+body.blank .st.v916 .tabs, body.blank .st .tabs button[data-tab="style"], body.blank .st .tabs button[data-tab="prop"] { display: none; }   /* 09.12 его «чат с нейронкой должен быть виден всегда»: в пустом проекте чат есть; в 16:9 ещё вкладка «Проект» */
+body.blank .st .tools, body.blank .tlz .labs, body.blank .tlz .tlw { opacity: .45; pointer-events: none; }
+/* 09.12 панель «Проект»: материалы одного проекта, как в Premiere */
+.bp.md { position: relative; cursor: default; }
+.bp.md[draggable="true"] { cursor: grab; }
+.bp.md:focus-visible { outline: 2px solid rgba(var(--w),.6); outline-offset: 1px; border-radius: 12px; }
+.bp.md .th { position: relative; }
+.bp.md .tlb { position: absolute; left: 6px; bottom: 6px; font: 700 10.5px/1 var(--sans); font-style: normal; color: #fff; background: rgba(61,139,255,.9); padding: 4px 7px; border-radius: 5px; }
+.bp.md.miss { opacity: .55; }
+.mdx { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 7px; border: 0; background: rgba(0,0,0,.6); color: #fff; font: 700 15px/1 var(--sans); display: grid; place-items: center; padding: 0; opacity: 0; transition: opacity .15s; }
+.bp.md:hover .mdx, .bp.md.on .mdx, .bp.md:focus-within .mdx { opacity: 1; }
+.mdx:hover { background: rgba(229,72,77,.92); }
+.bnote { margin: 0; color: var(--soft); font-size: 12.5px; line-height: 1.4; }
+.blist.mlist > .m { margin: 0; color: var(--muted); font-size: 13.5px; grid-column: 1 / -1; }
+body.dragv #bin, body.dragv #p-proj { outline: 1.5px dashed rgba(var(--w),.6); outline-offset: -1.5px; }
+.bar .homeb { display: none; } body.studio .bar .homeb { display: inline-flex; }
+/* 09.12 горячие клавиши в «Настройках» */
+.kps { width: 100%; } .kps button { flex: 1; }
+.kmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 26px; }
+.kg h4 { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; }
+.kr { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; font-size: 13.5px; }
+.kr span { min-width: 0; color: var(--text); }
+.kb { flex: none; min-width: 64px; max-width: 170px; height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--line); background: rgba(var(--w),.06); font: 700 12px/1 var(--sans); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kb:hover { background: rgba(var(--w),.12); }
+.kb.cap { border-color: #3d8bff; background: rgba(61,139,255,.16); color: var(--text); }
+body.empty .bar .homeb { display: none !important; }
+.bp.md .tlb { white-space: nowrap; }
+@media (max-width: 1180px) {   /* узкое окно: у кнопок шапки только значки (подсказка остаётся), имени проекта хватает места */
+  .bar .setb { font-size: 0; gap: 0; padding: 0 10px; } .bar .setb svg { width: 18px; height: 18px; }
+}
+
+/* ===== 09.12 чат всегда, план, «магия» на таймлайне (его «как на таймлайне появляется что-то, как нейронка думает… завораживает») ===== */
+/* чат отделён от панели «Проект» тоном и светом сверху, без нового цвета (не неон) */
+.st .side { background: linear-gradient(180deg, rgba(var(--w),.07), rgba(var(--w),.025) 45%), var(--glass); border-color: rgba(var(--w),.14); box-shadow: inset 0 1px 0 rgba(var(--w),.08), 0 20px 50px -30px rgba(0,0,0,.6); }
+html.lt .st .side { background: #fff; border-color: rgba(0,0,0,.08); box-shadow: 0 14px 40px -26px rgba(0,0,0,.35); }
+html.lt .st .bin { background: rgba(255,255,255,.45); }
+/* экран пустого проекта: три шага */
+.addv { align-items: stretch; text-align: left; gap: 14px; padding: 26px 28px; }
+.addv h2 { text-align: center; }
+.hw { margin: 0; padding: 0; list-style: none; counter-reset: hw; display: flex; flex-direction: column; gap: 12px; }
+.hw li { counter-increment: hw; position: relative; padding-left: 42px; min-height: 30px; }
+.hw li::before { content: counter(hw); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 800 13px/1 var(--sans); background: rgba(var(--w),.1); color: var(--text); }
+.hw li.ok::before { content: "✓"; background: rgba(90,190,145,.85); color: #fff; }
+.hw b { display: block; font-size: 14.5px; font-weight: 700; } .hw span { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.addv .two { margin-top: 4px; } .addv .two > * { height: 42px; }
+.bacts { display: flex; gap: 6px; }
+.bp .th .aa { font: 800 30px/1 var(--sans); font-style: normal; color: var(--soft); }
+.bp .th > svg { stroke: var(--soft); }
+/* шаги монтажа в чате: настоящие этапы движка */
+.msg.runm .rh { display: block; margin-bottom: 6px; font-size: 13.5px; }
+.run { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.run li { position: relative; padding-left: 22px; font-size: 13.5px; color: var(--soft); transition: color .3s; }
+.run li::before { content: ""; position: absolute; left: 3px; top: 6px; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgba(var(--w),.3); }
+.run li.now { color: var(--text); } .run li.now::before { border-color: transparent; background: #3d8bff; animation: dotp 1.2s ease-in-out infinite; }
+.run li.ok { color: var(--muted); } .run li.ok::before { border: 0; background: rgba(90,190,145,.9); width: 9px; height: 9px; }
+.msg.stopped .run li.now::before { animation: none; background: rgba(229,72,77,.9); }
+@keyframes dotp { 50% { box-shadow: 0 0 0 5px rgba(61,139,255,.18); } }
+.psteps { margin: 8px 0 0; padding-left: 20px; font-size: 13.5px; color: var(--muted); } .psteps li { margin: 2px 0; }
+/* таймлайн, пока нейросеть работает: полная яркость, луч идёт по дорожкам */
+body.blank.working .tlz .labs, body.blank.working .tlz .tlw { opacity: 1; }
+.beam { position: absolute; top: 34px; bottom: 0; left: 0; width: 140px; z-index: 4; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(var(--w),.06) 60%, rgba(var(--w),.22) 97%, rgba(var(--w),.9)); animation: beam 3.2s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes beam { from { transform: translateX(-140px); } to { transform: translateX(calc(100vw - 200px)); } }
+.it.mg { animation: mgin .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 6ms); }
+.it.sub.mg { background: rgba(var(--w),.08); color: var(--muted); box-shadow: none; font-weight: 500; }
+.it.raw { background: rgba(var(--w),.07); box-shadow: inset 0 0 0 1px rgba(var(--w),.12); cursor: default; } .it.clip.raw span { color: var(--muted); font-weight: 600; }
+.it.aud.raw { background: rgba(90,190,145,.10); }
+@keyframes mgin { from { opacity: 0; transform: translateY(4px); } }
+.tk .gap { position: absolute; top: 4px; bottom: 4px; z-index: 2; background: rgba(229,72,77,.16); border-radius: 3px; transition: background .25s, transform .6s cubic-bezier(.6,0,.4,1); transform-origin: center; }
+.tline.cutting .gap { background: rgba(229,72,77,.75); transform: scaleY(.15); }
+/* готово: ролик собирается кусок за куском, потом текст, потом музыка */
+.tline.assemble .it.clip, .tline.assemble .it.aud { animation: asm .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.tline.assemble .it.sub { animation: asm .4s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.55s + var(--i, 0) * 22ms); }
+.tline.assemble .it.mus { animation: grow .9s cubic-bezier(.2,.8,.2,1) 1.4s both; transform-origin: left center; }
+@keyframes asm { from { opacity: 0; transform: translateY(10px) scale(.92); } }
+@keyframes grow { from { transform: scaleX(0); opacity: .3; } }
+.addv .two > * { white-space: nowrap; padding: 0 16px; }
+/* 09.12 его «минимум текста, максимум информации… пропорции везде» */
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 8px 0 0; font-size: 13px; }
+.facts dt { color: var(--soft); } .facts dd { margin: 0; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mnote { margin: 6px 0 0; color: var(--soft); font-size: 12.5px; line-height: 1.4; }
+.msg .sum { display: block; font-size: 14.5px; } .msg .sfx { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.msg .rdone { color: var(--muted); font-size: 13px; }
+.chat0 { margin: auto; max-width: 240px; text-align: center; color: var(--soft); font-size: 13.5px; line-height: 1.45; }
+.addv .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.addv .two > * { height: 42px; margin: 0; padding: 0 10px; border-radius: 12px; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.addv .two > .ghost { border: 1px solid var(--line); background: var(--glass); color: var(--text); }
+.ask textarea { white-space: nowrap; } .ask textarea:not(:placeholder-shown) { white-space: pre-wrap; }   /* подсказка одной строкой */
+.st .bin, #p-proj { container-type: inline-size; }
+.bhd h2 { flex: none; } .bacts { min-width: 0; } .bacts .ghost { white-space: nowrap; }
+@container (max-width: 300px) { .bacts .ghost { padding: 0 9px; gap: 0; } .bacts .ghost span { display: none; } }   /* узкая панель: + со значком, подсказка у кнопки */
+.addv .two > * { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.addv .two svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+
+/* ===== 09.12 вставки, кадры на клипах, громкость музыки, хромакей, персонажи нейросетей ===== */
+.it.clip.film { background: #111; } .it.clip.film .fs { position: absolute; top: 0; bottom: 0; background-repeat: no-repeat; border-right: 1px solid rgba(0,0,0,.35); opacity: .92; }
+.it.clip.film.z::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px rgba(120,150,255,.55); border-radius: 5px; pointer-events: none; }
+.it.clip.film em { z-index: 1; }
+.it.ins { background: #3b3424 center / cover no-repeat; box-shadow: inset 0 0 0 1px rgba(255,210,94,.45); cursor: grab; }
+.it.ins::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,.15)); }
+.it.ins.vd { background-color: #2c3a3a; }
+.it.ins span { position: relative; font-size: 11.5px; font-weight: 700; color: #fff; }
+.it.ins.sel { box-shadow: inset 0 0 0 2px #ffd25e; }
+.tline.popins .it.ins { animation: asm .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 120ms); }
+html.lt .it.ins { background-color: #efe3c4; } html.lt .it.ins span { color: #fff; }
+/* вставка в окне просмотра */
+.insv { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.lays { position: absolute; inset: 0; pointer-events: none; z-index: 1; }   /* 09.12 все вставки и графика слоями по дорожкам V2, V3… (z-index внутри = порядок дорожек) */
+.insv.full img, .insv.full video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: center; }
+.insv.card img { position: absolute; left: 8%; width: 84%; top: 36%; transform: translateY(-50%); max-height: 36%; object-fit: contain; border-radius: 12px; box-shadow: 0 1.5cqmax 3cqmax rgba(0,0,0,.45); }
+.screen.w169 .insv.card img { left: 25%; width: 50%; top: 42%; max-height: 62%; }
+.screen .cap { z-index: 2; }
+/* хромакей в просмотре: SVG-фильтр (прозрачность там, где зелёного больше, чем красного и синего), фон под человеком */
+/* 09.12 фон отдельным слоем: растёт вместе с крупностью (frame -> zoomOf), маска сверху и цвет только на человеке; как engine/kadr_takt.py */
+.screen .kbg { position: absolute; inset: 0; display: none; background: var(--kbg, linear-gradient(180deg, #3a3f4a, #14161b)) center / cover no-repeat; }
+.screen.keyed .kbg { display: block; }
+.st .screen > video { filter: var(--ccf, saturate(1)) blur(var(--trb, 0px)); }
+.st .screen.keyed > video { filter: url(#takt-key) var(--ccf, saturate(1)) blur(var(--trb, 0px)); clip-path: inset(var(--ktop, 0%) var(--kright, 0%) var(--kbottom, 0%) var(--kleft, 0%)); }
+/* сейф-зона: интерфейс соцсети поверх ролика (ui/safe.js), затемнено то, что он закроет, пунктир = граница важного */
+.screen .safe { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.screen .safe .dim { fill: rgba(0, 0, 0, .3); }
+.screen .safe .ln { fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 1.5px; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.screen .safe .ln.t { stroke: rgba(255, 255, 255, .45); }
+/* «Чему Takt научился» в «Настройках» */
+.vk { display: flex; flex-direction: column; gap: 10px; max-height: 260px; overflow: auto; }
+.vkp { display: flex; flex-direction: column; gap: 2px; }
+.vkp b { font-size: 13px; } .vkp small { color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+.vkp p { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; font-size: 12.5px; line-height: 1.35; }
+.vkp p .mdx { position: static; flex: none; opacity: .55; } .vkp p:hover .mdx { opacity: 1; }
+.vk > .link { align-self: flex-start; }
+.it.mus .vline { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid #ffd25e; z-index: 3; cursor: ns-resize; }
+.it.mus .vline::before { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 12px; }
+.it.mus .vline em { position: absolute; right: 6px; top: -18px; font: 700 10.5px/1 var(--sans); font-style: normal; color: #1a1a1a; background: #ffd25e; padding: 2px 5px; border-radius: 4px; }
+html.lt .it.mus .vline { border-top-color: #b87600; } html.lt .it.mus .vline em { background: #b87600; color: #fff; }
+/* 09.12 громкость куска голоса: та же линия, что у музыки, тоньше и тише цветом, пока не тронута */
+.it.aud .vline { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px solid rgba(255, 210, 94, .55); z-index: 3; cursor: ns-resize; }
+.it.aud .vline::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; height: 11px; }
+.it.aud .vline em { position: absolute; left: 4px; top: -17px; font: 700 10px/1 var(--sans); font-style: normal; color: #1a1a1a; background: #ffd25e; padding: 2px 4px; border-radius: 4px; white-space: nowrap; }
+.it.aud.sel .vline, .it.aud .vline:hover, .it.aud .vline:has(em) { border-top-color: #ffd25e; }
+html.lt .it.aud .vline em { background: #b87600; color: #fff; }
+.rowi .rv { min-width: 46px; text-align: right; font-size: 12.5px; color: var(--muted); }
+/* пиксельные персонажи нейросетей: моргают, перебирают ножками, подпрыгивают */
+.masc { display: inline-flex; align-items: center; gap: 3px; margin-right: 8px; }
+.masc svg { width: 36px; height: 30px; overflow: visible; animation: mhop 1.1s steps(2) infinite; }
+.masc .pb, .masc .pl1, .masc .pl2 { fill: var(--mc); }
+.masc .pe { fill: var(--me); transform-box: fill-box; transform-origin: center; animation: mblink 3.4s infinite; }
+.masc.m-codex .ps { fill: #1b1d21; } .masc.m-codex .pe { fill: #eceef1; } .masc.m-codex .pa { fill: #9aa3ad; }
+.masc .pl1 { animation: mleg 0.55s steps(1) infinite; } .masc .pl2 { animation: mleg 0.55s steps(1) infinite reverse; }
+.masc.m-agy svg { animation: mtwinkle 1.6s ease-in-out infinite; }
+.masc i { width: 5px !important; height: 5px !important; margin: 0 1px !important; }
+@keyframes mhop { 50% { transform: translateY(-2px); } }
+@keyframes mblink { 0%, 44%, 50%, 100% { transform: scaleY(1); } 47% { transform: scaleY(.1); } }
+@keyframes mleg { 0% { transform: translateY(0); } 50% { transform: translateY(-.6px); } }
+@keyframes mtwinkle { 50% { transform: scale(.88) rotate(10deg); } }
+html.lt .masc.m-codex .pb { fill: #2b2f36; } html.lt .masc.m-codex .ps { fill: #0d0f12; }
+.msg.wait { align-items: center; }
+
+/* 09.12 графика: дорожка, слой просмотра, наборы в «Стиле», правка */
+.it.ins.gf { background: linear-gradient(180deg, #4b3d78, #3a2f61); box-shadow: inset 0 0 0 1px rgba(170,150,255,.45); }
+.it.ins.gf::before { display: none; } .it.ins.gf span { color: #ece6ff; }
+html.lt .it.ins.gf { background: #e4dcff; } html.lt .it.ins.gf span { color: #3a2a6e; }
+.insv.gfxv { z-index: 1; container-type: size; } .screen .cap { z-index: 2; }
+.gstyles { grid-template-columns: 1fr 1fr; }
+.gsty { position: relative; height: 92px; border-radius: 14px; border: 1.5px solid var(--line); background: radial-gradient(120% 90% at 50% 30%, #4a4f58, #1c1e22); overflow: hidden; padding: 0; }
+.gsty .gbox { position: absolute; inset: 0 0 22px 0; container-type: size; }
+.gsty .gbox .gw.g169 { --u: 4.4cqh; align-items: center; justify-content: center; padding: 0; }
+.gsty em { position: absolute; left: 11px; bottom: 7px; font-style: normal; font-size: 12.5px; font-weight: 700; color: rgba(255,255,255,.85); }
+.gsty[aria-pressed="true"] { border-color: rgb(var(--w)); box-shadow: 0 0 0 2px rgba(var(--w),.22); }
+html.lt .gsty[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+.gtpl { flex-wrap: wrap; } .gtpl button { flex: 1 1 30%; height: 32px; font-size: 12.5px; }
+.gfld { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.gfld input, .gfld textarea { height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--text); font: 600 14px var(--sans); padding: 0 10px; user-select: text; }
+.gfld textarea { height: auto; min-height: 70px; padding: 8px 10px; resize: none; }
+.t-ins .it.ins { top: calc(50% + 1px); bottom: 3px; } .t-ins .it.ins.gf { top: 3px; bottom: calc(50% + 1px); }   /* графика сверху, картинки и видео снизу: не налезают */
+.t-ins .it.ins span { font-size: 11px; }
+/* 09.12 его «в чате, когда выбираешь… персонажики с такими же анимациями»: у поля и в меню выбора нейросети персонажи */
+.asklg { display: inline-flex; } .asklg .masc { margin-right: 0; } .asklg .masc svg { width: 26px; height: 22px; }
+.bm .masc { margin-right: 0; flex: none; width: 34px; justify-content: center; } .bm .masc svg { width: 30px; height: 25px; }
+.bm:not(:hover):not([aria-pressed="true"]) .masc svg, .bm:not(:hover):not([aria-pressed="true"]) .masc .pe, .bm:not(:hover):not([aria-pressed="true"]) .masc .pl1, .bm:not(:hover):not([aria-pressed="true"]) .masc .pl2 { animation-play-state: paused; }   /* оживает тот, на кого навёл, и выбранный */
+.bm .masc svg, .asklg .masc svg { opacity: 1 !important; stroke: none !important; }   /* правило галочки меню (.bm svg) не трогает персонажей */
+
+/* 09.12 его «субтитры… как в Premiere или CapCut… маленькой верхней строкой»: строка субтитров 26 px сверху, как дорожка подписей C1 в Premiere */
+.hd.cc { padding: 0 12px; } .hd.cc .nm { font-size: 11.5px; padding: 0; } .hd.cc i { width: 26px; height: 17px; font-size: 9.5px; background: rgba(255,210,94,.16); color: #ffd25e; }
+html.lt .hd.cc i { background: rgba(184,118,0,.14); color: #8a5a00; }
+.hd.cc .tb button { width: 20px; height: 20px; } .hd.cc .tb svg { width: 12px; height: 12px; }
+.t-sub .it.sub { top: 3px; bottom: 3px; border-radius: 4px; font-size: 10.5px; font-weight: 600; }
+.t-sub .it.sub span { padding: 0 5px; } .t-sub .it.sub.acc span::before { width: 5px; height: 5px; margin-right: 4px; }
+.t-sub .it.sub .h { width: 6px; }
+
+/* 09.12 его «в покое спокойненько, активно только когда печатают или думают»: в покое редкое медленное моргание, Claude изредка шевелится,
+   Gemini изредка мерцает; в ответе, который ещё пишется (.msg.wait), прежнее живое движение */
+.masc svg, .masc.m-agy svg { animation: none; }
+.masc .pl1, .masc .pl2 { animation: none; }
+.masc .pe { animation: mblink2 7s infinite; }
+.masc.m-claude svg { animation: midle 9s ease-in-out infinite; }
+.masc.m-agy svg { animation: mtw2 11s ease-in-out infinite; }
+@keyframes mblink2 { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes midle { 0%, 86%, 100% { transform: none; } 90% { transform: translateY(-1.5px); } 94% { transform: none; } }
+@keyframes mtw2 { 0%, 85%, 100% { transform: none; } 92% { transform: scale(.92) rotate(6deg); } }
+.msg.wait .masc svg { animation: mhop 1.1s steps(2) infinite; }
+.msg.wait .masc .pe { animation: mblink 3.4s infinite; }
+.msg.wait .masc .pl1 { animation: mleg .55s steps(1) infinite; } .msg.wait .masc .pl2 { animation: mleg .55s steps(1) infinite reverse; }
+.msg.wait .masc.m-agy svg { animation: mtwinkle 1.6s ease-in-out infinite; }
+.it.mus span { align-self: flex-start; margin-top: 3px; font-size: 11px; position: relative; z-index: 2; }   /* название трека над линией громкости, не перечёркнуто */
+
+/* 09.12 его «должны двигаться всегда, малозаметно… в меню выбора как раньше, чуть полегче»: в покое мягкое постоянное движение,
+   когда думает или пишет (.msg.wait) живее; меню выбора больше не замирает */
+.bm .masc svg, .bm .masc .pe, .bm .masc .pl1, .bm .masc .pl2 { animation-play-state: running !important; }
+.masc svg { animation: mbreath 2.8s ease-in-out infinite; }
+.masc .pe { animation: mblink 4.6s infinite; }
+.masc .pl1 { animation: mleg 1.4s steps(1) infinite; } .masc .pl2 { animation: mleg 1.4s steps(1) infinite reverse; }
+.masc.m-claude svg { animation: mbreath 2.8s ease-in-out infinite; }
+.masc.m-agy svg { animation: mtwinkle 4s ease-in-out infinite; }
+.masc.m-codex .pe { animation: mblink 3.8s infinite; }
+@keyframes mbreath { 50% { transform: translateY(-1px); } }
+.msg.wait .masc svg { animation: mhop 1.1s steps(2) infinite; } .msg.wait .masc.m-agy svg { animation: mtwinkle 1.6s ease-in-out infinite; }
+.msg.wait .masc .pl1 { animation: mleg .55s steps(1) infinite; } .msg.wait .masc .pl2 { animation: mleg .55s steps(1) infinite reverse; }
+.msg .who .masc svg { width: 22px; height: 18px; } .msg .who .masc { margin-right: 2px; }
+/* клипы V1 (его «где крупно… супер странно»): у каждого клипа видна граница, крупный план маленькой меткой в углу, без синей рамки */
+.it.clip.film { box-shadow: inset 0 0 0 2px rgba(10,10,12,.85); border-radius: 5px; }
+.it.clip.film .fs { top: 2px; bottom: 2px; }
+.it.clip.film.z::after { display: none; }
+.it.clip.film em { left: 5px; right: auto; top: 5px; transform: none; font-size: 9.5px; padding: 2px 5px; border-radius: 4px; background: rgba(0,0,0,.62); color: #fff; }
+.it.clip.film.sel { box-shadow: inset 0 0 0 2px #fff; }
+html.lt .it.clip.film { box-shadow: inset 0 0 0 2px rgba(255,255,255,.9); }
+.it.clip.film .fs { border-right: 0; top: 0; bottom: 0; }   /* кадры внутри клипа без швов: шов = только граница клипа */
+.it.clip.film::before { content: ""; position: absolute; inset: 0; border: 2px solid #0b0b0d; border-radius: 5px; z-index: 1; pointer-events: none; }
+.it.clip.film.sel::before { border-color: #fff; }
+html.lt .it.clip.film::before { border-color: #f4f5f7; } html.lt .it.clip.film.sel::before { border-color: var(--text); }
+.it.clip.film em { z-index: 2; }
+/* 09.12 его «он переворачивается… движения должны быть едва уловимы»: правило стрелочки кнопки (.ask-br svg повёрнут на 180°) задевало
+   персонажа, и в паузах анимации он вставал вверх ногами. У поля чата и в заголовках ответов: едва заметно; в открытом меню: как было */
+.ask-br .masc svg { transform: none; transition: none; }
+.asklg .masc svg, .msg .who .masc svg { animation: mcalm 6s ease-in-out infinite; }
+.asklg .masc .pl1, .asklg .masc .pl2, .msg .who .masc .pl1, .msg .who .masc .pl2 { animation: none; }
+.asklg .masc .pe, .msg .who .masc .pe { animation: mblink2 6s infinite; }
+@keyframes mcalm { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.6px); } }
+
+/* ответ нейросети по строкам: главное, пункты, вопрос (09.12) */
+.msg .rtxt { white-space: normal; } .msg .rtxt p { margin: 0 0 6px; } .msg .rtxt p:last-child { margin-bottom: 0; }
+.msg .rtxt .r0 { font-weight: 700; }
+.msg .rtxt .rl { margin: 4px 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.msg .rtxt .rl li { position: relative; padding-left: 16px; color: var(--text); }
+.msg .rtxt .rl li::before { content: ""; position: absolute; left: 3px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+/* 09.12 Ctrl при перетаскивании на экране: линии по центру кадра, когда графика или кадр притянуты к центру */
+.screen .cguide { position: absolute; z-index: 30; pointer-events: none; background: #ff4fa3; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .25); }
+.screen .cguide.v { left: 50%; top: 0; bottom: 0; width: 1px; } .screen .cguide.h { top: 50%; left: 0; right: 0; height: 1px; }
+.screen .cguide[hidden] { display: none; }
+/* ===== 09.12 персонализация: «Свой цвет» и фон чата (ui/oboi.js) ===== */
+html[data-theme=svoya] body { background: radial-gradient(520px 380px at 18% 12%, var(--sv1), transparent 70%), radial-gradient(640px 460px at 70% 85%, var(--sv2), transparent 72%), var(--bg); }
+.svoya:empty { display: none; } .svoya { display: grid; gap: 8px; margin-top: 10px; }
+.svoya input[type=color] { width: 44px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.obs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ob-k { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 6px 0; border: 0; border-radius: 12px; background: none; color: var(--muted); font-size: 12px; font-weight: 600; }
+.ob-k:hover, .ob-k[aria-pressed="true"] { color: var(--text); }
+.ob-k i { width: 64px; height: 42px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(var(--w),.2); background: var(--field); position: relative; overflow: hidden; }
+.ob-k[aria-pressed="true"] i { box-shadow: 0 0 0 2px var(--menu), 0 0 0 4px rgb(var(--w)); }
+.ob-studio i { background: linear-gradient(rgba(167,139,250,.35), rgba(167,139,250,.35)) 8px 14px / 30px 5px no-repeat, linear-gradient(rgba(120,200,160,.35), rgba(120,200,160,.35)) 14px 22px / 40px 5px no-repeat, linear-gradient(rgba(110,190,210,.35), rgba(110,190,210,.35)) 4px 30px / 34px 5px no-repeat, linear-gradient(rgba(255,255,255,.4), rgba(255,255,255,.4)) 24px 9px / 1px 28px no-repeat, var(--field); }
+.ob-light i { background: radial-gradient(26px 20px at 30% 35%, rgba(var(--w),.22), transparent), radial-gradient(30px 22px at 72% 70%, rgba(var(--w),.14), transparent), var(--field); }
+.ob-img i::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; color: var(--muted); }
+#p-chat { position: relative; }
+.st .bin { position: relative; } .st .bin > :not(.oboi) { position: relative; z-index: 1; }   /* пейзаж фона чата и в «Проекте» (oboi.js bin) */
+#p-chat > :not(.oboi) { position: relative; z-index: 1; }
+.oboi { position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit; overflow: hidden; display: none; }
+.oboi.on { display: block; }
+.oboi canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.oboi canvas { transition: opacity 1.2s ease; } .oboi.swap canvas { opacity: 0; }   /* чередование фонов: мягкое растворение */
+.orl { margin-top: 16px; }
+.oboi.o-img { background-size: cover; background-position: center; }
+.oboi.o-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.62)); }   /* картинка не спорит с текстом */
+html.lt .oboi.o-img::after { background: rgba(255,255,255,.55); }
+/* 09.12 его «предпоказ темы»: живой показ фона в «Настройках» (oboi.js preview), сверху два сообщения, как в чате */
+.obpv { position: relative; height: 220px; margin: 4px 0 14px; padding: 12px; border-radius: 16px; background: var(--glass) center / cover no-repeat; border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+.obpv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.obpv.pv-img::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.5); } html.lt .obpv.pv-img::before { background: rgba(255,255,255,.55); }
+.obpv .pvm { position: relative; max-width: 72%; padding: 8px 12px; border-radius: 14px; font-size: 13px; line-height: 1.4; }
+.obpv .pvm.me { align-self: flex-end; background: rgba(var(--w),.92); color: var(--on); border-bottom-right-radius: 5px; }
+.obpv .pvm.ai { align-self: flex-start; background: rgba(var(--w),.07); border: 1px solid var(--line); color: var(--text); border-bottom-left-radius: 5px; }
+.obpv::after { content: "нейросеть думает…"; position: absolute; right: 14px; bottom: 10px; font-size: 11.5px; font-weight: 600; color: var(--muted); opacity: 0; transition: opacity .4s; }
+.obpv.busy::after { opacity: 1; }
+/* 09.12 белая вспышка на начале куска: в окне как в сборке (над человеком и фоном, под вставками и субтитрами) */
+.screen .flv { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.it.clip .flm { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9); pointer-events: none; z-index: 1; }
+/* 09.12 звуки на графике и кусках: выбор в «Правке», ♪ на дорожке */
+.rowi select { flex: 1; min-width: 0; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--text); font: 600 13.5px var(--sans); padding: 0 8px; }
+.rowi .sfp { width: 34px; height: 34px; padding: 0; flex: none; border-radius: 10px; }
+.it .sfm { position: absolute; left: 6px; bottom: 3px; font: 700 11px/1 var(--sans); font-style: normal; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; z-index: 2; }
+/* 09.12 переходы: затемнение (чёрный слой), рывок (размытие видео и фона), метки на дорожке */
+.screen .trv { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.screen .kbg { filter: blur(var(--trb, 0px)); }
+.it.clip .flm.black { background: #000; box-shadow: 0 0 0 1px rgba(255,255,255,.5); }
+.it.clip .flm.zoom { background: #7fd1ff; box-shadow: 0 0 6px rgba(127,209,255,.9); }
+/* 09.12 предупреждение «в треке есть слова» */
+.p-prop .m.warn, .m.warn { color: #ffcf6b; }
+html.lt .m.warn { color: #9a6400; }
+
+.rgif { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; pointer-events: none; }   /* графика Remotion в окне */
+
+/* 09.12 кнопка сейф-зоны на экране просмотра (иконку на панели он не нашёл) */
+.screen .sbtn { position: absolute; left: 10px; top: 10px; z-index: 6; height: 28px; padding: 0 11px 0 9px; border-radius: 999px; border: 0; display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(0,0,0,.5); color: #fff; font-size: 12px; font-weight: 700; opacity: .8; backdrop-filter: blur(6px); cursor: pointer; }
+.screen .sbtn:hover { opacity: 1; } .screen .sbtn[aria-pressed="true"] { background: rgba(255,255,255,.95); color: #111; opacity: 1; }
+.screen .sbtn svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 09.12 персонажи в чате оживают по нажатию */
+#chat .masc { cursor: pointer; } #chat .masc svg { transform-origin: 50% 100%; }
+#chat .masc.mjump svg { animation: m-jump .9s cubic-bezier(.3,1.3,.5,1); }
+@keyframes m-jump { 0% { transform: none } 12% { transform: scale(1.15, .8) } 30% { transform: translateY(-7px) scale(.92, 1.1) } 46% { transform: scale(1.12, .85) } 56% { transform: translateY(-3px) }
+  64% { transform: rotate(-12deg) } 72% { transform: rotate(10deg) } 80% { transform: rotate(-8deg) } 88% { transform: rotate(6deg) } 100% { transform: none } }   /* прыжок, приземление и топ-топ ножками */
+#chat .masc.mrobot svg { animation: m-robot .8s steps(1, end); }
+@keyframes m-robot { 0% { transform: none } 15% { transform: translateX(-2px) rotate(-8deg) } 30% { transform: translateX(2px) rotate(8deg) } 45% { transform: translateX(-2px) rotate(-8deg) }
+  60% { transform: translateY(-4px) } 75% { transform: translateY(0) scale(1.1) } 90% { transform: none } }   /* дёрганый робот: без плавности, кадрами */
+#chat .masc.mspin svg { transform-origin: 50% 50%; animation: m-spin .9s cubic-bezier(.65,0,.35,1); }
+@keyframes m-spin { 0% { transform: rotate(0) scale(1) } 50% { transform: rotate(200deg) scale(1.2) } 100% { transform: rotate(360deg) scale(1) } }
+#chat .masc.mjump .pl1, #chat .masc.mjump .pl2 { transform-box: fill-box; animation: m-leg .2s steps(1, end) 3; animation-delay: .55s; }
+#chat .masc.mjump .pl2 { animation-delay: .65s; }   /* ножки по очереди: топ-топ */
+@keyframes m-leg { 0% { transform: translateY(-1.2px) } 50% { transform: none } }
+
+/* 09.12 дорожка A3 «Звуки» */
+.t-sfx { position: relative; }
+.sfxit { position: absolute; top: 4px; bottom: 4px; border-radius: 6px; background: rgba(240,170,80,.28); border: 1px solid rgba(240,170,80,.6); color: #f3d3a6; font-size: 10.5px; font-weight: 700;
+  padding: 0 5px; display: flex; align-items: center; overflow: hidden; white-space: nowrap; cursor: pointer; }
+.sfxit:hover { background: rgba(240,170,80,.45); }
+.sfxit.sel { box-shadow: inset 0 0 0 2px #fff; z-index: 2; } .sfxit { cursor: ns-resize; }   /* 09.12 звук тянется вверх-вниз по A3, A4… */
+.tlz { overflow-y: auto; }   /* звуки ниже последней дорожки: таймлайн прокручивается вниз, как в Premiere */
+html.lt .sfxit { background: rgba(200,120,30,.18); color: #7a4a10; }
+
+/* 09.12 панель на всё окно (клавиша под Esc, как в Premiere) */
+#s-studio .maxed { position: fixed !important; z-index: 40; left: 0 !important; right: 0 !important; top: 52px !important; bottom: 0 !important; width: auto !important; height: auto !important; max-width: none !important; margin: 0 !important; background: var(--bg, #18181b); padding: 14px 16px; box-sizing: border-box; display: flex; }
+#s-studio .side.maxed { flex-direction: column; }
+#s-studio .stage.maxed .screen { margin: auto; }
+body.mx-tl #s-studio::before { content: ''; position: fixed; left: 0; right: 0; top: 52px; bottom: 0; z-index: 39; background: var(--tl, #141417); }
+body.mx-tl #s-studio .tools { position: fixed; z-index: 41; left: 0; right: 0; top: 52px; background: var(--tl, #141417); }
+body.mx-tl #s-studio .tlz { position: fixed; z-index: 40; left: 0; right: 0; top: 108px; bottom: 0; height: auto !important; }
+body.shoot .screen .sbtn { visibility: hidden; }   /* кадр для нейросети без кнопки сейф-зоны */
+.t-ins.onlyg .it.ins.gf { bottom: 3px; }   /* 09.12 его «таймлайн увеличивается неравномерно»: нет картинок и видео = графика на всю высоту дорожки */
+/* 09.12 его «в Premiere снизу показываются дополнительные дорожки A4, A5…, а у тебя обрезается или увеличиваешь в тупую»: свободное место = пустые дорожки */
+.hd.ghost { opacity: .45; } .hd.ghost i { background: rgba(var(--w),.06) !important; color: var(--muted) !important; }
+.tk.ghost { border-bottom: 1px solid rgba(var(--w),.04); }
+.tk.ghost { background: none !important; border-radius: 0 !important; box-shadow: none !important; border-bottom: 1px solid rgba(var(--w),.05); }
+.hd.ghost { background: none !important; border-radius: 0 !important; box-shadow: none !important; }
+/* 11.12 окно «Что сделать» перед монтажом (его «сначала выбрать… в нашем стиле, удобно») */
+.rbox { width: min(600px, 94vw); gap: 18px; }
+.rbox section { gap: 10px; }
+.rbox p.m { margin: -10px 0 0; }
+.rbox .rs-note { margin: 0; font-size: 12.5px; color: var(--soft); }
+.rsteps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rst { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 11px 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); text-align: left; color: var(--text); }
+.rst:hover { background: rgba(var(--w),.1); }
+.rst b { font-size: 14px; font-weight: 700; } .rst small { grid-column: 2; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rst .ck { grid-row: span 2; width: 20px; height: 20px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px rgba(var(--w),.3); display: grid; place-items: center; transition: background .15s; }
+.rst[aria-pressed="true"] { border-color: rgba(var(--w),.3); }
+.rst[aria-pressed="true"] .ck { background: rgb(var(--w)); box-shadow: none; }
+.rst[aria-pressed="true"] .ck::after { content: ""; width: 9px; height: 5px; margin-top: -2px; border: solid var(--on); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.rst[aria-pressed="false"] b { color: var(--muted); }
+.rs-gm { display: flex; } .rs-gm button { flex: 1; height: 36px; font-size: 13px; } .rs-gm button:disabled { opacity: .45; cursor: default; } .rs-gm small { font-size: 10.5px; font-weight: 600; opacity: .8; margin-left: 4px; }
+.rbox .rs-note { margin-top: 2px; }
+.rs-gs { grid-template-columns: repeat(5, 1fr); gap: 8px; transition: opacity .2s; } .rs-gs .gsty { height: 74px; } .rs-gs .gsty em { left: 8px; font-size: 11.5px; }
+.rs-gs.off { opacity: .35; }
+/* таймер монтажа */
+.pgtm { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--soft); font-variant-numeric: tabular-nums; }
+.msg .rtm { margin-left: 8px; color: var(--soft); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* магия на таймлайне: кадры видео, пока готовится; подсветка шага паузы, планы, субтитры */
+.it.raw .mgf { position: absolute; inset: 0; display: flex; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.it.raw .mgf canvas { height: 100%; object-fit: cover; opacity: .55; animation: mgin .5s cubic-bezier(.2,.8,.2,1) both; }
+.it.clip.raw span { position: relative; z-index: 1; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.tline.stg-pause .gap { animation: gapp 1s ease-in-out infinite; }
+@keyframes gapp { 50% { background: rgba(229,72,77,.55); } }
+.tline.stg-plan .it.clip.raw::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent, rgba(var(--w),.22), transparent); background-size: 30% 100%; background-repeat: no-repeat; animation: sweep 1.4s linear infinite; }
+@keyframes sweep { from { background-position: -30% 0; } to { background-position: 130% 0; } }
+.tline.stg-subs #t-sub .it.sub.mg { animation: subw 1.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 4ms); }
+@keyframes subw { 50% { background: rgba(var(--w),.28); color: var(--text); } }
+
+.sbox p.m.vk0 { margin: 0; color: var(--soft); }   /* 11.12 его скрин: вторая подпись подряд с отступом −8 px наезжала на первую и обрезалась */
+/* 12.12 проект без съёмки (P.nosrc: ролик из одной графики, его «V1 и A1 не понимаю, зачем»): подложка и её звук есть для сборки, но не показываются */
+body.nosrc .hd[data-tr="vid"], body.nosrc .hd[data-tr="aud"], body.nosrc #t-vid, body.nosrc #t-aud, body.nosrc .tk-sep, body.nosrc .hd-sep { display: none; }
+body.nosrc .tlz { --rows: 34px calc(26px * min(var(--tk), 1.5)) var(--vr,) calc(70px * var(--tk)) calc(52px * var(--tk)) calc(40px * var(--tk)) var(--xr,); }   /* без строк V1, разделителя и A1 */
+/* 12.12 его «вуши одним цветом, ещё что-то другим»: цвет звука по типу. Движение (вуш, нарастание, дроп) голубое, интерфейс (поп, клик) мятный,
+   удар (удар, глитч, затвор) красный, звон (колокольчик, деньги) жёлтый, бумага и маркер прежний оранжевый. Свободный звук тянется и по времени */
+.sfxit.r-whoosh, .sfxit.r-riser, .sfxit.r-drop { background: rgba(90,160,255,.28); border-color: rgba(90,160,255,.7); color: #cfe2ff; }
+.sfxit.r-pop, .sfxit.r-click { background: rgba(95,210,165,.26); border-color: rgba(95,210,165,.7); color: #c9f2e2; }
+.sfxit.r-hit, .sfxit.r-glitch, .sfxit.r-camera { background: rgba(240,105,95,.28); border-color: rgba(240,105,95,.7); color: #ffd3cf; }
+.sfxit.r-idea, .sfxit.r-money { background: rgba(240,200,80,.26); border-color: rgba(240,200,80,.7); color: #fbeab8; }
+.sfxit.free { cursor: move; }
+html.lt .sfxit.r-whoosh, html.lt .sfxit.r-riser, html.lt .sfxit.r-drop { color: #1d4f9c; } html.lt .sfxit.r-pop, html.lt .sfxit.r-click { color: #17694c; }
+html.lt .sfxit.r-hit, html.lt .sfxit.r-glitch, html.lt .sfxit.r-camera { color: #8f2a22; } html.lt .sfxit.r-idea, html.lt .sfxit.r-money { color: #7a5a0c; }
+
+/* 12.12 призрак клипа при перетаскивании на таймлайн (как в Premiere): где встанет и какой длины */
+.dghost { position: absolute; top: 4px; bottom: 4px; border-radius: 6px; pointer-events: none; z-index: 6; display: flex; align-items: center; padding: 0 7px; overflow: hidden; white-space: nowrap; font-size: 10.5px; font-weight: 700; color: #fff; background: rgba(var(--w),.16); border: 1.5px dashed rgba(var(--w),.75); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.dghost.audio { background: rgba(240,170,80,.32); border-color: rgba(255,200,120,.9); }
+.dghost.image, .dghost.video { background: rgba(255,210,94,.22); border-color: rgba(255,210,94,.9); }
+/* 12.12 макеты до работы: эскиз нейронки поверх экрана на время снимка, карточки в чате */
+.screen .mockov { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 50; pointer-events: none; }
+.msg .mocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 10px; }
+.msg .mocks.w { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.msg .mock { display: flex; flex-direction: column; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.msg .mock img { width: 100%; border-radius: 8px; display: block; outline: 2px solid transparent; transition: outline-color .15s; }
+.msg .mock:hover img { outline-color: rgba(255,255,255,.55); }
+.msg .mock em { font-style: normal; font-size: 11.5px; opacity: .8; }
+/* 12.12 кнопки-ответы под сообщением нейронки и просмотр макета на весь экран */
+.msg .choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; white-space: normal; }
+.msg .chc { border: 1px solid var(--line); background: rgba(var(--w),.06); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: background .15s, border-color .15s; }
+.msg .chc.first { background: rgba(var(--w),.14); }
+.msg .chc:hover:not(:disabled) { background: rgba(var(--w),.2); border-color: rgba(var(--w),.35); }
+.msg .chc:disabled { opacity: .45; cursor: default; }
+.msg .chc.on { opacity: 1; background: rgba(var(--w),.2); }
+#mockbox { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; background: rgba(0,0,0,.78); backdrop-filter: blur(6px); }
+#mockbox[hidden] { display: none; }
+#mockbox .mb-in { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 92vw; }
+#mockbox img { max-height: calc(100vh - 120px); max-width: 92vw; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+#mockbox .mb-bar { display: flex; align-items: center; gap: 10px; color: #fff; font-size: 14px; }
+#mockbox .mb-bar button { font: inherit; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 7px 14px; cursor: pointer; }
+#mockbox .mb-bar button:hover { background: rgba(255,255,255,.2); }
+#mockbox .mb-bar .mb-go { background: #fff; color: #111; font-weight: 700; border-color: #fff; }
+/* 12.12 окно «Что сделать»: два стиля вместо пяти наборов, пожелание словами и голосом, вторая кнопка «Сначала раскадровка» */
+.rs-looks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; transition: opacity .2s; } .rs-looks.off { opacity: .35; }
+.rlook { display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 10px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); text-align: left; color: var(--text); }
+.rlook:hover:not(:disabled) { background: rgba(var(--w),.1); }
+.rlook[aria-pressed="true"] { border-color: rgba(var(--w),.7); }
+.rlook:disabled { opacity: .5; cursor: default; }
+.rlook .pv { height: 64px; border-radius: 9px; overflow: hidden; background: rgba(var(--w),.05); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 4px; padding: 0 8px; margin-bottom: 2px; }
+.rlook .pv img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.rlook .pv i { font-style: normal; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; background: rgba(var(--w),.1); color: var(--muted); }
+.rlook b { font-size: 13.5px; font-weight: 700; padding: 0 2px; } .rlook b small { font-size: 10.5px; font-weight: 600; opacity: .7; margin-left: 4px; }
+.rlook em { font-style: normal; font-size: 12px; color: var(--muted); padding: 0 2px; }
+.rs-ask { display: flex; align-items: flex-start; gap: 8px; padding: 8px 8px 8px 6px; border-radius: 14px; background: rgba(var(--w),.06); border: 1px solid var(--line); }
+.rs-ask:focus-within { border-color: rgba(var(--w),.3); }
+.rs-ask textarea { flex: 1; min-height: 40px; max-height: 120px; resize: none; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.45; padding: 5px 2px; }
+.rs-ask textarea::placeholder { color: var(--soft); }
+.rs-ib { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: grid; place-items: center; }
+.rs-ib:hover { background: rgba(var(--w),.1); color: var(--text); }
+.rs-ib svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
+.rs-ib.rec { background: #e5484d; color: #fff; }
+.rs-refs { display: flex; flex-wrap: wrap; gap: 6px; } .rs-refs[hidden] { display: none; }
+.rs-btns { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; }
+.rs-btns .pick { margin: 0; }
+.pick2 { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); color: var(--text); font-weight: 600; font-size: 14px; }
+.pick2:hover:not(:disabled) { background: rgba(var(--w),.1); } .pick2:disabled { opacity: .45; cursor: default; } .pick2 small { font-size: 11px; opacity: .8; margin-left: 4px; }
+.rbox { gap: 14px; } .rbox section { gap: 8px; } .rbox .rst { padding: 9px 14px; }
+/* 12.12 раскадровка графики: окно на всю программу, карточки = кадр ролика + эскиз, чат и голос снизу */
+.rs-btns.sbfirst #rs-sb { order: -1; }
+#sbbox { position: fixed; inset: 0; z-index: 800; background: rgba(4,8,20,.6); backdrop-filter: blur(8px); display: grid; place-items: center; }
+#sbbox[hidden] { display: none; }
+.sb-in { width: min(1320px, calc(100vw - 48px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: 20px; background: var(--panel, #141c33); border: 1px solid var(--line); box-shadow: 0 30px 90px rgba(0,0,0,.5); color: var(--text); }
+.sb-top { display: flex; align-items: baseline; gap: 14px; } .sb-top b { font-size: 18px; } .sb-meta { flex: 1; color: var(--muted); font-size: 13px; }
+.sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; overflow: auto; min-height: 0; padding: 4px 2px; }
+.sb-grid.w { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.sbc { display: flex; flex-direction: column; text-align: left; padding: 0; border-radius: 14px; overflow: hidden; background: var(--glass); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: zoom-in; }
+.sbc:hover { border-color: rgba(var(--w),.35); }
+.sbc.ch { border-color: rgba(var(--w),.8); box-shadow: 0 0 0 3px rgba(var(--w),.08); }
+.sbc .fr { position: relative; aspect-ratio: 9 / 16; background: #000; overflow: hidden; } .sb-grid.w .sbc .fr { aspect-ratio: 16 / 9; }
+.sbc .fr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .sbc .fr img.ov { object-fit: fill; }
+.sbc .n { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.6); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 700; }
+.sbc .bd { position: absolute; top: 8px; right: 8px; background: #fff; color: #111; border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 700; }
+.sbc .fl { position: absolute; bottom: 8px; left: 8px; background: rgba(0,0,0,.6); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 10.5px; }
+.sbc .tx { display: flex; flex-direction: column; gap: 3px; padding: 9px 10px 11px; }
+.sbc .tx small { color: var(--muted); font-size: 11px; } .sbc .tx q { font-size: 12.5px; quotes: "«" "»"; } .sbc .tx em { font-style: normal; font-size: 12px; color: var(--muted); }
+.sb-say { min-height: 18px; font-size: 13.5px; color: var(--text); } .sb-say .sb-me { color: var(--muted); margin-right: 10px; }
+.sb-chips { margin: 0; } .sb-chips:empty { display: none; }
+.sb-bar { display: flex; gap: 10px; align-items: stretch; } .sb-bar .rs-ask { flex: 1; align-items: center; } .sb-bar textarea { min-height: 24px; }
+.sb-bar .pick { height: auto; min-height: 46px; padding: 0 20px; border: 0; border-radius: 12px; background: rgba(var(--w),.94); color: var(--on); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.sb-bar .pick:disabled { opacity: .5; }
+#mockbox .mb-fr { position: relative; } #mockbox .mb-fr img { display: block; } #mockbox .mb-fr .mb-ov { position: absolute; inset: 0; width: 100%; height: 100%; box-shadow: none; }
+.sbc .dn { position: absolute; bottom: 8px; right: 8px; background: rgba(40,170,90,.9); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 600; }
+/* 12.12: кнопки-ответы в окне раскадровки (не внутри .msg) — тот же вид, что в чате */
+#sb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#sb-chips .chc { border: 1px solid var(--line); background: rgba(var(--w),.06); color: var(--text); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+#sb-chips .chc.first { background: rgba(var(--w),.14); } #sb-chips .chc:hover { background: rgba(var(--w),.2); border-color: rgba(var(--w),.35); }
+.rlook .pv img.bum { object-position: 50% 50%; } .rs-looks { grid-template-columns: repeat(3, 1fr); }
+/* 12.12 понятное окно «Что сделать»: строка-подсказка под «Графикой», «Посмотреть» на плитке, живой предпоказ стиля */
+.rbox .rs-gmh { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.rlook .pv { position: relative; }
+.rlook .pv img { object-position: 50% 50%; }
+.rlook .lk-eye { position: absolute; right: 6px; bottom: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(0,0,0,.62); color: #fff; font-size: 11px; font-weight: 600; cursor: pointer; }
+.rlook .lk-eye:hover { background: rgba(0,0,0,.8); }
+#lookbox { position: fixed; inset: 0; z-index: 950; display: grid; place-items: center; background: rgba(4,8,20,.72); backdrop-filter: blur(8px); }
+#lookbox[hidden] { display: none; }
+#lookbox .lb-in { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; max-width: min(820px, 94vw); border-radius: 20px; background: var(--panel, #141c33); border: 1px solid var(--line); color: var(--text); box-shadow: 0 30px 90px rgba(0,0,0,.5); }
+#lookbox .lb-hd { display: flex; align-items: baseline; gap: 12px; } #lookbox .lb-hd b { font-size: 18px; } #lookbox .lb-hd span { flex: 1; color: var(--muted); font-size: 13px; }
+#lookbox .lb-hd button { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+#lookbox .lb-st { display: flex; gap: 16px; justify-content: center; }
+#lookbox figure { margin: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+#lookbox .lb-fr { position: relative; height: min(62vh, 560px); aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: center / cover no-repeat url(img/look-bg.jpg); }
+#lookbox .lb-fr.full { background: #000; }
+#lookbox .lb-fr iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+#lookbox figcaption { font-size: 12.5px; color: var(--muted); }
+#lookbox .lb-say { margin: 0; font-size: 13.5px; line-height: 1.5; max-width: 640px; }
+#lookbox .lb-bar { display: flex; justify-content: flex-end; } #lookbox .lb-bar .pick { height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: rgba(var(--w),.94); color: var(--on); font-weight: 700; font-size: 14px; }
+.rlook .pv { height: 84px; } .rlook .lk-eye { position: static; align-self: flex-start; margin: 2px 0 0; padding: 0 2px; background: none; color: var(--text); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; border-radius: 0; } .rlook .lk-eye:hover { background: none; opacity: .8; }
+.rlook .pv { height: 74px; }
+/* 12.12: 18 сцен не сплющивают карточки, окно прокручивается */ .sb-grid { align-content: start; grid-auto-rows: max-content; } .sbc .fr { flex: none; }
+/* 12.12 черновой эскиз сразу, метка пока рисуется настоящий */ .sbc .fr img.ov.draft { opacity: .92; } .sbc .drw { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; animation: drwp 1.4s ease-in-out infinite; } @keyframes drwp { 50% { opacity: .55; } }
+/* метка не на лице: в правый верхний угол */ .sbc .drw { left: auto; right: 8px; top: 8px; transform: none; }

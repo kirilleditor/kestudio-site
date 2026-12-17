@@ -10,17 +10,20 @@
   const toParent = (what) => { try { parent.postMessage({ ke: what }, location.origin); } catch (e) {} };
   const A = (id, status, extra) => Object.assign({ id, status }, extra);
   const S = {
-    os: /Mac/.test(navigator.userAgent) ? 'mac' : 'win', version: '0.2.48',
+    os: /Mac/.test(navigator.userAgent) ? 'mac' : 'win', version: '0.2.7', release: 53, verFrom: 46,   // 17.12: выпуск 53 (engine.js version0: 0.2.(n − verFrom))
     apps: [
       A('pr', 'installed', { ext: 1, kind: 'Плагин', name: 'ClodexCut', sub: 'для Premiere Pro', icon: 'Pr', desc: 'Нейропомощник для монтажа: нарезка, зумы, субтитры, музыка', version: '0.1.0' }),
       A('ae', 'installed', { ext: 1, kind: 'Плагин', name: 'ClodexCut', sub: 'для After Effects', icon: 'Ae', desc: 'Полезные инструменты и графика с нейросетью', version: '0.1.0' }),
       A('glow', 'installed', { adobe: 1, kind: 'Плагин', name: 'KE Glow', sub: 'для After Effects', icon: 'Ae', desc: 'Мягкое свечение для текста и графики: радиус и экспозиция' }),
       A('shadow', 'none', { adobe: 1, kind: 'Плагин', name: 'KE Shadow', sub: 'для After Effects', icon: 'Ae', desc: 'Длинная мягкая тень: направление, длина, мягкость' }),
       A('vignette', 'none', { adobe: 1, kind: 'Плагин', name: 'KE Vignette', sub: 'для After Effects', icon: 'Ae', desc: 'Виньетка: форма, мягкий край, цвет и размытие краёв' }),
-      A('script', 'installed', { winOnly: 1, for: 'Windows', kind: 'Программа', name: 'KE Script', sub: 'Сценарии', icon: 'KS', img: 'ke-script.png', dark: true, desc: 'Пишет и правит сценарии роликов вместе с нейросетью' }),
+      A('script', 'installed', { for: /Mac/.test(navigator.userAgent) ? 'Mac' : 'Windows', kind: 'Программа', name: 'KE Script', sub: 'Сценарии', icon: 'KS', img: 'ke-script.png', dark: true, desc: 'Пишет и правит сценарии роликов вместе с нейросетью' }),
       A('snitch', 'none', { kind: 'Программа', name: 'KE Snitch', sub: 'Запрет сети', icon: 'KS', img: 'ke-snitch.png', dark: true, desc: 'Запрещает выбранной программе выходить в интернет напрямую' }),
       A('dictator', 'installed', { winOnly: 1, for: 'Windows', kind: 'Программа', name: 'Dictator', sub: 'Диктовка', icon: 'Di', img: 'dictator.png', dark: true, desc: 'Говоришь голосом, текст сам печатается в любом окне' }),
       A('glassload', 'installed', { kind: 'Программа', name: 'Glassload', sub: 'Загрузчик', icon: 'GL', img: 'glassload.png', dark: true, desc: 'Качает почти всё по ссылке, даже огромные исходники' }),
+      // 17.12 выпуск 49: Blip «Советую» (ссылка на официальный сайт) и Takt «В разработке», как engine.js APPS
+      A('blip', 'link', { link: 1, have: false, kind: 'Программа', for: 'Windows, Mac, iPhone, Android', name: 'Blip', sub: 'Передача файлов', icon: 'Bl', img: 'blip.png', desc: 'Кидает видео с телефона на компьютер и обратно, без сжатия' }),
+      A('takt', 'unavailable', { soon: 1, why: 'В разработке', kind: 'Программа', for: 'Windows', name: 'Takt', sub: 'Монтаж для чайников', icon: 'Tk', img: 'takt.png', dark: true, desc: 'Открыл, закинул видео, получил результат' }),
     ],
     mats: [
       { id: 'mat-skill', cat: 'skill', name: 'Скилл монтажа', sub: 'Для Claude, Codex и Antigravity', desc: 'Нейросеть монтирует ролик: нарезка, субтитры и графика на основе моего опыта', status: 'none', size: 340000 },
@@ -46,7 +49,7 @@
     manual: async () => ({ os: S.os === 'mac' ? 'Mac' : 'Windows', where: S.os === 'mac' ? 'Программа «Терминал»' : 'PowerShell', steps: [] }),
     prompt: async () => ({ ok: true }), copy: async (t) => { try { await navigator.clipboard.writeText(String(t || '')); } catch (e) {} return { ok: true }; },
     getBrain: async () => ({ ok: true }), check: async () => { await wait(700); return { ok: true }; }, studio: async () => ({ ok: true }),
-    link: async (k) => { if (k === 'author') window.open('https://www.instagram.com/kirilleditor/', '_blank', 'noopener'); return { ok: true }; },
+    link: async (k) => { const L = { author: 'https://www.instagram.com/kirilleditor/', blip: 'https://blip.net/download' }; if (L[k]) window.open(L[k], '_blank', 'noopener'); return { ok: true }; },
     win: () => {}, icon: () => {}, bg: () => {}, onSynced: () => {}, onProgress: (fn) => { onProg = fn; },
   };
 

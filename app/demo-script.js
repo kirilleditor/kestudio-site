@@ -212,7 +212,7 @@ ${OLD_END}
     { id: 'b8', section: 'Чёрный список', text: 'Никаких длинных тире, книжных слов и тройных перечислений ради ритма.', locked: false, on: true },
   ]);
 
-  const BRAINS = { claude: { name: 'Claude', model: 'Claude Opus 5.5', ok: true }, codex: { name: 'Codex', model: 'GPT-6.2 Sol', ok: true }, agy: { name: 'Antigravity', model: 'Gemini 4 Neon', ok: true } };
+  const BRAINS = { claude: { name: 'Claude', model: 'Claude Opus 5.5', ok: true }, codex: { name: 'Codex', model: 'GPT-6.3 Astra', ok: true }, agy: { name: 'Antigravity', model: 'Gemini 4 Neon', ok: true } };
   let S, live = {}, timers = [];
   // быстрый прогон ворот (test/tour-gate.js, KE_TOUR_FAST в окне KE Studio): шаг 0,9 с, диктовка и «письмо» сразу
   const fast = () => { try { return !!window.parent.KE_TOUR_FAST; } catch (e) { return false; } };
@@ -320,7 +320,7 @@ ${OLD_END}
   function readySet(d, patch) {
     const p = S.projects.find((x) => x.dir === (d || S.curDir));
     if (!p || !patch || typeof patch !== 'object') return Promise.resolve(false);
-    if (patch.approve === true && !p.approved) p.approved = { rating: 0, status: 'shoot', at: Date.now() };
+    if (patch.approve === true && !p.approved) p.approved = { rating: 0, status: 'review', at: Date.now() };   // 15.12 как в KE Script: первое «Утвердить» = на доработку
     if (patch.approve === false && p.approved) { delete p.approved; return Promise.resolve({ off: true }); }
     if (p.approved) {
       if (Number.isInteger(patch.rating) && patch.rating >= 0 && patch.rating <= 5) p.approved.rating = patch.rating;
@@ -439,6 +439,7 @@ ${OLD_END}
     }),
     exampleOpen: async () => ({ ok: true, dir: 'demo-p1' }),
     ask, askApply,
+    reviewFix: async () => ({ ok: false, why: EN ? 'In the demo the script does not change' : 'В показе сценарий не меняется' }),   // 08.12 KE Script «Поправить» у находки разбора
     pick: none, reveal: none, edit: none, voiceOpen: none, rootOpen: none,
   };
   window.KE_DEMO_RESET = reset;

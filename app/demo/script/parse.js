@@ -127,17 +127,29 @@
     return { kind: 'lesson', name, num: m ? m[1] : '', title: m ? m[2] : title, at: first, meta, note: blocks(note).map(({ a, b, ...x }) => x), chapters, extras };
   }
 
-  const plain = (segs) => segs.map((x) => (x[0] === 't' ? x[1] : plain(x[2]))).join('').replace(/\*\*|`/g, '');
+  const plain = (segs) => segs.map((x) => (x[0] === 't' ? x[1] : plain(x[2]))).join('').replace(/\*\*|`/g, '').replace(/(^|[^*\wа-яё])\*(?![\s*])([^*\n]{1,300}?)(?<![\s*])\*(?![*\wа-яё])/gi, '$1$2');
 
+  // 15.12 «Подсказки для съёмки» в Персонализации: all = всё, voice = только как сказать (пауза, акцент, эмоция), off = ничего.
+  // «Экран», «Вставка» и ремарки про монтаж и камеру = что в кадре. «Твоё» и «Проверь» это не подсказки, их не трогаем
+  const SHOT = /склей|стык|монтаж|наезд|отъезд|зум|крупн|план(?![а-яё])|кадр|экран|вставк|график|титр|субтитр|переход|камер|хромак|\b(cut|zoom|screen|shot|frame|camera|insert|b-?roll|close-?up|caption)/i;
+  const isShot = (t) => SHOT.test(String(t).replace(/(^|\s)(в|на)\s+(камеру|кадр)(?![а-яё])/gi, ' ').replace(/\b(at|into|to) (the )?camera\b/gi, ' '));   // «смотрит в камеру» = как сказать, а не что снять
+  const cueHid = (kind, text, level) => (!level || level === 'all' ? false : kind === 'screen' || kind === 'insert' ? true : kind === 'remark' ? level === 'off' || isShot(text) : false);
+  function trimCues(doc, level) {   // копия без выключенного: для «Скопировать»
+    if (!level || level === 'all') return doc;
+    const seg = (v) => v && v.filter((x) => !(x[0] === 'tag' && cueHid(x[1], plain(x[2]), level)));
+    const bs = (L) => L.filter((b) => !(b.k === 'cue' && cueHid(b.kind, '', level))).map((b) => ({ ...b, ...(b.v ? { v: seg(b.v) } : {}), ...(b.items ? { items: b.items.map(seg) } : {}), ...(b.rows ? { rows: b.rows.map((r) => r.map(seg)) } : {}) })).filter((b) => !b.v || b.v.some((x) => x[0] === 'tag' || x[1].trim()));
+    return doc.kind === 'lesson' ? { ...doc, meta: doc.meta.filter(([k]) => !/^(съёмка|shoot|filming)$/i.test(k)), chapters: doc.chapters.map((c) => ({ ...c, b: bs(c.b) })), extras: [] } : { ...doc, lead: bs(doc.lead), sections: doc.sections.map((s) => ({ ...s, b: bs(s.b) })) };
+  }
   // всё, что ждёт автора: метки «Твоё» и «Проверь» по главам
-  function todos(doc) {
+  function todos(doc, level) {
     const items = [];
     const walk = (segs, ch) => segs.forEach((x) => {
-      if (x[0] !== 'tag') return;
+      if (x[0] !== 'tag' || cueHid(x[1], plain(x[2]), level)) return;   // «впиши своё» внутри выключенной подсказки не ждём
       if (x[1] === 'mine' || x[1] === 'check') items.push({ k: x[1], text: plain(x[2]), ch });
       walk(x[2], ch);
     });
     const scan = (bs, ch) => bs.forEach((b) => {
+      if (b.k === 'cue' && cueHid(b.kind, '', level)) return;
       if (b.k === 'cue') { if (b.kind === 'mine' || b.kind === 'check') items.push({ k: b.kind, text: plain(b.v), ch }); walk(b.v, ch); return; }
       [b.v, ...(b.items || []), ...((b.rows || []).flat())].forEach((s) => s && walk(s, ch));
     });
@@ -153,6 +165,60 @@
     const nl = text.includes('\r\n') ? '\r\n' : '\n', L = text.split(/\r?\n/);
     L.splice(a, b - a + 1, ...(src.trim() ? src.replace(/\s+$/, '').split(/\r?\n/) : []));   // пустой = блок удалён
     return L.join(nl);
+  }
+
+  // 15.12 его слова: «включена только речь, при нажатии на текст… спокойно, экран, вставка показывается… теряется нить»: в «Только речь» поле
+  // правки показывает ровно то, что на экране. Строки файла = видимые слова (t) и промежутки перед ними (g: пробелы, переносы, скрытые пометки).
+  // Он правит слова, пометки остаются в своих промежутках. «Твоё» видно: на экране это пропуск, который надо дописать
+  const WORD = /[.,!?:;…]|[^\s.,!?:;…]+/y;   // знак препинания отдельно: «студио. [ПРОВЕРЬ: …].»
+  function hiddenAt(s, i, cues) {   // cues: скрыты только «Экран» и «Вставка» (вид «Речь и экран»: они на экране отдельными строками)   // конец скрытой пометки, которая начинается в i, иначе 0
+    const a = /[🔴🟡]\s*\[/uy; a.lastIndex = i; const j0 = a.test(s) ? a.lastIndex - 1 : i;
+    if (s[j0] !== '[') return 0;
+    let d = 0, j = j0;
+    for (; j < s.length; j++) { if (s[j] === '[') d++; else if (s[j] === ']' && --d === 0) break; }
+    if (j >= s.length || s[j + 1] === '(') return 0;   // не закрыта или это ссылка
+    const k = TAGS[s.slice(j0 + 1, j).split(':')[0].trim().toUpperCase()];
+    return k === 'mine' || (cues && k !== 'screen' && k !== 'insert') ? 0 : j + 1;
+  }
+  function speechWords(s, cues) {   // -> [{g, tags, t}], последний без t: хвост после текста
+    const out = []; let g = '', tags = [], i = 0;
+    while (i < s.length) {
+      const h = hiddenAt(s, i, cues);
+      if (h) { tags.push(s.slice(i, h)); g += s.slice(i, h); i = h; continue; }
+      if (/\s/.test(s[i])) { g += s[i++]; continue; }
+      WORD.lastIndex = i; let t = (WORD.exec(s) || [s[i]])[0];
+      for (let k = 1; k < t.length; k++) if (hiddenAt(s, i + k, cues)) { t = t.slice(0, k); break; }   // «слово[пауза]»
+      out.push({ g, tags, t }); g = ''; tags = []; i += t.length;
+    }
+    return out.concat({ g, tags, t: '' });
+  }
+  // промежуток глазами читателя: пометок нет, перенос внутри абзаца = пробел (в списке и таблице остаётся), перед знаком препинания пусто
+  const seen = (x, i, rows) => { const b = x.tags.reduce((s, t) => s.replace(t, ''), x.g); return !i || !/\s/.test(b) || (x.tags.length && /^[.,!?:;…]/.test(x.t)) ? '' : rows && /\n/.test(b) ? '\n' : ' '; };
+  const isRows = (s) => kindOf(s.split('\n').find((l) => l.trim()) || '') !== 'p';
+  const speechText = (src, cues) => speechWords(src, cues).filter((x) => x.t).map((x, i) => seen(x, i, isRows(src)) + x.t).join('');
+  function speechMerge(src, text, cues) {   // поле после правки -> строки файла
+    const rows = isRows(src), A = speechWords(src, cues), B = speechWords(String(text).replace(/\r/g, '').trim(), cues), tail = A.pop(); B.pop();
+    let out = '', held = [], lead = null, a = 0, b = 0, was = '=';
+    const put = (tags, y) => { if (tags.length) out += (out && !/\s$/.test(out) ? ' ' : '') + tags.join(' ') + (y.g || !y.t || /^[.,!?:;…]/.test(y.t) ? '' : ' '); out += (out ? y.g : '') + y.t; };
+    const as = (x, i, y, tags) => { if (!tags.length && !y.tags.length && y.g === seen(x, i, rows)) out += x.g + y.t; else put([...tags, ...x.tags, ...y.tags], y); };   // промежуток на экране тот же: берём как в файле
+    for (const [k] of lcs(A.map((x) => x.t), B.map((x) => x.t))) {
+      if (k === '-') { if (was === '=') lead = [A[a], a]; else held.push(...A[a].tags); a++; }   // lead = промежуток перед заменённым местом: достанется первому новому слову
+      else if (k === '+') { const y = B[b++]; if (lead) as(...lead, y, []); else put(y.tags, y); lead = null; }   // сам вписал пометку в скобках: остаётся, где вписал
+      else { as(A[a], a, B[b++], [...(lead ? lead[0].tags : []), ...held]); lead = null; held = []; a++; }
+      was = k;
+    }
+    put([...(lead ? lead[0].tags : []), ...held], { g: '', t: '' });
+    return (out + tail.g).trim();
+  }
+  // текст n-й пометки «Экран» / «Вставка» абзаца; пусто = пометка убрана вместе со своей строкой
+  function cueSet(src, n, text) {
+    for (let i = 0; i < src.length; i++) {
+      const h = hiddenAt(src, i, true); if (!h) continue;
+      if (n--) { i = h - 1; continue; }
+      const t = String(text).replace(/\s+/g, ' ').trim(), old = src.slice(i, h);
+      return (src.slice(0, i) + (t ? old.slice(0, old.indexOf(':') + 1) + ' ' + t + ']' : '') + src.slice(h)).split('\n').filter((l) => l.trim()).join('\n');
+    }
+    return src;
   }
 
   // 04.12 его слова: «после того, как я удалил, время осталось то же самое… автоматический перерасчёт».
@@ -210,6 +276,10 @@
     }
     return L.join(nl);
   }
+
+  // 15.12: сценарий «Готов к съёмке» поправили после утверждения? ok = копия утверждённой версии (_утверждённый.md); её нет (утверждён раньше): по времени файла
+  const flat = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+  const edited = (text, mtime, a, ok) => !!a && (a.status || 'shoot') === 'shoot' && (ok ? flat(ok) !== flat(text) : mtime > (a.at || 0) + 1500);
 
   // сравнение «нейросеть → он»: общая подпоследовательность строк, внутри изменённого куска по словам.
   // -> строки [['=', текст] | ['-', текст] | ['+', текст], …]; время в заголовках глав не сравниваем (оно пересчитывается само)
@@ -288,7 +358,8 @@
   // 06.12 его слова: «нажать «Скопировать» и сразу скопировать весь текст… по блокам разбито… чтобы не каша». Простой текст без разметки md:
   // название, шапка, главы с таймкодом, «Экран» и «Вставка» строкой под абзацем, пустая строка между главами. speech = как «Только речь»
   const TAG_RU = { screen: 'Экран', insert: 'Вставка', mine: 'Твоё', check: 'Проверь' }, TAG_EN = { screen: 'Screen', insert: 'Insert', mine: 'Yours', check: 'Check' };
-  function copyText(doc, speech, en) {
+  function copyText(doc, speech, en, level) {
+    doc = trimCues(doc, level);
     const TAG = en ? TAG_EN : TAG_RU;
     const seg = (segs) => segs.map((x) => (x[0] === 't' ? x[1] : x[1] === 'remark' ? (speech ? '' : '[' + seg(x[2]) + ']')
       : speech && (x[1] === 'screen' || x[1] === 'insert') ? '' : '[' + TAG[x[1]] + ': ' + seg(x[2]) + ']')).join('').replace(/\*\*|`/g, '');
@@ -305,6 +376,12 @@
     return out.filter(Boolean).join('\n\n') + '\n';
   }
 
-  const api = { inline, blocks, parse, plain, todos, srcOf, replaceLines, retime, spoken, diff, diffStats, lessonsOf, copyText };
+  // просмотры, как их пишут люди: «12 500», «12,5к», «1.2M», «3 млн»
+  function viewsOf(t) {
+    const m = String(t || '').toLowerCase().replace(/(\d)[\s\u00a0](?=\d{3}(?!\d))/g, '$1').match(/(\d+(?:[.,]\d+)?)\s*(млн|m|м|тыс|k|к)?/); if (!m) return null;
+    const u = m[2], big = !u && /^\d{1,3}([.,]\d{3})+$/.test(m[1]);   // «12.500» без буквы = двенадцать тысяч
+    return Math.round((big ? +m[1].replace(/[.,]/g, '') : parseFloat(m[1].replace(',', '.'))) * (u ? (/^(млн|m|м)$/.test(u) ? 1e6 : 1e3) : 1));
+  }
+  const api = { viewsOf, inline, blocks, parse, plain, todos, isShot, cueHid, trimCues, srcOf, replaceLines, speechText, speechMerge, cueSet, edited, retime, spoken, diff, diffStats, lessonsOf, copyText };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KEParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);

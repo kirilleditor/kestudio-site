@@ -119,15 +119,14 @@ function findCodex() {
     }
     return null;
   }
-  const root = path.join(process.env.LOCALAPPDATA || '', 'OpenAI', 'Codex', 'bin');   // ставится вместе с Codex Desktop
+  // 12.12 его: «запускатель использует старый Codex 0.167, а Astra появилась позже, приложение обновилось до 0.177.1».
+  // Приложение Codex из Магазина Windows держит свежий codex.exe в WindowsApps, а в LOCALAPPDATA остаётся старый: берём самый новый файл из всех
+  const root = path.join(process.env.LOCALAPPDATA || '', 'OpenAI', 'Codex', 'bin'), store = path.join(process.env.ProgramFiles || 'C:\\Program Files', 'WindowsApps');
+  const cands = [];
+  try { for (const d of fs.readdirSync(root)) cands.push(path.join(root, d, 'codex.exe')); } catch (e) {}
+  try { for (const d of fs.readdirSync(store)) if (/^OpenAI\.Codex_/.test(d)) cands.push(path.join(store, d, 'app', 'resources', 'codex.exe')); } catch (e) {}
   let best = null;
-  try {
-    for (const d of fs.readdirSync(root)) {
-      const exe = path.join(root, d, 'codex.exe');
-      const t = fs.existsSync(exe) && fs.statSync(exe).mtimeMs;
-      if (t && (!best || t > best.t)) best = { exe, t };
-    }
-  } catch (e) {}
+  for (const exe of cands) { let t = 0; try { t = fs.statSync(exe).mtimeMs; } catch (e) {} if (t && (!best || t > best.t)) best = { exe, t }; }
   // 17.11: Codex, поставленный официальным установщиком без программы Codex Desktop (KE Studio «Поставить»)
   return best ? best.exe : first([path.join(os.homedir(), '.codex', 'bin', 'codex.exe'), path.join(os.homedir(), '.local', 'bin', 'codex.exe')]) || which('codex');
 }
@@ -146,7 +145,7 @@ function findNode() {
 // Убить процесс со всеми дочерними (claude → его MCP-node, python → ffmpeg)
 function killTree(pid) {
   if (!pid) return;
-  if (!MAC) { execFile('taskkill', ['/pid', String(pid), '/T', '/F'], () => {}); return; }
+  if (!MAC) { execFile('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true }, () => {}); return; }   // 08.12: в панели (CEP) без него мелькала консоль
   // 26.11 полная проверка Codex Е8: pkill -P гасил только детей, внуки (python → ffmpeg) жили дальше. Собираем всё дерево, гасим целиком
   const all = [pid];
   for (let i = 0; i < all.length && i < 200; i++) try { all.push(...require('child_process').execFileSync('pgrep', ['-P', String(all[i])], { encoding: 'utf8', timeout: 2000 }).split('\n').filter(Boolean).map(Number)); } catch (e) {}
@@ -177,12 +176,16 @@ function treeKill(kid) {
   kid.kill = (sig) => { if (kid.exitCode === null && kid.signalCode === null && kid.pid) { killTree(kid.pid); return true; } return own(sig); };
   return kid;
 }
+// 08.12 «ни одной консоли у людей»: окно скрыто по умолчанию, даже если вызывающий забыл windowsHide
+const hid = (o) => Object.assign({ windowsHide: true }, o);
 function ffSpawn(name, args, options) {
+  options = hid(options);
   const c = viaCmd(name, args);
   return c ? treeKill(require('child_process').spawn(c[0], c[1], Object.assign({}, options, { windowsVerbatimArguments: true }))) : require('child_process').spawn(name, args, options);
 }
 function ffExecFile(name, args, options, callback) {
   if (typeof options === 'function') { callback = options; options = {}; }
+  options = hid(options);
   const c = viaCmd(name, args);
   return c ? treeKill(execFile(c[0], c[1], Object.assign({}, options, { windowsVerbatimArguments: true }), callback)) : execFile(name, args, options, callback);
 }
@@ -221,11 +224,12 @@ function protectedCommand(program, args) {
 }
 function spawnProtected(program, args, options) {
   const target = protectedCommand(program, args);
-  return require('child_process').spawn(target.program, target.args, options);
+  return require('child_process').spawn(target.program, target.args, hid(options));
 }
 function execFileProtected(program, args, options, callback) {
   const target = protectedCommand(program, args);
-  return execFile(target.program, target.args, options, callback);
+  if (typeof options === 'function') { callback = options; options = {}; }
+  return execFile(target.program, target.args, hid(options), callback);
 }
 // ---- Обрыв связи нейросети (17.11, его снимок с Mac: шесть красных плашек «Reconnecting… workspace routing discovery failed»,
 // «error sending request for url (https://chatgpt.com/…)»). Вместо сырых ошибок панель пишет одну человеческую строку,
@@ -293,6 +297,31 @@ function agyEnv(base) {
   if (px && !env.HTTPS_PROXY && !env.https_proxy) { env.HTTPS_PROXY = env.HTTP_PROXY = px; env.NO_PROXY = env.NO_PROXY || '127.0.0.1,localhost,::1'; }
   return env;
 }
+// 08.12 замер: agy -p поднимает ВСЕ личные хуки человека (~/.gemini/config/plugins/*/hooks.json) и все его MCP-серверы
+// (у монтажёра ~8), запрет mcp(*) запуск не отменяет; флага нет (--settings отвергает enabledPlugins, hooks, plugins).
+// Своя домашняя папка для agy: 0 хуков, 0 чужих MCP, вход живёт (он в диспетчере учётных данных Windows, не в папке).
+// Наш MCP получает настоящую домашнюю папку в env своего mcp_config (agyRealHome). Окружение agy для Python, ffmpeg и моделей не трогаем.
+// shortcut: только Windows; на Mac вход в Связке ключей и подмену HOME не проверяли, там пока как было
+function agyHome(base) {
+  const env = Object.assign({}, base || process.env);
+  if (MAC) return env;
+  const home = path.join(os.homedir(), '.clodexcut', 'agy-home');
+  try { fs.mkdirSync(home, { recursive: true }); } catch (e) { return env; }
+  env.KE_REAL_HOME = os.homedir(); env.USERPROFILE = env.HOME = home;
+  return env;
+}
+const agyRealHome = () => (MAC ? {} : { USERPROFILE: os.homedir(), HOME: os.homedir() });
+// 08.12: Claude с --setting-sources project не читает ~/.claude/settings.json (там хуки и плагины человека), но и его env оттуда:
+// прокси VPN, свой шлюз, Bedrock/Vertex. Их переносим в окружение сами, только сеть и провайдера (плагины CLAUDE_CODE_PLUGIN_DIRS нет)
+const CLAUDE_ENV_KEEP = /^(https?_proxy|all_proxy|no_proxy|NODE_USE_ENV_PROXY|NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|ANTHROPIC_\w+|AWS_\w+|CLOUD_ML_REGION|VERTEX_REGION\w*|CLAUDE_CODE_(OAUTH_TOKEN|USE_BEDROCK|USE_VERTEX|SKIP_BEDROCK_AUTH|SKIP_VERTEX_AUTH|GIT_BASH_PATH|MAX_OUTPUT_TOKENS))$/i;
+function claudeEnv(base) {
+  const env = Object.assign({}, base || process.env);
+  try {
+    const e = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude', 'settings.json'), 'utf8')).env || {};
+    for (const [k, v] of Object.entries(e)) if (CLAUDE_ENV_KEEP.test(k) && typeof v === 'string' && env[k] === undefined) env[k] = v;
+  } catch (e) {}
+  return brainEnv(env);
+}
 // agy без сети не пишет «connection», а падает так: считаем это обрывом связи (netReport)
 const agyNet = (t) => /plan model not specified|timeout waiting for cascade/i.test(String(t || ''));
 // 29.11 аудит Codex А-W3: отчёт человек может переслать автору. Без личного: домашняя папка и имя учётки, ключи и токены,
@@ -329,4 +358,4 @@ async function netReport(brain, exe, errText) {
   return { line, file, ok: p.ok };
 }
 
-module.exports = { brainEnv, winProxy, scrub, netTrouble, netReport, probe, spawnProtected, execFileProtected, ffSpawn, ffExecFile, MAC, PYTHON: findPython() || (MAC ? 'python3' : 'python'), findPython, which, findClaude, findCodex, findAgy, agyProxy, agyEnv, agyNet, findNode, killTree, openFile, brainDir };
+module.exports = { brainEnv, claudeEnv, agyHome, agyRealHome, winProxy, scrub, netTrouble, netReport, probe, spawnProtected, execFileProtected, ffSpawn, ffExecFile, MAC, PYTHON: findPython() || (MAC ? 'python3' : 'python'), findPython, which, findClaude, findCodex, findAgy, agyProxy, agyEnv, agyNet, findNode, killTree, openFile, brainDir };

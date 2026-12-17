@@ -12,6 +12,7 @@ const DEMO = {
     { id: 'shadow', adobe: 1, kind: 'Плагин', name: 'KE Shadow', sub: 'для After Effects', icon: 'Ae', desc: 'Длинная мягкая тень: направление, длина, мягкость', status: 'none' },
     { id: 'vignette', adobe: 1, kind: 'Плагин', name: 'KE Vignette', sub: 'для After Effects', icon: 'Ae', desc: 'Виньетка: форма, мягкий край, цвет и размытие краёв', status: 'none' },
     { id: 'glassload', kind: 'Программа', name: 'Glassload', sub: 'Загрузчик', img: 'glassload.png', icon: 'GL', dark: true, desc: 'Качает почти всё по ссылке, даже огромные исходники', status: 'unavailable', why: 'Нет в этой сборке' },
+    { id: 'blip', kind: 'Программа', name: 'Blip', sub: 'Передача файлов', img: 'blip.png', icon: 'Bl', desc: 'Кидает видео с телефона на компьютер и обратно, без сжатия', status: 'link' },
   ],
   setup: { claude: { found: true, logged: true, path: '~/.local/bin/claude' }, antigravity: { found: false }, codex: { found: false }, node: { found: true }, python: { found: true }, ffmpeg: { found: false },
     pkgs: { checked: true, miss: ['mediapipe'] }, whisper: { found: false }, fonts: { available: 46, installed: 46 }, remotion: { found: false },
@@ -27,7 +28,7 @@ const A = window.api || {
   key: async () => ({ ok: false, why: 'Ключ не подходит' }), login: async () => ({ ok: true }), howTo: async () => ({}), fonts: async () => ({ ok: true }), freeFonts: async () => { DEMO.setup.freeFonts.missing = 0; return { ok: true, note: 'Бесплатные шрифты поставлены: 3. Перезапусти Premiere и After Effects' }; },
   clean: async () => ({ ok: true }), mat: async () => ({ ok: true }), tools: async () => ({ ok: true }), onProgress: () => {}, onSynced: () => {}, win: () => {},
   manual: async () => ({ os: 'Mac', where: 'Программа «Терминал»', steps: [{ t: 'Node.js, Python 3.11, ffmpeg', cmd: 'brew install node python@3.11 ffmpeg', note: 'Проверка: node --version' }] }),
-  prompt: async () => ({ ok: true }), copy: async () => ({ ok: true }), getBrain: async () => ({ ok: true }), studio: async () => ({ ok: true }), link: async () => ({ ok: true }),
+  prompt: async () => ({ ok: true }), copy: async () => ({ ok: true }), getBrain: async () => ({ ok: true }), job: async () => ({ state: 'none' }), loginCode: async () => ({ ok: true }), loginOpen: async () => ({ ok: true }), toolsAi: async () => ({ ok: true }), studio: async () => ({ ok: true }), link: async () => ({ ok: true }),
   check: async () => { await new Promise((r) => setTimeout(r, 900)); return { ok: false, why: 'Нет связи с Claude: программа не достаёт до api.anthropic.com. Включи VPN и нажми ещё раз' }; },
 };
 
@@ -57,6 +58,13 @@ function drawApps() {
       : st === 'unavailable' ? `<span class="state off">${esc(a.why || 'Недоступно')}</span>` : `<span class="state off">Не установлено${a.size ? ' · ' + mb(a.size) : ''}</span>`;
     const lock = a.locked && (st === 'none' || st === 'update' || st === 'installed');   // 23.11: ClodexCut без ключа не скачать, только смотреть предпоказ
     const main = lock ? '' : st === 'update' ? 'Обновить' : st === 'none' ? 'Установить' : '';
+    // 08.12 чужая программа (Blip): метка «Советую», «Скачать» открывает её официальный сайт (main.js LINKS)
+    if (st === 'link') return `<article class="card" data-id="${esc(a.id)}" tabindex="0" role="button" aria-label="${esc(a.name + ' ' + (a.sub || ''))}">
+      <div class="head"><div class="app-ic">${a.img ? `<img src="${esc(a.img)}" alt="">` : esc(a.icon)}</div><div class="names"><h3>${esc(a.name)}</h3><div class="for">${esc(a.sub || '')}</div></div></div>
+      <p>${esc(a.desc)}</p>
+      <div class="act">${a.have ? '<span class="state ok"><i></i>Установлено</span><div class="btns"><button class="btn" data-act="run">Открыть</button></div>' : '<span class="state rec"><i></i>Советую</span><div class="btns"><button class="btn" data-act="site" title="Откроется официальный сайт Blip">Скачать</button></div>'}</div>
+      <div class="msg"></div>
+    </article>`;
     const rm = st === 'installed' || st === 'update' ? `<button class="icon-x" data-act="remove" title="Удалить" aria-label="Удалить">${ICON_X}</button>` : '';
     // 16.11 его слова: «чтобы иконки отличались… навожусь на KE Glow и на KE Shadow и уже визуально понимаю, за что они отвечают»:
     // у эффектов свой значок-картинка (светящаяся точка, предмет с длинной тенью), при наведении на карточку он оживает; «Ae» уходит в уголок
@@ -219,21 +227,50 @@ function look() {
 // пока скрипт в терминале работает (метка toolsRun), сказать, что ждать можно и где отвечать; по концу список обновляется сам
 let TRUN = { state: 'none' }, trunT = 0;
 function toolsHint(s) {
-  if (TRUN.state === 'run') return `<p class="t-hint run"><span class="t-spin"></span>${esc('Идёт установка в терминале. Если он ждёт пароль или ответ «y», ответь там. Модель качается долго, бывает до часа')}</p>`;
-  if (TRUN.state === 'fail') return `<p class="t-hint bad">${esc('Не получилось: ' + (TRUN.bad || '?') + '. Нажми «Нейросетью» ещё раз')}</p>`;
+  // 08.12 Windows: ставится скрыто (engine.js hidden), шаг виден здесь; сбой = кнопка «Разобраться с нейросетью» (её окно, toolsAi)
+  if (TRUN.state === 'run') return `<p class="t-hint run"><span class="t-spin"></span>${esc(TRUN.hidden ? 'Ставлю: ' + (TRUN.line || 'готовлю шаги') + '. Модель качается долго, бывает до часа' : 'Идёт установка в терминале. Если он ждёт пароль или ответ «y», ответь там. Модель качается долго, бывает до часа')}</p>`;
+  if (TRUN.state === 'fail') return `<p class="t-hint bad">${esc('Не получилось: ' + (TRUN.bad || '?') + '. Нажми «Нейросетью» ещё раз')}${S.os !== 'mac' && ['claude', 'antigravity', 'codex'].some((k) => s[k] && s[k].found) ? ` <button class="link" data-act="tools-ai">${esc('Разобраться с нейросетью')}</button>` : ''}</p>`;
   // куски отдельными span: i18n.js переводит текст узла целиком
-  return `<p class="t-hint"><span>${esc(S.os === 'mac' ? 'Откроется Терминал и поставит инструменты для панелей. Mac может попросить пароль администратора' : 'Откроется окно команд и поставит инструменты для панелей. Windows может спросить разрешение')}</span>${s.whisper && s.whisper.found ? '' : '<span>. </span><span>' + esc('Модель для распознавания речи займёт около 3 ГБ') + '</span>'}</p>`;
+  return `<p class="t-hint"><span>${esc(S.os === 'mac' ? 'Откроется Терминал и поставит инструменты для панелей. Mac может попросить пароль администратора' : 'Поставлю инструменты для панелей сам, без окон: ход будет виден здесь. Windows может спросить разрешение')}</span>${s.whisper && s.whisper.found ? '' : '<span>. </span><span>' + esc('Модель для распознавания речи займёт около 3 ГБ') + '</span>'}</p>`;
 }
 function watchTools() {
   if (trunT || !A.toolsRun) return;
   trunT = setInterval(async () => {
     let r; try { r = await A.toolsRun(); } catch (e) { return; }
-    if (r.state === 'run') return;
+    if (r.state === 'run') { if (r.line !== TRUN.line) { TRUN = r; drawSetup(); } return; }
     clearInterval(trunT); trunT = 0; TRUN = r.state === 'fail' ? r : { state: 'none' };
     await refresh(true);
     const st = S.setup || {}, pk = st.pkgs || {};
     if (r.state === 'ok') say([st.node, st.python, st.ffmpeg, st.whisper, st.remotion].every((x) => x && x.found) && pk.checked && !pk.miss.length ? 'Все 6 инструментов готовы' : '');
   }, 5000);
+}
+// 08.12 «ни одной консоли у людей»: установка и вход Claude Code и Codex идут скрыто (engine.js hidden), ход и ошибка здесь.
+// Вход: claude/codex сами открывают браузер и ждут; браузер не открылся = ссылка ещё раз, Claude дал код вместо возврата = поле для кода
+const BNAME = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Antigravity' };
+const JOBT = {};
+function watchJob(name, onEnd) {
+  clearInterval(JOBT[name]);
+  JOBT[name] = setInterval(async () => {
+    let r; try { r = await A.job(name); } catch (e) { return; }
+    if (r.state === 'run') return;
+    clearInterval(JOBT[name]); delete JOBT[name];
+    if (r.state === 'terminal') return say('Этот вход идёт только в окне: открыл его, войди там');
+    if (r.state === 'stopped') return;   // сами погасили (второе «Войти»): новое задание скажет своё
+    onEnd(r);
+  }, 1500);
+}
+const jobErr = (j) => (j.tail || []).slice(-3).map((x) => T(x)).join(' · ') || T('без подробностей');
+async function loginGo(what) {
+  const r = await A.login(what);
+  if (!r || !r.job) { if (r && r.ok === false) say(r.why, true); return; }
+  const nm = BNAME[what] || 'Claude Code';
+  say(`Открыл браузер: войди в ${nm} там. Когда войдёшь, здесь всё обновится само`);
+  loginHelp(what);
+  watchJob(r.job, async (j) => { await refresh(true); say(j.state === 'ok' ? `${nm}: вход есть` : `Вход не получился: ${jobErr(j)}`, j.state !== 'ok'); });
+}
+function loginHelp(what) {
+  $('setupMsg').insertAdjacentHTML('beforeend', `<span class="lg-help"><button class="link" data-act="login-open:${what}">${esc('Браузер не открылся? Открыть ещё раз')}</button>`
+    + (what === 'claude' ? `<span class="lg-code"><input id="lgCode" spellcheck="false" placeholder="${esc('Браузер показал код? Вставь его сюда')}"><button class="link" data-act="login-code:claude">${esc('Отправить')}</button></span>` : '') + '<span id="lgErr" class="lg-err"></span></span>');
 }
 // 24.11 его слова: «мои шрифты нужно положить внутрь инструментов»: подраздел под списком инструментов, в общий счёт не входит.
 // 30.11 его слова: «написать все шрифты, которые используются… маленькая кнопочка „Установить все бесплатные“… чтобы не мешала дизайну»:
@@ -333,8 +370,9 @@ function drawSetup() {
 
 // Сводка обновлений (17.11, его слова: «сводка обновлений… мы поправили… добавили функцию такую-то»). Записи в news.js, номер = последнее
 // число версии. Окно тихое: показывается само один раз после обновления, в остальное время по ссылке «что нового» в «Настройке»
-const verN = () => +String(S && S.version || '').split('.').pop() || 0;
-const verOf = (n) => (n <= 45 ? '0.1.' + n : String(S.version).split('.').slice(0, -1).concat(n).join('.'));   // 07.12: с выпуска 46 версия 0.2, прежние выпуски были 0.1.n
+// 08.12 (его «Сейчас 0.2.3»): номер выпуска n приходит отдельно (state.release), на экране версия внутри 0.2: выпуск 46 = 0.2.0, 49 = 0.2.3
+const verN = () => +(S && S.release) || +String(S && S.version || '').split('.').pop() || 0;
+const verOf = (n) => (n <= 45 ? '0.1.' + n : String(S.version).split('.').slice(0, -1).concat(S.verFrom && n >= S.verFrom ? n - S.verFrom : n).join('.'));   // 07.12: с выпуска 46 версия 0.2, прежние выпуски были 0.1.n
 const newsFor = () => (window.NEWS || []).filter((x) => x.n <= verN());
 function showNews() {
   const list = newsFor(); if (!list.length) return;
@@ -423,6 +461,9 @@ document.addEventListener('click', async (e) => {
   if (act === 'hub-make' || act === 'hub-later') { const r = await A.hub(act === 'hub-make' ? 'make' : 'later'); if (r && !r.ok) { $('hubPath').textContent = errText(r.why); return; } $('helloBox').hidden = true; return refresh(); }
   if (act === 'hub-pick') { const r = await A.hub('pick'); if (r && r.ok) { $('hubPath').textContent = r.dir; refresh(); } else if (r && r.why) say(r.why, true); return; }
   if (act === 'hub-open') { const r = await A.hub('open'); if (r && !r.ok) say(r.why, true); return refresh(); }
+  if (act === 'site' && card) { const r = await A.link(card.dataset.id).catch(() => ({ ok: false })); if (msg) { msg.textContent = r && r.ok ? 'Открыл сайт в браузере' : 'Сайт не открылся: проверь браузер по умолчанию'; msg.className = 'msg' + (r && r.ok ? '' : ' err');
+    const was = msg.textContent; setTimeout(() => { if (msg.isConnected && msg.textContent === was) msg.textContent = ''; }, 5000); } lastAuto = 0; return; }   // вернулся из браузера и Store: сразу видно «Установлено»
+  if (act === 'run' && card) { const r = await A.linkOpen(card.dataset.id).catch((err) => ({ ok: false, why: err.message })); if (!r.ok) { if (msg) { msg.textContent = errText(r.why); msg.className = 'msg err'; } refresh(); } return; }
   if (card && card.dataset.mat) {   // 01.12 «Материалы»: «Скачать» / «Обновить» качает бот по ключу, «Открыть» = папка в Загрузках
     const id = card.dataset.id, put = (r, ok) => { const m = document.querySelector(`.card[data-id="${id}"] .msg`); if (!m) return; if (r.ok) m.textContent = ok; else m.innerHTML = errHtml(r.why); m.className = 'msg' + (r.ok ? '' : ' err');
       if (r.ok) setTimeout(() => { if (m.isConnected && m.textContent === ok) m.textContent = ''; }, 5000); };
@@ -451,8 +492,9 @@ document.addEventListener('click', async (e) => {
   if (act === 'fonts') { t.disabled = true; await A.fonts(); return refresh(); }
   if (act === 'free-fonts') { t.disabled = true; const r = await A.freeFonts(); say(r.ok ? r.note : r.why, !r.ok); return refresh(); }
   // 23.11: установка уже идёт: второй терминал параллельно (два Homebrew) только с явного «да»; «да» = и выход, если терминал бросили (метка висит до 4 ч)
-  if (act === 'tools' && TRUN.state === 'run' && !confirm(T('Установка уже идёт в терминале. Начать заново? Если терминал закрыт, нажми «ОК»'))) return;
-  if (act === 'tools') { const r = await A.tools(LANG); if (r && !r.ok) say(r.why, true); else { say('Открыл терминал: ставлю всё по шагам. Спросит пароль от компьютера или разрешение: подтверди сам. Когда закончит, список обновится сам'); TRUN = { state: 'run' }; drawSetup(); watchTools(); } return; }
+  if (act === 'tools' && TRUN.state === 'run' && !confirm(T(S.os === 'mac' ? 'Установка уже идёт в терминале. Начать заново? Если терминал закрыт, нажми «ОК»' : 'Установка уже идёт. Начать заново?'))) return;
+  if (act === 'tools') { const r = await A.tools(LANG, TRUN.state === 'run'); if (r && !r.ok) say(r.why, true); else { say(S.os === 'mac' ? 'Открыл терминал: ставлю всё по шагам. Спросит пароль от компьютера или разрешение: подтверди сам. Когда закончит, список обновится сам' : 'Ставлю всё по шагам, без окон: ход виден здесь. Windows может спросить разрешение: подтверди. Когда закончит, список обновится сам'); TRUN = { state: 'run', hidden: S.os !== 'mac' }; drawSetup(); watchTools(); } return; }
+  if (act === 'tools-ai') { const r = await A.toolsAi(LANG); return say(r && r.ok === false ? r.why : 'Открыл окно нейросети: она разберётся с упавшими шагами и спросит разрешение на команды. Отвечай ей там', r && r.ok === false); }
   if (act === 'prompt') { await A.prompt(LANG); return say('Промпт скопирован. Вставь его в свою нейросеть (Claude, ChatGPT, Codex, любую): она поставит всё сама или проведёт по шагам'); }
   if (act === 'manual') return showManual();
   if (act === 'manual-close') { $('manBox').hidden = true; return; }
@@ -482,9 +524,17 @@ document.addEventListener('click', async (e) => {
     return;
   }
   const [k, what] = act.split(':');
-  if (k === 'login') return A.login(what);
+  if (k === 'login') return loginGo(what);
+  if (k === 'login-open') { const r = await A.loginOpen(what); if (r && r.ok === false) { const e = $('lgErr'); if (e) e.textContent = T('Ссылки ещё нет: подожди пару секунд и нажми ещё раз'); } return; }
+  if (k === 'login-code') { const r = await A.loginCode(what, ($('lgCode') || {}).value); if (r && r.ok === false) { const e = $('lgErr'); if (e) e.textContent = T(r.why); } else { const h = document.querySelector('.lg-help'); if (h) h.remove(); } return; }
   if (k === 'how') return A.howTo(what);
-  if (k === 'get') { const r = await A.getBrain(what, LANG); return say(r && r.ok === false ? r.why : r && r.open ? 'Открыл официальную страницу установки' : 'Открыл терминал с официальным установщиком. Когда закончит, нажми «Проверить обновления»', r && r.ok === false); }
+  if (k === 'get') {
+    const r = await A.getBrain(what, LANG);
+    if (!r || !r.job) return say(r && r.ok === false ? r.why : r && r.open ? 'Открыл официальную страницу установки' : 'Открыл терминал с официальным установщиком. Когда закончит, нажми «Проверить обновления»', r && r.ok === false);
+    const nm = BNAME[what] || 'Claude Code'; t.disabled = true; t.textContent = T('Ставлю…');
+    say(`Ставлю ${nm}. Скачивание идёт 1-3 минуты, окно не нужно. Windows может спросить разрешение: подтверди`);
+    return watchJob(r.job, async (j) => { await refresh(true); say(j.state === 'ok' ? `${nm} поставлен. Теперь нажми «Войти»` : `Не поставилось: ${jobErr(j)}. Пришли это в поддержку: Telegram @KEPrivateBot, команда /support`, j.state !== 'ok'); });
+  }
   if (k === 'check') {
     // настоящий короткий вопрос нейросети: до 2 минут
     const nm = { codex: 'Codex', antigravity: 'Antigravity' }[what] || 'Claude Code';

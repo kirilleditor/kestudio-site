@@ -1258,10 +1258,10 @@ const QUIET_MODEL = 'claude-opus-5-5';
 const PANEL_EFFORT = 'high';
 
 // Мозг панели (монтажёр, 22.10.2026): кончились недельные лимиты Claude → Codex. Кнопки, промпты и MCP Premiere те же.
-// 23.10: Sol вместо Astra — живой тест 5 роликов проект: качество то же (лишнее 14,6/потеряно 3,5 с против 15,4/3,8),
-// лимит 7% окна 5 ч против 31%, медленнее (12:23 против 10:12)
-const CODEX_MODEL = 'gpt-6.2-sol';   // 26.11 монтажёр: «Opus High, либо GPT Sol 6.2»
-const CODEX_LABEL = /sol/.test(CODEX_MODEL) ? 'Sol' : 'Astra';
+// 15.12 монтажёр: «до сих пор модель стоит Sol, хотя нужно поставить Astra 6.3». Нет её на тарифе = codexNoModel, модель по умолчанию.
+// Расход: на стенде 23.10 прежняя Astra брала 31% окна 5 ч против 7% у Sol при том же качестве
+const CODEX_MODEL = 'gpt-6.3-astra';
+const CODEX_LABEL = 'Astra';
 let engine = 'claude';
 try { engine = localStorage.getItem('chk.engine') || 'claude'; } catch (e) {}
 if (!['claude', 'agy', 'codex'].includes(engine)) engine = 'claude';
@@ -1271,6 +1271,7 @@ if (!['claude', 'agy', 'codex'].includes(engine)) engine = 'claude';
 // MCP Premiere — через -c, без правки config.toml; вызовы инструментов проходят без подтверждений (проверено 22.10).
 function codexArgs(nodeExe, noEs) {   // noEs: кнопка, не чат = без premiere_extendscript (как --disallowedTools у Claude)
   const a = ['--json', '--skip-git-repo-check', '--ignore-user-config', ...(codexNoModel ? [] : ['-m', CODEX_MODEL]),
+    ...(PLAT.MAC ? [] : ['-c', 'windows.sandbox="unelevated"']),   // 15.12: без него Codex 0.177+ на Windows отклоняет любую команду, даже чтение файла; запись остаётся закрытой
     '-c', 'model_reasoning_effort="high"', '-c', 'sandbox_mode="read-only"'];
   // не урезать: без AGENTS.md и списка навыков (project_doc_max_bytes=0, skills.include_instructions=false) −23% токенов,
   // но Astra на стенде 23.10 дважды взял в C0059 ранние дубли (потеряно 14 и 5 с против 0) — см. bench CODEX_SLIM
@@ -1326,7 +1327,7 @@ const AGY_MODEL = 'gemini-4-neon-high';
 let agyNoModel = false;
 const AGY_NOMODEL_RE = /invalid model selection|not recognized as a known model/i;
 const AGY_NOMODEL_HINT = 'Gemini 4 Neon нет в твоём аккаунте Antigravity: дальше беру модель из его настроек. Отправь ещё раз.';
-// 03.12 аудит: Opus 5.5 и GPT-6.2 Sol есть не на каждом тарифе. Нет модели = дальше модель по умолчанию его аккаунта (как у agy)
+// 03.12 аудит: Opus 5.5 и GPT-6.3 Astra есть не на каждом тарифе. Нет модели = дальше модель по умолчанию его аккаунта (как у agy)
 let claudeNoModel = false, codexNoModel = false;
 const NOMODEL_RE = /model[^\n]{0,80}(not (available|found|supported)|does not exist|isn.t available|no access|not allowed)|model_not_found|invalid model|unknown model|does not have access to (the )?model|not_found_error[^\n]{0,80}model|issue with the selected model/i;
 const NOMODEL_HINT = 'Этой модели нет в твоём тарифе: дальше беру модель по умолчанию твоего аккаунта. Отправь ещё раз.';
@@ -1336,7 +1337,7 @@ function agyDir(nodeExe, noEs) {
   const cfg = path.join(dir, '.agents', 'mcp_config.json');
   if (!nodeExe) { try { fs.unlinkSync(cfg); } catch (e) {} return dir; }   // тихий ИИ без инструментов
   fs.writeFileSync(cfg, JSON.stringify({ mcpServers: { [AGY_SRV]: { command: nodeExe, args: [MCP_SCRIPT], timeoutSeconds: 4200,
-    env: { CHK_PORT: String(PORT), CHK_TOKEN: TOKEN, CHK_ENGINE: 'agy', CHK_NO_ES: noEs ? '1' : '0' } } } }), { mode: 0o600 });
+    env: { CHK_PORT: String(PORT), CHK_TOKEN: TOKEN, CHK_ENGINE: 'agy', CHK_NO_ES: noEs ? '1' : '0', ...PLAT.agyRealHome() } } } }), { mode: 0o600 });
   try { fs.chmodSync(cfg, 0o600); } catch (e) {}   // токен моста только своему пользователю, как chernovik-mcp.json
   return dir;
 }
@@ -1384,7 +1385,7 @@ function handleAgyEvent(ev, state) {
 const ENGINES = ['claude', 'agy', 'codex'];   // по кругу в ≡ → «Мозг», порядок как в KE Studio (его слова 01.12)
 const ENG_NAME = { claude: 'Claude', agy: 'Antigravity', codex: 'Codex' };
 const ENG_MODEL = { claude: 'Opus', agy: AGY_LABEL, codex: CODEX_LABEL };   // коротко, в плитке шапки
-const ENG_FULL = { claude: 'Opus 5.5', agy: 'Gemini 4 Neon', codex: /sol/.test(CODEX_MODEL) ? 'GPT-6.2 Sol' : 'GPT-6.2 Astra' };   // полностью, в меню «Мозг»
+const ENG_FULL = { claude: 'Opus 5.5', agy: 'Gemini 4 Neon', codex: 'GPT-6.3 Astra' };   // полностью, в меню «Мозг»
 function engineExe() { return engine === 'codex' ? findCodex() : engine === 'agy' ? PLAT.findAgy() : findClaude(); }
 const NO_EXE = { claude: 'Не нашёл Claude Code (claude.exe) на компьютере.', codex: 'Не нашёл Codex (codex.exe) на компьютере.',
   agy: 'Не нашёл Antigravity (agy) на компьютере. Если он уже стоял, подожди минуту и повтори. Не помогло: поставь его в KE Studio → «Настройка».' };
@@ -1434,7 +1435,9 @@ const quietKids = new Set();
 // его из кэша (~10% цены). Проверено 10.10.2026 на 9 секвенциях: находки те же, вход 68k почти весь из кэша.
 // Запуск Claude без лишнего из второго мозга: AGENTS.md, оглавление памяти Claude и плагин Ponytail в монтаже — шум
 // (23.10.2026: базовый контекст запроса 17k → 3,3k токенов). Правила панель даёт сама — SYSTEM_PROMPT и MCP.
-const LEAN_ARGS = ['--settings', JSON.stringify({ enabledPlugins: { 'ponytail@ponytail': false } })];
+// 08.12: --setting-sources project = без ~/.claude/settings.json человека (его хуки срабатывали в панели); прокси и провайдера оттуда
+// переносит PLAT.claudeEnv. Проектные настройки = папка правил панели (WORKDIR), там хуков нет
+const LEAN_ARGS = ['--setting-sources', 'project', '--settings', JSON.stringify({ enabledPlugins: { 'ponytail@ponytail': false } })];
 function leanEnv() {
   const env = Object.assign({}, process.env);
   for (const k of Object.keys(env)) if (/^CLAUDE_?CODE/i.test(k)) delete env[k];
@@ -1447,9 +1450,11 @@ function leanEnv() {
 // (через минуту agy отвечал за 25 с). Такой сбой повторяем один раз сами, человеку не показываем
 const AGY_BLIP = /bad gateway|service unavailable|gateway timeout|eligibility check failed/i;
 function askQuiet(prompt, sysFile) {
+  const had = codexNoModel;   // кнопки шлют запросы параллельно: повторяет каждый, кто ушёл ещё с моделью
   return askQuiet1(prompt, sysFile).catch((e) => {
     const m = String(e && e.message);
     if (engine === 'agy' && AGY_NOMODEL_RE.test(m) && !agyNoModel) { agyNoModel = true; return askQuiet1(prompt, sysFile); }
+    if (engine === 'codex' && NOMODEL_RE.test(m) && !had) { codexNoModel = true; return askQuiet1(prompt, sysFile); }   // 15.12: модели нет на тарифе
     return engine === 'agy' && AGY_BLIP.test(m) ? new Promise((r) => setTimeout(r, 3000)).then(() => askQuiet1(prompt, sysFile)) : Promise.reject(e);
   });
 }
@@ -1458,7 +1463,7 @@ function askQuiet1(prompt, sysFile) {
   const codex = engine === 'codex', agy = engine === 'agy';
   const exe = engineExe();
   if (!exe) return Promise.reject(new Error(NO_EXE[engine]));
-  const env = agy ? PLAT.agyEnv(leanEnv()) : PLAT.brainEnv(leanEnv());   // 03.12: и Claude/Codex видят системный прокси   // 02.12: agy без прокси из окружения не выходит в сеть
+  const env = agy ? PLAT.agyHome(PLAT.agyEnv(leanEnv())) : codex ? PLAT.brainEnv(leanEnv()) : PLAT.claudeEnv(leanEnv());   // 08.12: agy и Claude без личных хуков, плагинов и MCP человека (platform.js agyHome, claudeEnv)   // 03.12: и Claude/Codex видят системный прокси   // 02.12: agy без прокси из окружения не выходит в сеть
   let args = ['-p', '--model', QUIET_MODEL, '--effort', PANEL_EFFORT, '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--disable-slash-commands', ...LEAN_ARGS];
   if (sysFile) args.push('--append-system-prompt-file', sysFile);
   if (codex || agy) {
@@ -1481,7 +1486,7 @@ function askQuiet1(prompt, sysFile) {
     kid.on('close', (code) => {
       clearTimeout(timer);
       quietKids.delete(kid);
-      if (codex) { const t = lastCodexText(out); if (t || !code) resolve(t); else reject(new Error((err.trim() || 'Codex завершился с кодом ' + code).slice(-300))); return; }
+      if (codex) { const t = lastCodexText(out); if (t || !code) resolve(t); else if (NOMODEL_RE.test(out + err)) reject(new Error('invalid model')); else reject(new Error((err.trim() || 'Codex завершился с кодом ' + code).slice(-300))); return; }
       if (agy) {
         let res = null;
         for (const line of out.split('\n')) { try { const ev = JSON.parse(line); if (ev.result) res = ev.result; } catch (e) {} }
@@ -1566,7 +1571,7 @@ function runClaude(prompt, act, fresh, cap, dirs) {
   }
   const onEvent = codex ? handleCodexEvent : agy ? handleAgyEvent : handleEvent;
 
-  const env = agy ? PLAT.agyEnv(leanEnv()) : PLAT.brainEnv(leanEnv());   // 03.12: и Claude/Codex видят системный прокси   // 02.12: agy без прокси из окружения не выходит в сеть
+  const env = agy ? PLAT.agyHome(PLAT.agyEnv(leanEnv())) : codex ? PLAT.brainEnv(leanEnv()) : PLAT.claudeEnv(leanEnv());   // 08.12: agy и Claude без личных хуков, плагинов и MCP человека (platform.js agyHome, claudeEnv)   // 03.12: и Claude/Codex видят системный прокси   // 02.12: agy без прокси из окружения не выходит в сеть
   // Premiere tools are few and small: load them up front instead of a ToolSearch round trip in every session
   env.ENABLE_TOOL_SEARCH = 'false';
 

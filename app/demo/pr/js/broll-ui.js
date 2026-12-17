@@ -295,8 +295,10 @@
         setBusy(`B-roll: создаю кадры, готово ${ready}/${shots.length}…`); job.status='generating';br.saveJob(manifest,job);
         const reference=references.get(shot.group)||references.values().next().value;
         let prompt=br.imagePrompt(job,shot,!!reference), generated=null;
-        const gen=()=>br.generateImage({exe,env:leanEnv(),cwd:dir,model:CODEX_MODEL,prompt,reference,
+        const genOn=model=>br.generateImage({exe,env:leanEnv(),cwd:dir,model,prompt,reference,
           register:k=>quietKids.add(k),unregister:k=>quietKids.delete(k),say:setBusy});
+        // 15.12: модели нет на тарифе = тот же кадр на модели по умолчанию (кадры идут параллельно, поэтому каждый решает сам)
+        const gen=()=>{ const m=codexNoModel?'':CODEX_MODEL; return genOn(m).catch(e=>{ if (!m || e.code==='refused' || !NOMODEL_RE.test(e.message)) throw e; codexNoModel=true; return genOn(''); }); };
         // медицина часто упирается в фильтр ChatGPT: одна попытка деликатнее, потом кадр пропускается, остальные идут
         try { generated=await gen(); }
         catch(err) {

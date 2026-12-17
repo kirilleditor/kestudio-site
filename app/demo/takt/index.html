@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src file:; img-src 'self' data: file:; frame-src 'self' file:">
+<script src="../../demo-takt/data.js"></script>
+<script src="../../demo-takt.js"></script>
+<title>Takt</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="gfx.css">
+<link rel="stylesheet" href="setup.css">
+<script>/* тема до первой отрисовки (08.12): выбор в «Настройках», как look.js у KE Script */
+(() => { let t = 'temnaya'; try { t = localStorage.getItem('odna-theme') || t; } catch (e) {} const H = document.documentElement; H.dataset.theme = t; H.classList.toggle('lt', t === 'svetlaya' || t === 'rozovaya'); })();
+/* 09.12 его «менять цвет окон под свой вкус… свой кастомный»: тема «Свой цвет» из одного цвета (оттенок окон) и плотности окон */
+window.taktSvoya = (c, a) => { const H = document.documentElement, n = parseInt(String(c || '#6a7cff').slice(1), 16) || 0x6a7cff, r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = d ? Math.round(60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4)) : 220, s = Math.round(100 * (d ? d / (1 - Math.abs(mx + mn - 1)) : 0.2));
+  const k = Math.max(0.06, Math.min(0.32, +a || 0.16)), V = { '--bg': `hsl(${h} ${Math.round(s * .35)}% 8%)`, '--glass': `hsla(${h}, ${Math.round(s * .5)}%, 62%, ${k})`, '--line': `hsla(${h}, 40%, 86%, .12)`, '--menu': `hsl(${h} ${Math.round(s * .3)}% 15%)`,
+    '--tl': `hsl(${h} ${Math.round(s * .25)}% 6%)`, '--tlh': `hsl(${h} ${Math.round(s * .25)}% 8%)`, '--sv1': `hsla(${h}, ${s}%, 58%, ${0.16 + k})`, '--sv2': `hsla(${h}, ${s}%, 45%, ${0.08 + k / 2})` };
+  for (const [q, v] of Object.entries(V)) H.style.setProperty(q, v); };
+window.taktSvoyaOff = () => { for (const q of ['--bg', '--glass', '--line', '--menu', '--tl', '--tlh', '--sv1', '--sv2']) document.documentElement.style.removeProperty(q); };
+(() => { try { if (document.documentElement.dataset.theme === 'svoya') { const j = JSON.parse(localStorage.getItem('takt-svoya') || '{}'); window.taktSvoya(j.c, j.a); } } catch (e) {} })();</script>
+<style>
+/* Вид KE Studio: графит, белая главная кнопка, Manrope. Темы и настройки (08.12): studio.css, «Настройки» в шапке. */
+:root { --bg: #18181b; --text: #f2f2f4; --muted: rgba(235,235,245,.6); --soft: rgba(235,235,245,.42); --w: 255,255,255; --on: #111;
+  --glass: rgba(var(--w),.06); --line: rgba(var(--w),.1); --sans: Manrope, "Segoe UI", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: radial-gradient(520px 380px at 18% 12%, rgba(120,130,150,.26), transparent 70%),
+  radial-gradient(640px 460px at 70% 85%, rgba(118,124,140,.20), transparent 72%), var(--bg);
+  color: var(--text); font: 15px/1.5 var(--sans); display: flex; flex-direction: column; overflow: hidden; -webkit-font-smoothing: antialiased; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid rgba(var(--w),.7); outline-offset: 2px; border-radius: 10px; }
+[hidden] { display: none !important; }
+
+.bar { height: 52px; flex: none; display: flex; align-items: center; padding: 0 10px 0 20px; -webkit-app-region: drag; }
+.brand { font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; margin-right: auto; display: flex; align-items: center; gap: 10px; }
+.brand img { width: 24px; height: 24px; border-radius: 6px; box-shadow: 0 0 0 1px rgba(var(--w),.08); }
+.win { display: flex; gap: 4px; -webkit-app-region: no-drag; }
+.win button { width: 30px; height: 30px; border-radius: 9px; border: 0; background: transparent; display: grid; place-items: center; }
+.win button:hover { background: rgba(var(--w),.08); }
+.win button[data-win="close"]:hover { background: rgba(255,90,100,.22); }
+.win svg { width: 12px; height: 12px; stroke: var(--muted); stroke-width: 1.5; fill: none; stroke-linecap: round; }
+
+main { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 40px 44px; }
+.col { width: min(560px, 100%); display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -.03em; }
+.sub { margin: -12px 0 0; color: var(--muted); font-size: 15px; }
+
+.drop { width: 100%; height: 230px; border-radius: 22px; border: 1.5px dashed rgba(var(--w),.22); background: var(--glass);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: border-color .15s, background .15s; }
+.drop.over { border-color: rgba(var(--w),.75); background: rgba(var(--w),.1); }
+.drop svg { width: 34px; height: 34px; stroke: var(--muted); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.drop span { color: var(--muted); }
+
+.file { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 16px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); text-align: left; }
+.file svg { width: 22px; height: 22px; flex: none; stroke: var(--text); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.file b { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.row > span { color: var(--muted); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); }
+.seg button { border: 0; background: none; height: 34px; padding: 0 16px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: rgba(var(--w),.92); color: var(--on); }
+.seg button:disabled { cursor: default; color: var(--soft); }
+.seg small { font-size: 12.5px; font-weight: 500; margin-left: 6px; opacity: .8; }
+
+.main { width: 100%; height: 56px; border: 0; border-radius: 16px; background: rgba(var(--w),.94); color: var(--on); font-size: 17px; font-weight: 700; letter-spacing: -.01em;
+  box-shadow: inset 0 .5px 0 #fff, 0 14px 30px -16px rgba(0,0,0,.9); transition: transform .12s cubic-bezier(.2,.8,.2,1), background .12s; }
+.main:hover { background: rgb(var(--w)); } .main:active { transform: scale(.985); }
+.ghost { height: 40px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); font-weight: 600; font-size: 14px; }
+.ghost:hover { background: rgba(var(--w),.1); }
+.link { border: 0; background: none; color: var(--muted); font-size: 14px; padding: 6px 10px; border-radius: 8px; }
+.link:hover { color: var(--text); }
+
+.track { width: 100%; height: 6px; border-radius: 6px; background: rgba(var(--w),.1); overflow: hidden; }
+.track i { display: block; height: 100%; width: 0; border-radius: 6px; background: rgba(var(--w),.92); transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.step { color: var(--soft); font-size: 13px; margin-top: -10px; }
+
+/* нарезка: слева видео, справа что сделала нейросеть, снизу дорожка во всю ширину */
+.edit { width: min(1040px, 100%); display: flex; flex-direction: column; gap: 22px; }
+.edit .top { display: flex; gap: 36px; align-items: center; }
+.edit .pv { position: relative; height: min(340px, 42vh); aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: #000; flex: none; box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); cursor: pointer; }
+.edit .pv video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.edit .pv .play { position: absolute; inset: 0; margin: auto; width: 54px; height: 54px; border-radius: 50%; background: rgba(0,0,0,.45); display: grid; place-items: center; transition: opacity .15s; }
+.edit .pv .play svg { width: 20px; height: 20px; fill: #fff; margin-left: 3px; }
+.edit .pv.on .play { opacity: 0; }
+.edit .pv .said { position: absolute; left: 8px; right: 8px; bottom: 10px; text-align: center; font-size: 13px; font-weight: 700; text-shadow: 0 1px 6px #000; min-height: 20px; }
+.edit .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; text-align: left; }
+.edit .sub { margin: -6px 0 0; }
+.nums { display: flex; gap: 10px; flex-wrap: wrap; }
+.nums div { padding: 10px 16px; border-radius: 14px; background: var(--glass); border: 1px solid var(--line); min-width: 116px; }
+.nums b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.nums span { color: var(--muted); font-size: 13px; }
+.nums .cut b { color: #ff5d62; }
+.edit .acts { display: flex; gap: 10px; align-items: center; width: 100%; }
+.edit .acts .main { flex: 1; }
+.tl { position: relative; width: 100%; height: 104px; border-radius: 16px; background: rgba(0,0,0,.28); border: 1px solid var(--line); overflow: hidden; }
+.tl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hint { margin: -8px 0 0; color: var(--soft); font-size: 13px; text-align: center; min-height: 20px; }
+
+.done { flex-direction: row; width: min(760px, 100%); gap: 40px; text-align: left; align-items: center; }
+.done video { height: min(520px, 62vh); aspect-ratio: 9 / 16; border-radius: 18px; background: #000; box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); flex: none; }
+.done .side { flex: 1; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.done .sub { margin: -8px 0 6px; }
+.done .main { width: 100%; }
+/* 12.12 его «вернуться в редактор… посередине, чтобы было равномерно»: две кнопки одного размера в ряд, главная белая */
+.dn-btns { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dn-btns button { min-width: 0; width: 100%; height: 52px; border-radius: 15px; font-size: 15.5px; white-space: nowrap; }
+.dn-btns button { padding: 0 18px; } .dn-btns .ghost { font-weight: 700; }   /* его 12.12: у «Вернуться в редактор» текст упирался в край */
+/* 12.12 герои на ролике (ui/oboi.js done): сзади пейзаж темы, спереди нейросети на кромке ролика, клики проходят */
+#s-done { position: relative; z-index: 0; }
+.dn-bg, .dn-fg { position: fixed; left: 0; right: 0; top: 52px; bottom: 0; width: 100%; height: calc(100% - 52px); pointer-events: none; }
+.dn-bg { z-index: -1; } .dn-fg { z-index: 2; }
+/* 12.12 его «на весь экран… не увеличивается пропорционально»: размеры от высоты окна; «Reels… в макете айфона»: вертикаль в телефоне */
+.done { width: auto; max-width: 100%; gap: clamp(40px, 5.5vh, 88px); }
+.done .side { flex: none; width: clamp(440px, 50vh, 660px); }
+.done h1 { font-size: clamp(30px, 3.8vh, 48px); } .done .sub { font-size: clamp(15px, 1.75vh, 20px); }
+.dn-btns button { height: clamp(52px, 6vh, 68px); font-size: clamp(15.5px, 1.8vh, 20px); border-radius: clamp(15px, 1.7vh, 20px); }
+/* 12.12 круг 3, его «слишком широкий… без челки… оцентрованнее»: телефон узкий и высокий, как айфон (экран 9:19,5, ролик 9:16 по центру экрана), тонкая рамка, без чёлки */
+.done .phone { --pb: clamp(7px, 0.9vh, 11px); position: relative; flex: none; padding: var(--pb); border-radius: clamp(42px, 5.6vh, 68px);
+  background: linear-gradient(150deg, #3a3b41, #121215 35%, #0c0c0e 70%, #2c2d32); box-shadow: 0 0 0 1.5px rgba(255,255,255,.14), inset 0 0 0 1.5px rgba(0,0,0,.85), 0 40px 90px -30px rgba(0,0,0,.9); }
+.done .phone::before, .done .phone::after { content: ''; position: absolute; width: 3px; background: #2c2d32; }
+.done .phone::after { right: -3px; top: 26%; height: 11%; border-radius: 0 2px 2px 0; }
+.done .phone::before { left: -3px; top: 20%; height: 6%; border-radius: 2px 0 0 2px; box-shadow: 0 calc(5.4vh) 0 #2c2d32; }
+.done .phone video { display: block; width: 31vh; height: auto; aspect-ratio: 9 / 17; object-fit: cover; background: #000; border-radius: clamp(35px, 4.7vh, 57px); box-shadow: none; }
+/* 16:9: ноутбук: крышка с тонкой рамкой, снизу корпус шире экрана с выемкой */
+#s-done.w169 .phone { padding: clamp(8px, 1.1vh, 14px); padding-bottom: clamp(12px, 1.6vh, 20px); border-radius: clamp(14px, 1.8vh, 22px) clamp(14px, 1.8vh, 22px) 4px 4px; margin-bottom: clamp(14px, 1.8vh, 22px); }
+#s-done.w169 .phone::after { left: -9%; right: -9%; top: 100%; width: auto; height: clamp(12px, 1.6vh, 20px); border-radius: 0 0 clamp(14px, 2vh, 26px) clamp(14px, 2vh, 26px);
+  background: linear-gradient(#45464c, #2a2b30 55%, #18181b); box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 24px 40px -18px rgba(0,0,0,.9); }
+#s-done.w169 .phone::before { left: 50%; top: 100%; transform: translateX(-50%); width: 15%; height: clamp(4px, 0.6vh, 7px); border-radius: 0 0 8px 8px; background: #121215; box-shadow: none; z-index: 1; }
+#s-done.w169 { flex-direction: row; text-align: left; align-items: center; } #s-done.w169 .side { align-items: flex-start; width: clamp(440px, 46vh, 620px); }   /* ноутбук и текст в ряд, как у телефона: всё по центру, сверху место героям */
+#s-done.w169 .phone video { width: min(46vw, calc((100vh - 400px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 6px; }
+
+.err { color: var(--muted); }
+.code { border: 1px solid var(--line); background: none; color: var(--soft); font-size: 12.5px; padding: 3px 9px; border-radius: 7px; }
+
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><img src="icon.png" alt="">Takt</div>
+  <div class="win">
+    <button data-win="min" aria-label="Свернуть"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button data-win="close" aria-label="Закрыть"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="col" id="s-pick" hidden>
+    <h1>Готовый ролик из одного видео</h1>
+    <p class="sub">Уберу паузы, расставлю планы, добавлю субтитры и музыку</p>
+    <div class="drop" id="drop">
+      <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
+      <span>Перетащи видео сюда</span>
+      <button class="ghost" id="pick">Выбрать видео</button>
+    </div>
+  </section>
+
+  <section class="col" id="s-file" hidden>
+    <h1>Всё готово к монтажу</h1>
+    <div class="file">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="3"/><path d="M16 10l5-3v10l-5-3"/></svg>
+      <b id="fname"></b>
+      <button class="link" id="other">Другое</button>
+    </div>
+    <div class="row">
+      <span>Стиль</span>
+      <div class="seg" id="style">
+        <button data-style="dynamic" aria-pressed="true">Динамичный</button>
+        <button data-style="calm" aria-pressed="false" disabled>Разговорный<small>скоро</small></button>
+      </div>
+    </div>
+    <button class="main" id="go">Смонтировать</button>
+  </section>
+
+  <section class="col" id="s-work" hidden>
+    <h1 id="stage">Начинаю</h1>
+    <p class="sub">Нейросеть слушает речь и ищет паузы</p>
+    <div class="track"><i id="fill"></i></div>
+    <div class="step" id="step"></div>
+    <button class="link" id="cancel">Отменить</button>
+  </section>
+
+  <section class="edit" id="s-edit" hidden>
+    <div class="top">
+      <div class="pv" id="pv"><video id="prev" playsinline></video><div class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div><div class="said" id="said"></div></div>
+      <div class="side">
+        <h1 id="etitle">Нейросеть убирает лишнее</h1>
+        <p class="sub" id="esub">Смотри, что остаётся в ролике</p>
+        <div class="nums">
+          <div class="cut"><b id="n-cut">0</b><span>пауз убрано</span></div>
+          <div><b id="n-was">0:00</b><span>было</span></div>
+          <div><b id="n-now">0:00</b><span>стало</span></div>
+        </div>
+        <div class="acts" id="acts" hidden><button class="ghost" id="reset" hidden>Как было</button></div>
+      </div>
+    </div>
+    <div class="tl" id="tl"><canvas id="cv"></canvas></div>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <section class="col done" id="s-done" hidden>
+    <div class="phone"><video id="video" controls></video></div>
+    <div class="side">
+      <h1>Ролик готов</h1>
+      <p class="sub">Лежит рядом с исходным видео</p>
+      <div class="dn-btns"><button class="main" id="reveal">Показать в папке</button><button class="ghost" id="again">Ещё одно видео</button></div>
+    </div>
+  </section>
+
+  <section class="col" id="s-err" hidden>
+    <h1>Не получилось</h1>
+    <p class="sub err" id="etext"></p>
+    <button class="code" id="ecode" title="Скопировать код ошибки"></button>
+    <button class="main" id="retry">Попробовать ещё раз</button>
+  </section>
+</main>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const S = ['pick', 'file', 'work', 'edit', 'home', 'studio', 'done', 'err'];
+const Q = new URLSearchParams(location.search);
+let file = null, style = 'dynamic', out = null, raw = '';
+// редактор (s-studio) добавляет studio.js позже: снимки --state до него не падают
+const show = (name) => { S.forEach((s) => { const el = $('s-' + s); if (el) el.hidden = s !== name; }); document.body.classList.toggle('studio', name === 'studio'); };
+const base = (p) => String(p).split(/[\\/]/).pop();
+const url = (p) => 'file:///' + String(p).replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace('%3A', ':');
+const mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+const ease = (u) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);   // быстро в начале, мягкая остановка
+
+function choose(p) { if (!p) return; file = p; $('fname').textContent = base(p); show('file'); }
+function fail(r) { $('etext').textContent = r.error; $('ecode').textContent = r.code || ''; $('ecode').hidden = !r.code; raw = (r.code || '') + '\n' + (r.raw || ''); document.title = 'err'; show('err'); }
+
+// ---------- нарезка на дорожке ----------
+// T: разбор движка. keep: куски, которые остаются (секунды исходника). auto: как решила нейросеть.
+// scan 0..1: проход по дорожке (видно, что убирается). fold 0..1: вырезанное схлопывается перед сборкой.
+let R = null, T = null, work = null, keep = [], auto = [], scan = 1, fold = 0, sel = -1, drag = null, hover = null, mode = 'scan', raf = 0;
+const cv = $('cv'), cx = cv.getContext('2d'), prev = $('prev');
+const MIN = 0.3;
+
+function regions() {   // вся дорожка по порядку: [начало, конец, остаётся?, номер куска]
+  const r = []; let t = 0;
+  keep.forEach(([a, b], i) => { if (a > t + 1e-6) r.push([t, a, false, i]); r.push([a, b, true, i]); t = b; });
+  if (T.duration > t + 1e-6) r.push([t, T.duration, false, keep.length]);
+  return r;
+}
+function layout(w) {   // -> [{a, b, on, i, x0, x1}]; вырезанное сжимается по fold
+  const r = regions(), wt = (x) => (x[1] - x[0]) * (x[2] ? 1 : 1 - fold), sum = r.reduce((s, x) => s + wt(x), 0) || 1;
+  let x = 0;
+  return r.map((q) => { const x0 = x; x += wt(q) / sum * w; return { a: q[0], b: q[1], on: q[2], i: q[3], x0, x1: x }; });
+}
+const tAt = (L, x) => { const q = L.find((q) => x >= q.x0 && x <= q.x1 && q.x1 > q.x0) || L[L.length - 1]; return q.a + (x - q.x0) / (q.x1 - q.x0 || 1) * (q.b - q.a); };
+const xAt = (L, t) => { const q = L.find((q) => t >= q.a && t <= q.b) || L[L.length - 1]; return q.x0 + (t - q.a) / (q.b - q.a || 1) * (q.x1 - q.x0); };
+
+function draw() {
+  if (!T) return;
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+  const L = layout(w), sx = scan * w, pk = T.peaks, mid = h / 2;
+  for (const q of L) {   // плитки кусков
+    const ww = q.x1 - q.x0; if (ww < 0.5) continue;
+    const seen = q.x0 < sx;
+    if (q.on) { cx.fillStyle = seen ? (q.i === sel ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.075)') : 'rgba(255,255,255,.03)'; cx.beginPath(); cx.roundRect(q.x0 + 1, 8, Math.max(1, Math.min(ww, seen ? sx - q.x0 : ww) - 2), h - 16, 8); cx.fill(); }
+    else if (seen) { cx.fillStyle = hover && hover.gap === q ? 'rgba(255,70,80,.3)' : 'rgba(255,70,80,.14)'; cx.fillRect(q.x0, 8, Math.min(ww, sx - q.x0), h - 16); }
+  }
+  for (let x = 1; x < w; x += 3) {   // волна
+    const q = L.find((q) => x >= q.x0 && x < q.x1); if (!q) continue;
+    const t = q.a + (x - q.x0) / (q.x1 - q.x0) * (q.b - q.a), v = pk[Math.min(pk.length - 1, Math.floor(t / T.duration * pk.length))] || 0;
+    const bh = Math.max(2, v * (h - 34));
+    cx.fillStyle = x > sx ? 'rgba(255,255,255,.22)' : q.on ? 'rgba(255,255,255,.92)' : 'rgba(255,93,98,.85)';
+    cx.beginPath(); cx.roundRect(x, mid - bh / 2, 2, bh, 1); cx.fill();
+  }
+  if (scan < 1) {   // луч прохода
+    const g = cx.createLinearGradient(sx - 60, 0, sx, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.22)');
+    cx.fillStyle = g; cx.fillRect(sx - 60, 0, 60, h); cx.fillStyle = '#fff'; cx.fillRect(sx - 1, 0, 2, h);
+  } else if (mode === 'edit') {
+    cx.fillStyle = 'rgba(255,255,255,.55)';   // ручки на краях кусков
+    for (const q of L) if (q.on) for (const x of [q.x0 + 3, q.x1 - 5]) { cx.beginPath(); cx.roundRect(x, mid - 12, 2, 24, 1); cx.fill(); }
+    const px = xAt(L, prev.currentTime || 0); cx.fillStyle = '#fff'; cx.fillRect(px - 1, 0, 2, h);
+  }
+}
+
+function nums(k) {   // k 0..1: счётчики набегают вместе с проходом
+  const r = regions(), gaps = r.filter((q) => !q[2] && q[0] < k * T.duration), now = keep.reduce((s, [a, b]) => s + b - a, 0);
+  $('n-cut').textContent = gaps.length; $('n-was').textContent = mmss(T.duration);
+  $('n-now').textContent = mmss(k < 1 ? T.duration - gaps.reduce((s, q) => s + Math.min(q[1], k * T.duration) - q[0], 0) : now);
+}
+function toEdit() {
+  scan = 1; nums(1); draw();
+  if (R && R.project) { $('etitle').textContent = 'Монтаж готов'; $('esub').textContent = 'Открываю редактор'; setTimeout(() => window.Studio.open(R.project), 1100); return; }
+  mode = 'edit';
+  const cut = T.duration - keep.reduce((s, [a, b]) => s + b - a, 0);
+  $('etitle').textContent = 'Нейросеть убрала лишнее'; $('esub').textContent = `Ролик стал короче на ${Math.round(cut)} с. Можно собрать сразу или поправить нарезку`;
+  $('acts').hidden = false; draw();
+}
+function openEdit(r, instant) {
+  R = r; T = r.timeline; work = r.work; keep = T.keep.map((x) => x.slice()); auto = T.keep.map((x) => x.slice()); sel = -1; fold = 0; mode = 'scan';
+  prev.src = url(T.video); $('acts').hidden = true; $('reset').hidden = true; $('hint').textContent = '';
+  $('etitle').textContent = 'Нейросеть убирает лишнее'; $('esub').textContent = 'Белое остаётся в ролике, красное уходит';
+  show('edit'); document.title = 'edit';
+  if (instant != null) { scan = instant; nums(instant); if (instant >= 1) toEdit(); else draw(); return; }
+  const t0 = performance.now(), D = 3200;
+  const step = (now) => { const u = Math.min(1, (now - t0) / D); scan = u; nums(u); draw(); if (u < 1) raf = requestAnimationFrame(step); else toEdit(); };
+  raf = requestAnimationFrame(step);
+}
+
+// мышь: край куска двигает рез, красное возвращает вырезанное, кусок выбирает и ставит видео на это место
+function hit(e) {
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, L = layout(r.width);
+  for (const q of L) if (q.on) { if (Math.abs(x - q.x0) < 7) return { edge: 0, i: q.i, L, x }; if (Math.abs(x - q.x1) < 7) return { edge: 1, i: q.i, L, x }; }
+  const q = L.find((q) => x >= q.x0 && x <= q.x1);
+  return q ? (q.on ? { piece: q.i, L, x } : { gap: q, L, x }) : { L, x };
+}
+cv.onmousemove = (e) => { if (mode !== 'edit' || drag) return; hover = hit(e); cv.style.cursor = hover.edge != null ? 'ew-resize' : hover.gap || hover.piece != null ? 'pointer' : 'default'; draw(); };
+cv.onmouseleave = () => { hover = null; draw(); };
+cv.onmousedown = (e) => {
+  if (mode !== 'edit') return;
+  const h = hit(e);
+  if (h.edge != null) { drag = h; sel = h.i; prev.pause(); }
+  else if (h.gap) { restore(h.gap); }
+  else if (h.piece != null) { sel = h.piece; prev.currentTime = tAt(h.L, h.x); }
+  draw();
+};
+addEventListener('mousemove', (e) => {
+  if (!drag) return;
+  const r = cv.getBoundingClientRect(), t = Math.min(T.duration, Math.max(0, (e.clientX - r.left) / r.width * T.duration)), k = keep[drag.i];
+  if (drag.edge === 0) k[0] = Math.min(k[1] - MIN, Math.max(drag.i ? keep[drag.i - 1][1] : 0, t));
+  else k[1] = Math.max(k[0] + MIN, Math.min(drag.i < keep.length - 1 ? keep[drag.i + 1][0] : T.duration, t));
+  prev.currentTime = k[drag.edge]; changed();
+});
+addEventListener('mouseup', () => { drag = null; });
+addEventListener('keydown', (e) => { if (mode === 'edit' && (e.key === 'Delete' || e.key === 'Backspace') && sel >= 0 && keep.length > 1) { keep.splice(sel, 1); sel = -1; changed(); }
+  if (mode === 'edit' && e.code === 'Space') { e.preventDefault(); toggle(); } });
+function restore(q) {   // вернуть вырезанное: соседние куски срастаются
+  if (q.i > 0 && q.i < keep.length) { keep[q.i - 1][1] = keep[q.i][1]; keep.splice(q.i, 1); }
+  else if (q.i === 0) keep[0][0] = 0; else keep[keep.length - 1][1] = T.duration;
+  sel = -1; hover = null; changed();
+}
+function changed() { nums(1); $('reset').hidden = JSON.stringify(keep) === JSON.stringify(auto); draw(); }
+$('reset').onclick = () => { keep = auto.map((x) => x.slice()); sel = -1; changed(); };
+
+// предпросмотр: видео играет только то, что остаётся
+function toggle() { if (mode !== 'edit') return; if (prev.paused) { if (!keep.some(([a, b]) => prev.currentTime >= a && prev.currentTime < b - 0.05)) prev.currentTime = keep[0][0]; prev.play(); } else prev.pause(); }
+$('pv').onclick = toggle;
+prev.onplay = () => { $('pv').classList.add('on'); tick(); }; prev.onpause = () => $('pv').classList.remove('on');
+function tick() {
+  if (!T) return;
+  const t = prev.currentTime, i = keep.findIndex(([a, b]) => t >= a - 0.02 && t < b);
+  if (i < 0 && !prev.paused) { const n = keep.find(([a]) => a > t); if (n) prev.currentTime = n[0]; else { prev.pause(); prev.currentTime = keep[0][0]; } }
+  const k = T.words.findIndex((w) => t >= w.s && t < w.e + 0.15);
+  $('said').textContent = k < 0 ? '' : T.words.slice(Math.max(0, k - 1), k + 2).map((w) => w.w).join(' ');
+  draw(); if (!prev.paused) requestAnimationFrame(tick);
+}
+prev.onseeked = () => { if (prev.paused) tick(); };
+addEventListener('resize', draw);
+
+// ---------- шаги ----------
+async function go() {
+  show('work'); $('stage').textContent = 'Начинаю'; $('fill').style.width = '2%'; $('step').textContent = '';
+  const r = await window.api.analyze(file, style);
+  if (r.cancelled) return show('file');
+  if (r.timeline) return openEdit(r);
+  fail(r);
+}
+window.api.onStage((d) => {
+  if (window.Studio && window.Studio.analyzing()) return window.Studio.progress(d);
+  if (window.Studio && window.Studio.exporting()) { if ($('x-title')) { $('x-title').textContent = d.text; $('x-fill').style.width = Math.round((d.k - 4.5) / (d.n - 4) * 100) + '%'; } return; }
+  $('stage').textContent = d.text; $('step').textContent = `Шаг ${d.k} из 5`; $('fill').style.width = Math.round((d.k - 0.5) / 5 * 100) + '%';
+});
+$('pick').onclick = async () => choose(await window.api.pick());
+$('other').onclick = () => show('pick');
+$('go').onclick = go;
+$('retry').onclick = () => window.Studio.empty();
+$('cancel').onclick = () => window.api.cancel();
+$('reveal').onclick = () => window.api.reveal(out);
+$('again').onclick = () => { $('video').removeAttribute('src'); $('video').load(); prev.removeAttribute('src'); prev.load(); file = null; T = null; show('pick'); };
+$('ecode').onclick = () => navigator.clipboard.writeText(raw);
+$('style').onclick = (e) => { const b = e.target.closest('button:not(:disabled)'); if (!b) return; style = b.dataset.style;
+  [...$('style').children].forEach((x) => x.setAttribute('aria-pressed', x === b)); };
+document.querySelector('.win').onclick = (e) => { const b = e.target.closest('[data-win]'); if (b) window.api.win(b.dataset.win); };
+
+// перетаскивание на всё окно: мимо зоны тоже считается
+addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave', () => $('drop').classList.remove('over'));
+addEventListener('drop', (e) => { e.preventDefault(); $('drop').classList.remove('over');
+  const f = e.dataTransfer.files[0]; if (f && (!$('s-pick').hidden || !$('s-file').hidden)) choose(window.api.pathOf(f)); });
+
+// ---------- проверка без рук ----------
+// ?demo=file|work|scan|edit|build|done|error: состояния с выдуманной дорожкой для снимков
+// ?auto=путь[&fix=1]: вся цепочка на настоящем видео; fix=1 по дороге правит нарезку как человек (вернуть первую паузу, укоротить последний кусок)
+const demo = Q.get('demo'), auto_ = Q.get('auto');
+function fake() {
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const D = 38, pk = [], kp = []; let t = 0.4;
+  while (t < D - 1.5) { const a = t, b = Math.min(D - 0.3, a + 1.2 + rnd() * 3.2); kp.push([+a.toFixed(2), +b.toFixed(2)]); t = b + 0.25 + rnd() * 1.1; }
+  for (let i = 0; i < 1600; i++) { const tt = i / 1600 * D, on = kp.some(([a, b]) => tt >= a && tt < b); pk.push(on ? 0.35 + rnd() * 0.65 : rnd() * 0.07); }
+  return { timeline: { video: '', duration: D, peaks: pk, keep: kp, words: [] }, work: '' };
+}
+if (demo === 'file') choose('C:\\Видео\\Рассказ про отпуск.mp4');
+if (demo === 'work') { show('work'); $('stage').textContent = 'Слушаю речь'; $('step').textContent = 'Шаг 2 из 5'; $('fill').style.width = '30%'; }
+if (demo === 'scan') openEdit(fake(), 0.55);
+if (demo === 'edit') { openEdit(fake(), 1); sel = 3; draw(); }
+if (demo === 'done') show('done');
+if (demo === 'error') fail({ error: 'В видео нет звука: монтаж идёт по речи', code: 'код 1' });
+</script>
+<script src="styles.js"></script>
+<script src="gfx.js"></script>
+<script src="safe.js"></script>
+<script src="oboi.js"></script><script src="slovar.js"></script><script src="studio.js"></script>
+<script src="setup.js"></script>
+</body>
+</html>

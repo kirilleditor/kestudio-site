@@ -1,0 +1,58 @@
+/* Окно подготовки Takt (09.12, макет «вариант А» _макеты/Стартовое окно 09.12.html): нейронка пьедесталом, потом всё недостающее, потом Takt */
+#setup { position: fixed; inset: 52px 0 0; z-index: 900; display: grid; place-items: center; overflow: auto;
+  background: radial-gradient(520px 380px at 20% 8%, rgba(118,124,140,.22), transparent 70%), radial-gradient(640px 460px at 70% 85%, rgba(118,124,140,.20), transparent 72%), var(--bg); }
+#setup[hidden] { display: none; }
+.su { width: min(760px, 92vw); padding: 24px 0 40px; }
+.su-dots { display: flex; gap: 8px; margin-bottom: 26px; }
+.su-dots i { width: 28px; height: 4px; border-radius: 2px; background: rgba(var(--w),.14); }
+.su-dots i.on { background: rgba(var(--w),.9); }
+.su-t { font-size: 34px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; }
+.su-s { color: var(--muted); font-size: 17px; margin-top: 6px; }
+.su-podh { margin-top: 26px; color: var(--soft); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.su-pod { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: end; margin-top: 12px; }
+.su-pc { display: flex; flex-direction: column; gap: 8px; }
+.su-br { position: relative; height: 276px; border: 1px solid var(--line); background: var(--glass); border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px; text-align: left; color: var(--text); font: inherit; }
+.su-br.sel { border-color: rgba(var(--w),.55); background: rgba(var(--w),.1); }
+.su-br img { width: 44px; height: 44px; border-radius: 12px; background: rgba(var(--w),.1); padding: 6px; }
+.su-br b { font-size: 19px; display: block; }
+.su-br span { color: var(--muted); font-size: 14px; }
+.su-br .su-st { margin-top: auto; font-size: 13px; color: var(--muted); min-height: 18px; }
+.su-br .su-st.ok { color: #7fd6a4; }
+.su-br .su-st.bad { color: #ff8a7a; }
+.su-top { position: absolute; top: -11px; left: 18px; font-style: normal; font-size: 12px; font-weight: 800; background: #f2f2f2; color: #111; border-radius: 99px; padding: 3px 10px; }
+.su-stp { border-radius: 10px; background: rgba(var(--w),.05); border: 1px solid var(--line); display: grid; place-items: center; color: var(--soft); font-weight: 800; font-size: 18px; }
+.su-btn { height: 46px; border-radius: 12px; border: 0; background: rgba(var(--w),.94); color: var(--on); font: 700 15px var(--sans); padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.su-btn:disabled { opacity: .35; cursor: default; }
+.su-gh { height: 46px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 15px var(--sans); padding: 0 20px; cursor: pointer; }
+.su-sm { height: 36px; font-size: 14px; padding: 0 14px; border-radius: 10px; }
+.su-br .su-btn, .su-br .su-gh { width: 100%; }
+.su-note { color: var(--soft); font-size: 14px; margin-top: 16px; min-height: 21px; }
+.su-note a { color: var(--text); }
+.su-code { display: flex; gap: 8px; margin-top: 10px; }
+.su-code input { flex: 1; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--field, rgba(0,0,0,.25)); color: var(--text); padding: 0 12px; font: 14px var(--sans); }
+.su-list { margin-top: 28px; border: 1px solid var(--line); border-radius: 18px; background: var(--glass); overflow: hidden; }
+.su-it { display: grid; grid-template-columns: 30px 1fr auto; gap: 14px; align-items: center; padding: 16px 22px; border-top: 1px solid var(--line); }
+.su-it:first-child { border-top: 0; }
+.su-it b { font-weight: 700; font-size: 16px; }
+.su-it em { font-style: normal; color: var(--muted); font-size: 14px; display: block; }
+.su-it .r { color: var(--muted); font-size: 14px; text-align: right; white-space: nowrap; }
+.su-ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+.su-ic.ok { background: rgba(127,214,164,.18); color: #7fd6a4; }
+.su-ic.wait { border: 2px solid rgba(var(--w),.18); }
+.su-ic.run { border: 2px solid rgba(var(--w),.2); border-top-color: rgba(var(--w),.95); animation: su-spin .9s linear infinite; }
+.su-ic.bad { background: rgba(255,138,122,.18); color: #ff8a7a; }
+@keyframes su-spin { to { transform: rotate(360deg); } }
+.su-pb { height: 6px; border-radius: 3px; background: rgba(var(--w),.1); margin-top: 8px; overflow: hidden; }
+.su-pb i { display: block; height: 100%; width: 0; background: rgba(var(--w),.95); border-radius: 3px; transition: width .6s ease; }
+.su-big { margin-top: 26px; }
+.su-big .su-pb { height: 8px; }
+.su-big .l { display: flex; justify-content: space-between; color: var(--muted); font-size: 15px; margin-top: 10px; }
+.su-err { margin-top: 18px; border: 1px solid rgba(255,138,122,.35); background: rgba(255,138,122,.08); border-radius: 16px; padding: 18px 20px; }
+.su-err b { color: #ffd2cb; }
+.su-err p { color: var(--muted); font-size: 15px; margin: 4px 0 14px; }
+.su-acts { display: flex; gap: 10px; margin-top: 28px; }
+html.lt .su-top { background: #17171b; color: #fff; }
+html.lt .su-err b { color: #b3261e; }
+body.su-on .bar > :not(.brand):not(.win) { visibility: hidden; }   /* в окне подготовки в шапке только Takt и окно */
+.su-br button { flex: none; }
+.su-it { padding: 13px 22px; }
