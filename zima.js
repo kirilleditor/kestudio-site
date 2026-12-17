@@ -307,9 +307,13 @@
   }
 
   function start() {
-    if (document.querySelector('.zima')) return;
+    if (start.done) return; start.done = 1;
+    // 17.12 живой kestudio.pro на медленной сети включал снег на 8,9 с (zima.js в общей очереди): снег теперь статичным CSS и слоем прямо
+    // в странице (<style> в head, <div class="zima"> в начале body), рисуется с первым кадром. Есть он — скрипт его не создаёт
+    var z = document.querySelector('.zima');
+    if (!z) {
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    var z = document.createElement('div'); z.className = 'zima'; z.setAttribute('aria-hidden', 'true');
+    z = document.createElement('div'); z.className = 'zima'; z.setAttribute('aria-hidden', 'true');
     // дальний слой: много мелких и тусклых; ближний: мало, крупнее. Светлая тема: тёмно-голубые (белых на светлом не видно)
     // плитки по одной в свободное время, сначала для нынешней темы; снег проявляется, когда готовы обе её плитки
     var L = root.hasAttribute('data-light'), jobs = [
@@ -320,12 +324,13 @@
     jobs.forEach(function (j) { z.style.setProperty(j[0], gradTile(j[1], j[2], j[3], j[4], j[5], j[6], j[7], /n$|nl$/.test(j[0]) ? T2 : T)); });
     z.classList.add('on'); try { performance.mark('zima-on'); } catch (e) {}
     z.innerHTML = '<div class="fr"></div><b><i class="f"></i></b><b class="n"><i class="n"></i></b>';
+    document.body.appendChild(z);
+    }
     // пока заставка на экране, снег над ней (kestudio #intro, kirilleditor #ks-intro); ушла — снег за содержимым, как раньше
     z.classList.add('top');
     var gone = mode === 'k' ? function () { return root.hasAttribute('data-intro-gone') || !document.getElementById('ks-intro') && root.hasAttribute('data-intro-done'); }
       : function () { return !document.getElementById('intro') && !root.classList.contains('intro'); };
-    (function w() { if (gone()) { z.classList.remove('top'); idle(drifts); } else setTimeout(w, 150); })();
-    document.body.appendChild(z);
+    (function w() { if (gone()) { z.classList.remove('top'); root.classList.add('zima-low'); idle(drifts); } else setTimeout(w, 150); })();   // zima-low: статичный CSS kestudio опускает снег за содержимое
     setInterval(function () { cap(); santa(); }, 1500);   // после заставки: смена языка и раскладки React, ширина карточки сверяется раз в 1,5 с (без перерисовки, если не изменилась)
   }
   // сугроб: стиль сразу, картинка как только React поставил карточку (ищем узел, раскладку меряем один раз)
