@@ -221,12 +221,19 @@
       var box = document.createElement('div'); box.className = 'zd-hb'; stg.appendChild(box); var hc = null, cur = stg.querySelector('.card.on');
       var place = function () {
         var on = stg.querySelector('.card.on'); if (!on) return; var cs = getComputedStyle(on);
-        box.style.cssText = 'left:' + on.offsetLeft + 'px;top:' + on.offsetTop + 'px;width:' + on.offsetWidth + 'px;height:' + on.offsetHeight + 'px;transform:' + cs.transform + ';transform-origin:' + cs.transformOrigin;
+        box.style.cssText = 'left:' + on.offsetLeft + 'px;top:' + on.offsetTop + 'px;width:' + on.offsetWidth + 'px;height:' + on.offsetHeight + 'px;transform:' + (on.style.transform || cs.transform) + ';transform-origin:' + cs.transformOrigin;
         if (!hc || hc._w !== on.offsetWidth) { if (hc) hc.remove(); hc = capEl(on.offsetWidth, 'b'); box.appendChild(hc); }
       };
       place(); addEventListener('resize', place);
+      // 19.12 его слова: «сугроб… на шапочке появляется не сразу… анимация проходит… и снега еще нет». Сугроб ставится сразу (ещё под заставкой),
+      // а пока веер раскрывается (окно каждый кадр меняет наклон и подъём), он каждый кадр берёт тот же transform, что у окна: едут вместе.
+      // Читаю только style.transform (без пересчёта раскладки); цикл гаснет, когда окно 45 кадров стоит и заставки нет
+      (function follow() { var last = '', still = 0;
+        (function f() { var on = stg.querySelector('.card.on'); if (on) { var tr = on.style.transform; if (tr && tr !== last) { last = tr; box.style.transform = tr; still = 0; } else still++; }
+          if (root.classList.contains('intro') || root.classList.contains('intro-out') || still < 45) requestAnimationFrame(f); })(); })();
       new MutationObserver(function () {
         var on = stg.querySelector('.card.on'); if (!on || on === cur) return; cur = on;
+        if (!hc) return place();
         var r = hc.getBoundingClientRect(); puff(r.left + r.width / 2, r.top + TOP - 10, 22, r.width * .6);
         box.classList.add('gone');
         setTimeout(function () { place(); box.classList.remove('gone'); if (!RM) hc.animate([{ transform: 'scaleY(.15)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(.2,.8,.2,1)' }); }, 950);
@@ -330,6 +337,8 @@
     z.classList.add('top');
     var gone = mode === 'k' ? function () { return root.hasAttribute('data-intro-gone') || !document.getElementById('ks-intro') && root.hasAttribute('data-intro-done'); }
       : function () { return !document.getElementById('intro') && !root.classList.contains('intro'); };
+    // 19.12: kestudio, сугроб на главном окне ставится сразу, как есть окно (раньше после заставки и простоя: окно уже выезжало без снега)
+    if (mode !== 'k') (function e() { if (document.querySelector('.stage .card.on')) drifts(); else if (!drifts.on) setTimeout(e, 60); })();
     (function w() { if (gone()) { z.classList.remove('top'); root.classList.add('zima-low'); idle(drifts); } else setTimeout(w, 150); })();   // zima-low: статичный CSS kestudio опускает снег за содержимое
     setInterval(function () { cap(); santa(); }, 1500);   // после заставки: смена языка и раскладки React, ширина карточки сверяется раз в 1,5 с (без перерисовки, если не изменилась)
   }
