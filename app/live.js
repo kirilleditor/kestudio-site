@@ -1223,7 +1223,7 @@ if ($d(c, '.kd-stage.out')) await dw(500); }, holeIn: true, at: (c) => dCard(c, 
   }
   // 05.12 его слова: «в KE Studio сразу можно было посмотреть этот ролик… и на бесплатной версии»: у KE Script кнопка «Видеоурок»,
   // ролик (ui/video/ke-script-ru|en.mp4, из Remotion KeScript3) открывается поверх окна, Pro не нужен; закрыть: ×, клик мимо, Esc
-  const VIDEO = { script: { title: 'Видеоурок: как пользоваться KE Script, 3,5 минуты' } };
+  const VIDEO = { script: { title: 'Видеоурок: как пользоваться KE Script, 4 минуты' } };
   const vidBtn = (id) => VIDEO[id] ? `<button class="tour" data-live="video" title="${esc(VIDEO[id].title)}"><svg viewBox="0 0 12 12"><path class="p" d="M3.5 2.2v7.6l6-3.8z"/></svg><span>Видеоурок</span></button>` : '';
   function openVideo(id) {
     const v = VIDEO[id]; if (!v || document.getElementById('vlesson')) return;

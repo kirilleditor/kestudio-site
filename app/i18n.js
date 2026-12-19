@@ -346,7 +346,7 @@
     'Обновляю…': 'Updating…', 'Перезапускаюсь…': 'Restarting…',
     'Удалить все продукты KE Studio и поставить заново? Ключ и твои стили сохранятся.': 'Remove all KE Studio products and install them again? Your key and styles stay.',
     // ---- подробности продукта, «Знакомство» (live.js, tour.js, fxdemo.js) ----
-    'Закрыть подробности': 'Close details', 'Продолжить': 'Continue', 'Короткий показ: за что отвечают главные инструменты': 'A quick tour of the main tools', 'Знакомство': 'Tour', 'Видеоурок': 'Video lesson', 'Видеоурок: как пользоваться KE Script, 3,5 минуты': 'Video lesson: how to use KE Script, 4 minutes', 'Закрыть (Esc)': 'Close (Esc)', 'Стоп': 'Stop',
+    'Закрыть подробности': 'Close details', 'Продолжить': 'Continue', 'Короткий показ: за что отвечают главные инструменты': 'A quick tour of the main tools', 'Знакомство': 'Tour', 'Видеоурок': 'Video lesson', 'Видеоурок: как пользоваться KE Script, 4 минуты': 'Video lesson: how to use KE Script, 4 minutes', 'Закрыть (Esc)': 'Close (Esc)', 'Стоп': 'Stop',
     'Дальше': 'Next', 'Назад': 'Back', 'Закончить': 'Finish', 'Эффект': 'Effect', 'Показать всё': 'Show all', 'Показать всё по порядку': 'Show everything in order',
     'Нейропомощник для монтажа': 'AI editing assistant', 'Инструменты и графика с нейросетью': 'Tools and graphics made with AI', 'Качает почти всё по ссылке': 'Downloads almost anything from a link',
     'Это настоящая панель: нажимай что угодно. Задачи в показе никуда не уходят': 'This is the real panel: click anything. Nothing you send here leaves the preview',
