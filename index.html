@@ -686,7 +686,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   // ---------- карусель: ClodexCut Pr слева, KE Studio в центре, ClodexCut AE справа (его слова 28.11); живые окна ----------
   // логические размеры как в KE Studio (app/live.js PANELS): окно 1060×720, панель Pr 1063×734, панель AE 1160×830
   // 07.12 его слова: «дополнительные приложения из Pro… добавить в окна»: в доке 5 окон (KE Script и Dictator по краям, у них живые окна),
-  // на экране как раньше 3: центр и два соседа, остальные за краем невидимы и грузятся, только когда станут соседями
+  // на экране как раньше 3: центр и два соседа, остальные за краем невидимы и получают снимок, когда становятся соседями
   var K = {
     script: { w: 1089, h: 740, p: 'c-script-', v: 53, src: function () { return 'app/demo/script/index.html?v=53&lang=' + lang; }, d: ['KE Script.', 'Scripts with your own AI.', 'KE Script.', 'Сценарии с&nbsp;твоей нейросетью.'] },
     dictator: { w: 1089, h: 740, p: 'c-dictator-', v: 53, src: function () { return 'app/demo/dictator/index.html?v=53&lang=' + lang; }, d: ['Dictator.', 'Speak, and it types in any window.', 'Dictator.', 'Говоришь, и&nbsp;текст печатается в&nbsp;любом окне.'] },
@@ -729,7 +729,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     });
     under.style.opacity = clamp((fan - .55) / .45); under.style.transform = 'translateY(' + (1 - clamp(fan / .9)) * 16 + 'px)'; under.style.pointerEvents = fan > .9 ? '' : 'none';
   }
-  // веер раскрывается сам за 1,5 с, когда окна на экране и заставка закончилась; боковые окна грузятся после, до этого на них снимок
+  // веер раскрывается сам за 1,5 с, когда окна на экране и заставка закончилась; боковые окна показывают снимки до выбора
   var anim = false, fanGo = false;
   function fanIn() {
     if (fanGo) return; fanGo = true;
@@ -739,28 +739,29 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     (function step(t) { fan = clamp((t - t0) / 1100); place(); if (fan < 1) requestAnimationFrame(step); else after(); })(t0);
   }
   function startFan() { if (root.classList.contains('intro')) { setTimeout(startFan, 50); return; } fanIn(); }   // круг 17: веер раскрывается вместе с полётом знака
-  function select(i) {
+  function select(i, passing) {
     at = (i + N) % N; place();
     [].forEach.call(pick.children, function (b) { var on = b.dataset.k === ORDER[at]; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
     var d = K[ORDER[at]].d; cap.innerHTML = '<b>' + T(d[0], d[2]) + '</b> ' + T(d[1], d[3]);
-    load(ORDER[at]); load(ORDER[(at + 1) % N]); load(ORDER[(at + N - 1) % N]);   // центр и соседи; дальние грузятся, когда до них дойдут
+    if (!passing) load(ORDER[at]);
   }
   // окна грузятся, когда до них дошли; язык панелей ClodexCut = clodex.lang (так делает KE Studio)
   var loaded = {};
   // круг 19 (его слова 01.12: «первый запуск очень тормозит… заставка… микролаг»): живые окна грузятся после заставки и веера, до этого на них снимок.
   // Замер: три окна во время заставки = 87 файлов, 3,4 МБ и задачи до 390 мс, полёт знака на телефоне замирал на 0,5–0,7 с
-  var live = !root.classList.contains('intro'), wait = {};
-  // 03.12 замер (телефон, CPU ×4): три окна разом = рывок 352–364 мс после заставки; центральное сразу, боковые через 0,9 с каждое = худший 188–212 мс
-  function goLive() { if (live) return; live = true; Object.keys(wait).sort(function (x) { return x === ORDER[at] ? -1 : 1; }).forEach(function (k, i) { setTimeout(function () { load(k); }, i * 900); }); startPre(); }
-  setTimeout(goLive, 8000);   // на случай, если веер не раскрылся (окно не на экране)
+  // 20.12: пока панель сбоку, она не принимает ввод. Запускаем только выбранную.
+  // На ПК наведение на переключатель заранее готовит нужную панель.
+  var live = !root.classList.contains('intro'), hoverTimer;
+  function goLive() { if (live) return; live = true; load(ORDER[at]); startPre(); }
+  setTimeout(goLive, 8000);
   function load(k) {
-    if (!live) { wait[k] = 1; return; }
+    if (!live) return;
     if (loaded[k] === lang) return; loaded[k] = lang;
     var c = cards[k], fr = c.querySelector('iframe'); c.classList.remove('ready');
     try { localStorage.setItem('clodex.lang', lang); if (k === 'ae') localStorage.setItem('cc.mode', 'tools'); localStorage.setItem('chk.x.welcome', '1'); localStorage.setItem('cc.x.welcome', '1'); } catch (e) {}   // AE открывается на «Инструментах» (его слова 28.11); круг 14: без окна приветствия, как на снимке-постере
     // круг 17 (скриншот 01.12: панель AE недорисована): снимок уходит, когда в окне загружены шрифты и прошла пауза на сборку, а не через 450 мс после load
     fr.onload = function () {
-      var w = fr.contentWindow, show = function () { setTimeout(function () { if (fr.contentWindow === w) c.classList.add('ready'); }, 400); };
+      var w = fr.contentWindow, current = fr.onload, show = function () { setTimeout(function () { if (fr.onload === current) c.classList.add('ready'); }, 400); };
       (function tameIt() { if (!window.KE_TAME) { setTimeout(tameIt, 50); return; } try { window.KE_TAME(w); } catch (e) {} })();   // tame.js теперь defer
       if (small || touch) lockScroll(w);
       try { wheelGuard(w, c); if (k === 'ae' && w.setMode) w.setMode('tools'); w.document.fonts.ready.then(show, show); } catch (e) { show(); }
@@ -826,7 +827,11 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   stage.addEventListener('click', function (e) { if (justDragged) return; var c = e.target.closest('.card'); if (!c) return; if (!c.classList.contains('on')) select(ORDER.indexOf(c.dataset.k)); else if (small || touch) openFs(); });
   // окно через одно (KE Script и Dictator от KE Studio) = два шага по одному: ни одно видимое окно не перелетает на другую сторону
   var goT = 0;
-  function go(t) { clearTimeout(goT); var d = ((t - at + N + 2) % N) - 2; if (Math.abs(d) < 2) { select(t); return; } select(at + (d > 0 ? 1 : -1)); goT = setTimeout(function () { select(t); }, 380); }
+  function go(t) { clearTimeout(goT); var d = ((t - at + N + 2) % N) - 2; if (Math.abs(d) < 2) { select(t); return; } select(at + (d > 0 ? 1 : -1), true); goT = setTimeout(function () { select(t); }, 380); }
+  if (!touch) [].forEach.call(pick.querySelectorAll('button[data-k]'), function (b) {
+    b.addEventListener('pointerenter', function () { clearTimeout(hoverTimer); hoverTimer = setTimeout(function () { load(b.dataset.k); }, 160); });
+    b.addEventListener('pointerleave', function () { clearTimeout(hoverTimer); });
+  });
   pick.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) go(ORDER.indexOf(b.dataset.k)); });
   pick.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { select(at + (e.key === 'ArrowRight' ? 1 : -1)); pick.querySelector('[aria-selected="true"]').focus(); } });
   // свайп (круг 12): на телефоне по всему окну, на компе по боковым окнам и полям (жесты живого центрального окна остаются ему); окна едут за пальцем
@@ -888,7 +893,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     if (m && 'chapter' in m) playing = !!m.chapter;
   });
   // знакомство идёт, только пока окно на экране: ушёл ниже = стоп (его слова 28.11: «тянет обратно к предпоказу»)
-  new IntersectionObserver(function (es) { es.forEach(function (e) { seen = e.intersectionRatio > .35; if (!seen && playing) post({ stop: 1 }); if (e.isIntersecting) { load('ks'); startFan(); } }); }, { threshold: [0, .35] }).observe(stage);
+  new IntersectionObserver(function (es) { es.forEach(function (e) { seen = e.intersectionRatio > .35; if (!seen && playing) post({ stop: 1 }); if (e.isIntersecting) { load(ORDER[at]); startFan(); } }); }, { threshold: [0, .35] }).observe(stage);
 
   // ---------- «Начать монтаж»: по кнопке таймлайн монтируется сам за 8 с (его слова 28.11: «нажимаешь… и оно всё само начинает делаться») ----------
   // «Начать монтаж» = настоящая запись экрана (28.11, его слова: «как в живом премьере… ты сам нажимаешь на кнопку Run, и оно само всё делает»).
@@ -923,7 +928,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   var tick = false;
   function onScroll() {
     document.querySelector('header').classList.toggle('solid', scrollY > 40);
-    runScene(); tick = false;
+    tick = false;
   }
   addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(onScroll); } }, { passive: true });
   addEventListener('resize', function () { size(); onScroll(); });
@@ -985,7 +990,14 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     [].forEach.call(document.querySelectorAll('.cx-pan img'), function (x) { x.src = 'img/cx-' + x.dataset.app + '-' + l + '.webp?v=1'; });
     freeDesc();
     if (fx) { root.classList.remove('swap'); void root.offsetWidth; root.classList.add('swap');
-      var was = playing; ORDER.forEach(function (k) { if (loaded[k]) { loaded[k] = null; load(k); } }); autoDone = !was; }
+      var was = playing;
+      ORDER.forEach(function (k) {
+        if (loaded[k] && loaded[k] !== lang) {
+          var c = cards[k]; c.querySelector('iframe').onload = null; c.classList.remove('ready');
+          loaded[k] = null;
+        }
+      });
+      autoDone = !was; }
     select(at); runScene();
     try { localStorage.setItem('ke-lang', l); } catch (e) {}
   }
@@ -993,8 +1005,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   try { saved = localStorage.getItem('ke-lang'); } catch (e) {}
   size();
   setLang(q === 'ru' || q === 'en' ? q : saved === 'ru' ? 'ru' : 'en');
-  // круг 16 (его слова 01.12: «по бокам… очень долго грузятся»): все три окна грузятся вместе; круг 19: сразу после заставки и веера.
-  // 07.12: три видимых окна (центр и соседи) грузит select() из setLang выше
+  // Снимки всех видимых окон уже на месте, интерактивное окно выбирает select().
   [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.addEventListener('click', function () { if (b.dataset.l !== lang) setLang(b.dataset.l, true); }); });
   onScroll();
 
