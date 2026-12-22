@@ -228,7 +228,7 @@ const DOWN = '<svg viewBox="0 0 12 12"><path d="m3 4.5 3 3 3-3"/></svg>';
 const UP = '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 const LOGO = { claude: 'logo-claude.webp', codex: 'logo-codex.webp', agy: 'logo-antigravity.svg' };   // настоящие знаки, как в KE Studio
 const brainKey = () => (S && S.brain) || 'claude';
-const brainModel = () => (S && S.brains[brainKey()] ? S.brains[brainKey()].model : 'Claude Opus 5.5');
+const brainModel = () => (S && S.brains[brainKey()] ? S.brains[brainKey()].model : 'Claude Opus 5.6');
 const noBrain = () => !!(S && S.brains && Object.keys(S.brains).length && !Object.values(S.brains).some((b) => b.ok));   // 08.12: ни одной нейросети на компьютере
 // кнопка-меню внутри поля: выбранное словом, список по клику
 const chip = (attr, cur0, opts) => `<span class="chip" data-chip>${esc(opts[cur0])}${DOWN}<span class="menu">${Object.entries(opts).map(([k, t]) => `<button ${attr}="${k}" class="${k === cur0 ? 'on' : ''}">${esc(t)}</button>`).join('')}</span></span>`;

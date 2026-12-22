@@ -224,12 +224,14 @@ html.fs-open { overflow: hidden; }
 .plan li span { display: block; font-weight: 500; font-size: 14px; opacity: .75; margin-top: 2px; }
 .plan .btn { margin-top: auto; align-self: flex-start; }
 .plan.p .btn { background: var(--gold); color: #1a1408; }
-/* значки продуктов: в бесплатной карточке внизу над кнопкой (была пустота), в Pro под подписью */
+/* значки продуктов: в Pro под подписью; в бесплатной карточке список с названиями (его выбор 22.12) */
 .plan-ics { display: flex; gap: 8px; margin-top: 22px; }
 .plan-ics img { width: 40px; height: 40px; border-radius: 10px; }
-.plan:not(.p) .plan-ics { order: 1; margin: auto 0 28px; gap: 10px; }
-.plan:not(.p) .plan-ics img { width: 52px; height: 52px; border-radius: 13px; }
-.plan:not(.p) .btn { order: 2; margin-top: 0; }
+.plan:not(.p) { container-type: inline-size; }
+.prods { display: grid; gap: 14px; margin-top: 26px; }
+.prods span { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.prods img { width: 44px; height: 44px; border-radius: 11px; }
+@container (min-width: 520px) { .prods { grid-template-columns: repeat(3, 1fr); gap: 18px 14px; } }
 .plan .fine { margin-top: 16px; font-size: 15px; opacity: .75; }
 .plan.p .fine { order: 1; margin: auto 0 22px; } .plan.p .btn { order: 2; margin-top: 0; }   /* 03.12 его слова: «Download и Get Pro не на одном уровне»: строка под Pro встала над кнопкой, обе кнопки внизу карточек */
 
@@ -248,8 +250,8 @@ details p { padding: 0 24px 22px; font-size: 16px; color: var(--dim); line-heigh
 
 /* ---------- конец: имя во всю ширину ---------- */
 .end { padding-top: 84px; text-align: center; }
-.end-badge { width: clamp(60px, 5.2vw, 84px); aspect-ratio: 1; margin: 0 auto 26px; border-radius: 24%; border: 1px solid rgba(255,255,255,.10); overflow: hidden; }   /* круг 16 (его слова 01.12: «значок K… непропорционально маленький»): в пропорции к заголовку, как знак героя */
-.end-badge img { width: 100%; height: 100%; display: block; }
+.end-badge { width: clamp(104px, 9vw, 136px); aspect-ratio: 1; margin: 0 auto 26px; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); overflow: hidden; }   /* 22.12: портрет вместо третьего логотипа */
+.end-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .end .lead { margin: 24px auto 0; max-width: 36ch; }
 .who { display: flex; gap: 24px; justify-content: center; margin-top: 18px; font-size: 15px; font-weight: 700; }
 .who a { color: var(--dim); text-underline-offset: 4px; } .who a:hover { color: var(--ink); }
@@ -382,7 +384,8 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   .plan:not(.p) .sub { grid-column: 1; margin-top: 6px; }
   .plan:not(.p) ul, .plan:not(.p) .btn { display: none; }
   .plan.p .num { font-size: 52px; margin-top: 14px; }
-  .plan:not(.p) .plan-ics { display: none; } .plan.p .plan-ics img { width: 34px; height: 34px; }
+  .prods { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 12px 10px; margin-top: 20px; } .prods span { font-size: 15px; gap: 10px; } .prods img { width: 36px; height: 36px; border-radius: 9px; }
+  .plan.p .plan-ics img { width: 34px; height: 34px; }
   .plan.p ul { margin: 18px 0 22px; gap: 10px; } .plan.p li { font-size: 15px; padding-left: 18px; } .plan.p li::before { top: 7px; width: 6px; height: 6px; } .plan.p li span { display: none; }
   .plan .fine { font-size: 13px; }
 }
@@ -441,7 +444,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   });
 })();
 </script>
-<script src="web/tame.js?v=50" defer></script>
+<script src="web/tame.js?v=51" defer></script>
 <style id="zima-css">/* зима (zima.js, 17.12): снег статичным CSS, рисуется с первым кадром. Выключить: убрать data-zima у <html> */.zima{display:none}html[data-zima]:not([data-zima=off]) .zima{display:block}.zima{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;contain:strict;--zf:radial-gradient(circle at 0.0px 552.5px,rgba(255,255,255,0.37) 0,rgba(255,255,255,0.29) 0.89px,rgba(255,255,255,0) 1.99px),radial-gradient(circle at 600.0px 552.5px,rgba(255,255,255,0.37) 0,rgba(255,255,255,0.29) 0.89px,rgba(255,255,255,0) 1.99px),radial-gradient(circle at 437.6px 319.6px,rgba(255,255,255,0.54) 0,rgba(255,255,255,0.43) 0.92px,rgba(255,255,255,0) 2.05px),radial-gradient(circle at 453.0px 325.7px,rgba(255,255,255,0.50) 0,rgba(255,255,255,0.40) 1.17px,rgba(255,255,255,0) 2.59px),radial-gradient(circle at 490.1px 145.2px,rgba(255,255,255,0.53) 0,rgba(255,255,255,0.42) 0.95px,rgba(255,255,255,0) 2.12px),radial-gradient(circle at 418.8px 32.3px,rgba(255,255,255,0.45) 0,rgba(255,255,255,0.36) 1.17px,rgba(255,255,255,0) 2.59px),radial-gradient(circle at 553.4px 484.4px,rgba(255,255,255,0.46) 0,rgba(255,255,255,0.37) 0.78px,rgba(255,255,255,0) 1.73px),radial-gradient(circle at 553.9px 413.1px,rgba(255,255,255,0.48) 0,rgba(255,255,255,0.39) 1.14px,rgba(255,255,255,0) 2.53px),radial-gradient(circle at 547.2px 545.0px,rgba(255,255,255,0.41) 0,rgba(255,255,255,0.33) 0.95px,rgba(255,255,255,0) 2.11px),radial-gradient(circle at 502.3px 199.4px,rgba(255,255,255,0.40) 0,rgba(255,255,255,0.32) 0.80px,rgba(255,255,255,0) 1.77px),radial-gradient(circle at 257.1px 176.9px,rgba(255,255,255,0.48) 0,rgba(255,255,255,0.38) 1.34px,rgba(255,255,255,0) 2.98px),radial-gradient(circle at 437.6px 526.7px,rgba(255,255,255,0.39) 0,rgba(255,255,255,0.31) 0.73px,rgba(255,255,255,0) 1.63px),radial-gradient(circle at 336.4px 305.3px,rgba(255,255,255,0.36) 0,rgba(255,255,255,0.29) 0.99px,rgba(255,255,255,0) 2.19px),radial-gradient(circle at 545.4px 32.9px,rgba(255,255,255,0.41) 0,rgba(255,255,255,0.33) 0.95px,rgba(255,255,255,0) 2.10px),radial-gradient(circle at 398.7px 554.6px,rgba(255,255,255,0.35) 0,rgba(255,255,255,0.28) 1.05px,rgba(255,255,255,0) 2.33px),radial-gradient(circle at 243.4px 170.2px,rgba(255,255,255,0.44) 0,rgba(255,255,255,0.35) 0.95px,rgba(255,255,255,0) 2.10px),radial-gradient(circle at 199.5px 319.0px,rgba(255,255,255,0.37) 0,rgba(255,255,255,0.30) 1.12px,rgba(255,255,255,0) 2.49px),radial-gradient(circle at 543.9px 274.7px,rgba(255,255,255,0.50) 0,rgba(255,255,255,0.40) 1.29px,rgba(255,255,255,0) 2.87px),radial-gradient(circle at 380.6px 309.7px,rgba(255,255,255,0.52) 0,rgba(255,255,255,0.42) 1.04px,rgba(255,255,255,0) 2.32px),radial-gradient(circle at 563.7px 238.0px,rgba(255,255,255,0.38) 0,rgba(255,255,255,0.30) 1.18px,rgba(255,255,255,0) 2.63px),radial-gradient(circle at 352.1px 210.4px,rgba(255,255,255,0.43) 0,rgba(255,255,255,0.34) 0.92px,rgba(255,255,255,0) 2.05px),radial-gradient(circle at 476.8px 526.5px,rgba(255,255,255,0.56) 0,rgba(255,255,255,0.45) 0.77px,rgba(255,255,255,0) 1.71px),radial-gradient(circle at 46.6px 244.1px,rgba(255,255,255,0.32) 0,rgba(255,255,255,0.26) 0.80px,rgba(255,255,255,0) 1.78px),radial-gradient(circle at -2.3px 132.0px,rgba(255,255,255,0.35) 0,rgba(255,255,255,0.28) 1.13px,rgba(255,255,255,0) 2.51px),radial-gradient(circle at 597.7px 132.0px,rgba(255,255,255,0.35) 0,rgba(255,255,255,0.28) 1.13px,rgba(255,255,255,0) 2.51px),radial-gradient(circle at 274.3px 355.7px,rgba(255,255,255,0.59) 0,rgba(255,255,255,0.48) 0.79px,rgba(255,255,255,0) 1.75px),radial-gradient(circle at 530.7px 534.3px,rgba(255,255,255,0.59) 0,rgba(255,255,255,0.47) 1.31px,rgba(255,255,255,0) 2.90px),radial-gradient(circle at 456.7px 165.3px,rgba(255,255,255,0.38) 0,rgba(255,255,255,0.30) 0.70px,rgba(255,255,255,0) 1.56px);--zn:radial-gradient(circle at 0.6px 797.3px,rgba(255,255,255,0.74) 0,rgba(255,255,255,0.60) 2.06px,rgba(255,255,255,0) 4.58px),radial-gradient(circle at 822.6px 797.3px,rgba(255,255,255,0.74) 0,rgba(255,255,255,0.60) 2.06px,rgba(255,255,255,0) 4.58px),radial-gradient(circle at 396.1px 760.6px,rgba(255,255,255,0.76) 0,rgba(255,255,255,0.61) 1.64px,rgba(255,255,255,0) 3.64px),radial-gradient(circle at 670.7px 46.9px,rgba(255,255,255,0.56) 0,rgba(255,255,255,0.45) 2.19px,rgba(255,255,255,0) 4.86px),radial-gradient(circle at 507.9px 120.1px,rgba(255,255,255,0.53) 0,rgba(255,255,255,0.42) 2.16px,rgba(255,255,255,0) 4.79px),radial-gradient(circle at 61.3px 575.8px,rgba(255,255,255,0.48) 0,rgba(255,255,255,0.39) 2.18px,rgba(255,255,255,0) 4.84px),radial-gradient(circle at 814.8px 408.0px,rgba(255,255,255,0.72) 0,rgba(255,255,255,0.57) 1.92px,rgba(255,255,255,0) 4.26px),radial-gradient(circle at 1.0px 781.3px,rgba(255,255,255,0.65) 0,rgba(255,255,255,0.52) 1.71px,rgba(255,255,255,0) 3.81px),radial-gradient(circle at 823.0px 781.3px,rgba(255,255,255,0.65) 0,rgba(255,255,255,0.52) 1.71px,rgba(255,255,255,0) 3.81px),radial-gradient(circle at 703.6px 664.5px,rgba(255,255,255,0.59) 0,rgba(255,255,255,0.48) 2.13px,rgba(255,255,255,0) 4.74px),radial-gradient(circle at 726.0px 262.4px,rgba(255,255,255,0.80) 0,rgba(255,255,255,0.64) 2.26px,rgba(255,255,255,0) 5.03px),radial-gradient(circle at 468.6px 685.0px,rgba(255,255,255,0.55) 0,rgba(255,255,255,0.44) 1.55px,rgba(255,255,255,0) 3.45px),radial-gradient(circle at 395.0px 338.7px,rgba(255,255,255,0.67) 0,rgba(255,255,255,0.54) 2.07px,rgba(255,255,255,0) 4.59px),radial-gradient(circle at 236.9px 505.0px,rgba(255,255,255,0.65) 0,rgba(255,255,255,0.52) 1.81px,rgba(255,255,255,0) 4.03px),radial-gradient(circle at 671.3px 586.4px,rgba(255,255,255,0.64) 0,rgba(255,255,255,0.51) 2.06px,rgba(255,255,255,0) 4.57px)}html.intro .zima,html.intro-out:not(.zima-low) .zima,.zima.top{z-index:400}.zima i{position:absolute;left:-16px;right:-16px;bottom:0;will-change:transform}.zima i{top:-600px;background-size:600px 600px;animation:zima-f 38s linear infinite}.zima i.n{top:-822px;background-size:822px 822px;animation:zima-f2 22s linear infinite}@keyframes zima-f{to{transform:translate3d(0,600px,0)}}@keyframes zima-f2{to{transform:translate3d(0,822px,0)}}.zima i.f{background-image:var(--zf)}.zima i.n{background-image:var(--zn)}.zima b{position:absolute;inset:0;animation:zima-s 9s ease-in-out infinite alternate;will-change:transform}.zima b.n{animation-duration:6.5s;animation-delay:-3s}@keyframes zima-s{from{transform:translate3d(-14px,0,0)}to{transform:translate3d(14px,0,0)}}.zima .fr{position:absolute;left:0;right:0;top:0;height:22vh;background:linear-gradient(to bottom,rgba(176,206,255,.09),rgba(176,206,255,0))}@media (max-width:699px){.zima{--zf:radial-gradient(circle at 0.0px 386.7px,rgba(255,255,255,0.37) 0,rgba(255,255,255,0.29) 0.89px,rgba(255,255,255,0) 1.99px),radial-gradient(circle at 420.0px 386.7px,rgba(255,255,255,0.37) 0,rgba(255,255,255,0.29) 0.89px,rgba(255,255,255,0) 1.99px),radial-gradient(circle at 306.3px 223.7px,rgba(255,255,255,0.54) 0,rgba(255,255,255,0.43) 0.92px,rgba(255,255,255,0) 2.05px),radial-gradient(circle at 317.1px 228.0px,rgba(255,255,255,0.50) 0,rgba(255,255,255,0.40) 1.17px,rgba(255,255,255,0) 2.59px),radial-gradient(circle at 343.0px 101.6px,rgba(255,255,255,0.53) 0,rgba(255,255,255,0.42) 0.95px,rgba(255,255,255,0) 2.12px),radial-gradient(circle at 293.2px 22.6px,rgba(255,255,255,0.45) 0,rgba(255,255,255,0.36) 1.17px,rgba(255,255,255,0) 2.59px),radial-gradient(circle at 387.4px 339.1px,rgba(255,255,255,0.46) 0,rgba(255,255,255,0.37) 0.78px,rgba(255,255,255,0) 1.73px),radial-gradient(circle at 387.7px 289.2px,rgba(255,255,255,0.48) 0,rgba(255,255,255,0.39) 1.14px,rgba(255,255,255,0) 2.53px),radial-gradient(circle at 383.0px 381.5px,rgba(255,255,255,0.41) 0,rgba(255,255,255,0.33) 0.95px,rgba(255,255,255,0) 2.11px),radial-gradient(circle at 351.6px 139.5px,rgba(255,255,255,0.40) 0,rgba(255,255,255,0.32) 0.80px,rgba(255,255,255,0) 1.77px),radial-gradient(circle at 180.0px 123.8px,rgba(255,255,255,0.48) 0,rgba(255,255,255,0.38) 1.34px,rgba(255,255,255,0) 2.98px),radial-gradient(circle at 306.3px 368.7px,rgba(255,255,255,0.39) 0,rgba(255,255,255,0.31) 0.73px,rgba(255,255,255,0) 1.63px),radial-gradient(circle at 235.5px 213.7px,rgba(255,255,255,0.36) 0,rgba(255,255,255,0.29) 0.99px,rgba(255,255,255,0) 2.19px),radial-gradient(circle at 381.8px 23.0px,rgba(255,255,255,0.41) 0,rgba(255,255,255,0.33) 0.95px,rgba(255,255,255,0) 2.10px);--zn:radial-gradient(circle at 0.4px 557.7px,rgba(255,255,255,0.74) 0,rgba(255,255,255,0.60) 2.06px,rgba(255,255,255,0) 4.58px),radial-gradient(circle at 575.4px 557.7px,rgba(255,255,255,0.74) 0,rgba(255,255,255,0.60) 2.06px,rgba(255,255,255,0) 4.58px),radial-gradient(circle at 277.0px 532.0px,rgba(255,255,255,0.76) 0,rgba(255,255,255,0.61) 1.64px,rgba(255,255,255,0) 3.64px),radial-gradient(circle at 469.2px 32.8px,rgba(255,255,255,0.56) 0,rgba(255,255,255,0.45) 2.19px,rgba(255,255,255,0) 4.86px),radial-gradient(circle at 355.3px 84.0px,rgba(255,255,255,0.53) 0,rgba(255,255,255,0.42) 2.16px,rgba(255,255,255,0) 4.79px),radial-gradient(circle at 42.9px 402.8px,rgba(255,255,255,0.48) 0,rgba(255,255,255,0.39) 2.18px,rgba(255,255,255,0) 4.84px),radial-gradient(circle at 570.0px 285.4px,rgba(255,255,255,0.72) 0,rgba(255,255,255,0.57) 1.92px,rgba(255,255,255,0) 4.26px)}.zima i{top:-420px;background-size:420px 420px;animation:zima-fm 38s linear infinite}.zima i.n{top:-575px;background-size:575px 575px;animation:zima-f2m 22s linear infinite}@keyframes zima-fm{to{transform:translate3d(0,420px,0)}}@keyframes zima-f2m{to{transform:translate3d(0,575px,0)}}.zima i.n{opacity:.75}}@media (prefers-reduced-motion:reduce){.zima i,.zima i.n,.zima b,.zima b.n{animation:none}}@media print{.zima{display:none!important}}</style>
 </head>
 <body>
@@ -474,7 +477,7 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
       <div class="cta">
         <a class="btn btn-w dl" href="#" download data-ru="Скачать бесплатно">Download for free</a>
       </div>
-      <p class="note"><a class="win" href="#" download>Windows</a> <span data-ru="и">and</span> <a class="mac" href="#" download>Mac</a><span class="mob" hidden data-ru=" · ставится на компьютер"> · installs on a computer</span></p>
+      <p class="note"><a class="win" href="#" download>Windows</a> <span data-ru="и">and</span> <a class="mac" href="#" download>Mac&nbsp;(M1+)</a><span class="mob" hidden data-ru=" · ставится на компьютер"> · installs on a computer</span></p>
     </div>
 
     <div class="stage" id="stage" aria-roledescription="carousel" aria-label="KE Script, ClodexCut for Premiere Pro, KE Studio, ClodexCut for After Effects, Dictator">
@@ -609,10 +612,8 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
       <h3>KE Studio</h3>
       <p class="num">$0</p>
       <p class="sub dim" data-ru="Для всех, без ключа">For everyone, no key</p>
-      <div class="plan-ics"><img src="img/i-glow2.png" alt="" width="52" height="52" loading="lazy"><img src="img/i-shadow2.png" alt="" width="52" height="52" loading="lazy"><img src="img/i-vignette2.png" alt="" width="52" height="52" loading="lazy"><img src="img/i-snitch.png" alt="" width="52" height="52" loading="lazy"><img src="img/i-dictator.png?v=49" alt="" width="52" height="52" loading="lazy"><img src="img/i-gl4.png" alt="" width="52" height="52" loading="lazy"></div>
+      <div class="prods"><span><img src="img/i-glow2.png" alt="" width="44" height="44" loading="lazy">KE Glow</span><span><img src="img/i-shadow2.png" alt="" width="44" height="44" loading="lazy">KE Shadow</span><span><img src="img/i-vignette2.png" alt="" width="44" height="44" loading="lazy">KE Vignette</span><span><img src="img/i-snitch.png" alt="" width="44" height="44" loading="lazy">KE Snitch</span><span><img src="img/i-dictator.png?v=49" alt="" width="44" height="44" loading="lazy">Dictator</span><span><img src="img/i-gl4.png" alt="" width="44" height="44" loading="lazy">Glassload</span></div>
       <ul>
-        <li data-ru="Glassload, KE Snitch и Dictator">Glassload, KE Snitch and Dictator</li>
-        <li>KE Glow, KE Shadow, KE Vignette</li>
         <li data-ru="Паки музыки, звуков и шрифтов">Music, sound and font packs</li>
         <li data-ru="Обновляется одной кнопкой">One-button updates</li>
       </ul>
@@ -645,12 +646,12 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     <details class="rv" style="--i:2"><summary data-ru="Это правда бесплатно?">Is it really free?</summary><p data-ru="Да. KE Studio, Glassload, KE Snitch, Dictator и эффекты KE Glow, KE Shadow, KE Vignette работают без ключа. Ключ нужен только для Pro: ClodexCut, KE Script и персонализация.">Yes. KE Studio, Glassload, KE Snitch, Dictator and the KE Glow, KE Shadow and KE Vignette effects work without a key. You only need a key for Pro: ClodexCut, KE Script and personalization.</p></details>
     <details class="rv" style="--i:3"><summary data-ru="Что будет, если отменить подписку?">What happens if I cancel?</summary><p data-ru="Pro выключится, когда закончится оплаченный месяц. Всё бесплатное останется.">Pro switches off when the paid month ends. Everything free stays.</p></details>
     <details class="rv" style="--i:4"><summary data-ru="Как обновлять?">How do I update?</summary><p data-ru="Когда выходит новая версия, внизу окна KE Studio появляется «Обновить»: нажми, и всё обновится. Скачивать заново не нужно.">When a new version is out, KE Studio shows “Update” at the bottom of the window: click it and you are done. No need to download it again.</p></details>
-    <details class="rv" style="--i:5"><summary data-ru="Mac&nbsp;не открывает приложение">My Mac won’t open the app</summary><p data-ru="При первом запуске: Настройки → Конфиденциальность и безопасность → «Всё равно открыть».">On first launch: Settings → Privacy &amp; Security → “Open Anyway”.</p></details>
+    <details class="rv" style="--i:5"><summary data-ru="Mac&nbsp;не открывает приложение">My Mac won’t open the app</summary><p data-ru="Нужен Mac на Apple&nbsp;Silicon: M1 или новее, на Intel не запустится. При первом запуске: Настройки → Конфиденциальность и безопасность → «Всё равно открыть».">You need a Mac with Apple&nbsp;Silicon: M1 or newer, it won’t run on Intel. On first launch: Settings → Privacy &amp; Security → “Open Anyway”.</p></details>
   </div>
 </section>
 
 <section class="end wrap" aria-labelledby="end-h">
-  <div class="end-badge rv"><img src="img/logo-tile.png?v=18" alt="" width="48" height="48"></div>
+  <div class="end-badge rv"><img src="img/me.webp" alt="Kirilleditor" width="600" height="600" loading="lazy"></div>
   <h2 id="end-h" class="rv" data-ru="Сделано монтажёром">Made by an editor</h2>
   <p class="lead rv" style="--i:1" data-ru="Kirilleditor, видеомонтажёр и моушн-дизайнер. 5000+ часов за монтажом, многолетний опыт, и&nbsp;всё это в&nbsp;одном приложении.">Kirilleditor, video editor and motion designer. 5000+ hours of editing, years of experience, and all of it in one app.</p>
   <p class="who rv" style="--i:2"><a href="https://kirilleditor.pro" target="_blank" rel="noopener">kirilleditor.pro</a><a href="https://www.instagram.com/kirilleditor/" target="_blank" rel="noopener">Instagram</a></p>
@@ -679,7 +680,25 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
   [].forEach.call(document.querySelectorAll('a.dl'), function (a) { a.href = mac ? MAC : WIN; });
   [].forEach.call(document.querySelectorAll('a.win'), function (a) { a.href = WIN; });
   [].forEach.call(document.querySelectorAll('a.mac'), function (a) { a.href = MAC; });
-  if (mob) document.querySelector('.mob').hidden = false;
+  // 22.12: программа ставится на компьютер, поэтому на телефоне и планшете «Скачать» отправляет себе ссылку
+  if (mob) {
+    document.querySelector('.mob').hidden = false;
+    document.querySelector('.nav a.dl').style.display = 'none';
+    [].forEach.call(document.querySelectorAll('.cta a.dl, .plan a.dl'), function (a) {
+      var url = 'https://kestudio.pro/', back = 0;
+      a.href = url; a.removeAttribute('download'); a.textContent = 'Send me the link'; a.dataset.ru = 'Отправить себе ссылку';
+      a.onclick = function (e) {
+        e.preventDefault();
+        var copy = function () {
+          navigator.clipboard.writeText(url).then(function () {
+            a.textContent = T('Link copied', 'Ссылка скопирована'); clearTimeout(back); back = setTimeout(function () { a.textContent = a.dataset[lang]; }, 2200);
+          }, function () { prompt('KE Studio', url); });
+        };
+        if (navigator.share) navigator.share({ title: 'KE Studio', url: url }).catch(function (er) { if (er.name !== 'AbortError') copy(); });   // сам закрыл окно «Поделиться» = ничего не делаем
+        else copy();
+      };
+    });
+  }
   var lang = 'en';
   function T(en, ru) { return lang === 'ru' ? ru : en; }
 
@@ -870,9 +889,13 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     fsK = ORDER[at]; if (playing) post({ stop: 1 });
     try { localStorage.setItem('clodex.lang', lang); if (fsK === 'ae') localStorage.setItem('cc.mode', 'tools'); } catch (e) {}
     fsF.onload = function () { try { window.KE_TAME && window.KE_TAME(fsF.contentWindow); if (fsK === 'ae' && fsF.contentWindow.setMode) fsF.contentWindow.setMode('tools'); } catch (e) {} };
-    fsF.src = K[fsK].src(); fsF.title = cards[fsK].getAttribute('aria-label'); fsFit(); fs.hidden = false; root.classList.add('fs-open'); document.getElementById('fsX').focus();
+    fsGo(K[fsK].src()); history.pushState({ fs: 1 }, ''); fsF.title = cards[fsK].getAttribute('aria-label'); fsFit(); fs.hidden = false; root.classList.add('fs-open'); document.getElementById('fsX').focus();
   }
-  function closeFs() { if (fs.hidden) return; fs.hidden = true; root.classList.remove('fs-open'); fsF.src = 'about:blank'; fsK = null; }
+  // 22.12: «Назад» на телефоне закрывает окно, а не уводит с сайта; адрес окна меняем через replace, чтобы оно не плодило шаги истории
+  function fsGo(u) { fsF.contentWindow.location.replace(new URL(u, location.href).href); }
+  function closeFs() { if (fs.hidden) return; if (history.state && history.state.fs) { history.back(); return; } hideFs(); }
+  function hideFs() { if (fs.hidden) return; fs.hidden = true; root.classList.remove('fs-open'); fsF.onload = null; fsGo('about:blank'); fsK = null; }
+  addEventListener('popstate', hideFs);
   document.getElementById('fsX').onclick = closeFs;
   addEventListener('resize', fsFit);
   // п. 98: повернул телефон = всё пересчитать заново (iOS шлёт resize раньше, чем меняются размеры)

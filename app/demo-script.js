@@ -212,7 +212,7 @@ ${OLD_END}
     { id: 'b8', section: 'Чёрный список', text: 'Никаких длинных тире, книжных слов и тройных перечислений ради ритма.', locked: false, on: true },
   ]);
 
-  const BRAINS = { claude: { name: 'Claude', model: 'Claude Opus 5.5', ok: true }, codex: { name: 'Codex', model: 'GPT-6.3 Astra', ok: true }, agy: { name: 'Antigravity', model: 'Gemini 4 Neon', ok: true } };
+  const BRAINS = { claude: { name: 'Claude', model: 'Claude Opus 5.6', ok: true }, codex: { name: 'Codex', model: 'GPT-6.3 Astra', ok: true }, agy: { name: 'Antigravity', model: 'Gemini 4 Neon', ok: true } };
   let S, live = {}, timers = [];
   // быстрый прогон ворот (test/tour-gate.js, KE_TOUR_FAST в окне KE Studio): шаг 0,9 с, диктовка и «письмо» сразу
   const fast = () => { try { return !!window.parent.KE_TOUR_FAST; } catch (e) { return false; } };

@@ -78,7 +78,7 @@
     loud: async (f) => { const d = data(); return f === MUSIC ? d.loud.music : d.loud.src; },
     wave: async (f) => (f === MUSIC ? clone(data().musWave) : null),
     strip: async (w, v) => ({ ...clone(data().strip), src: v, file: F('strip.jpg') }),
-    brains: async () => ({ claude: { name: 'Claude', model: 'Claude Opus 5.5', ok: true }, codex: { name: 'Codex', model: 'GPT-6.3 Astra', ok: true }, agy: { name: 'Antigravity', model: 'Gemini 4 Neon', ok: true } }),
+    brains: async () => ({ claude: { name: 'Claude', model: 'Claude Opus 5.6', ok: true }, codex: { name: 'Codex', model: 'GPT-6.3 Astra', ok: true }, agy: { name: 'Antigravity', model: 'Gemini 4 Neon', ok: true } }),
     dictate: async () => ({ ok: false }),
     onStage: (fn) => on.stage.push(fn), onHeard: (fn) => on.heard.push(fn), onPreview: () => {}, onDictate: () => {},
   };

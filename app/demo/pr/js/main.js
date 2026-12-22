@@ -1251,8 +1251,8 @@ function handleEvent(ev, state) {
 
 // Модель закреплена, чтобы не зависеть от выбора в приложении Claude (решено 11.10.2026: резы и дубли — Opus).
 // PANEL_MODEL — кнопки Claude и чат; QUIET_MODEL — проверка субтитров (Sonnet сначала сравнить на caps_test.js).
-const PANEL_MODEL = 'claude-opus-5-5';
-const QUIET_MODEL = 'claude-opus-5-5';
+const PANEL_MODEL = 'claude-opus-5-6';
+const QUIET_MODEL = 'claude-opus-5-6';
 // Уровень думания тоже закреплён (30.10.2026): из Premiere настройка приложения не доходит.
 // 12.11.2026 монтажёр: «Opus High пусть будет, и всё. Не X High». xhigh не ставить, стенд ради него не гонять.
 const PANEL_EFFORT = 'high';
@@ -1385,7 +1385,7 @@ function handleAgyEvent(ev, state) {
 const ENGINES = ['claude', 'agy', 'codex'];   // по кругу в ≡ → «Мозг», порядок как в KE Studio (его слова 01.12)
 const ENG_NAME = { claude: 'Claude', agy: 'Antigravity', codex: 'Codex' };
 const ENG_MODEL = { claude: 'Opus', agy: AGY_LABEL, codex: CODEX_LABEL };   // коротко, в плитке шапки
-const ENG_FULL = { claude: 'Opus 5.5', agy: 'Gemini 4 Neon', codex: 'GPT-6.3 Astra' };   // полностью, в меню «Мозг»
+const ENG_FULL = { claude: 'Opus 5.6', agy: 'Gemini 4 Neon', codex: 'GPT-6.3 Astra' };   // полностью, в меню «Мозг»
 function engineExe() { return engine === 'codex' ? findCodex() : engine === 'agy' ? PLAT.findAgy() : findClaude(); }
 const NO_EXE = { claude: 'Не нашёл Claude Code (claude.exe) на компьютере.', codex: 'Не нашёл Codex (codex.exe) на компьютере.',
   agy: 'Не нашёл Antigravity (agy) на компьютере. Если он уже стоял, подожди минуту и повтори. Не помогло: поставь его в KE Studio → «Настройка».' };

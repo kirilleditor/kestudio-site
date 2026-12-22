@@ -677,7 +677,7 @@ function handleEvent(ev, state) {
   }
 }
 
-const PANEL_MODEL = 'claude-opus-5-5';
+const PANEL_MODEL = 'claude-opus-5-6';
 // 26.11 монтажёр: «должно быть Opus High, либо GPT Sol 6.2», как в Premiere-панели
 const PANEL_EFFORT = 'high';
 
@@ -777,7 +777,7 @@ function handleAgyEvent(ev, state) {
 const ENGINES = ['claude', 'agy', 'codex'];   // по кругу в ≡ → «Мозг», порядок как в KE Studio
 const ENG_NAME = { claude: 'Claude', agy: 'Antigravity', codex: 'Codex' };
 const ENG_MODEL = { claude: 'Opus', agy: 'Gemini', codex: 'Astra' };   // коротко, в плитке шапки
-const ENG_FULL = { claude: 'Opus 5.5', agy: 'Gemini 4 Neon', codex: 'GPT-6.3 Astra' };   // полностью, в меню «Мозг»
+const ENG_FULL = { claude: 'Opus 5.6', agy: 'Gemini 4 Neon', codex: 'GPT-6.3 Astra' };   // полностью, в меню «Мозг»
 const NO_EXE = { claude: 'Не нашёл Claude Code (claude.exe) на компьютере.', codex: 'Не нашёл Codex (codex.exe) на компьютере.',
   agy: 'Не нашёл Antigravity (agy) на компьютере. Если он уже стоял, подожди минуту и повтори. Не помогло: поставь его в KE Studio → «Настройка».' };
 const chatLogs = {};                                  // журнал мозга, пока думает другой
