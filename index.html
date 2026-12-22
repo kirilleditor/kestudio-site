@@ -216,6 +216,7 @@ html.fs-open { overflow: hidden; }
 .plan.p h3 { color: var(--gold); }
 .plan.p .sub, .plan.p .fine { color: var(--dim); opacity: 1; }
 .plan .num { font-size: clamp(54px, 5.4vw, 84px); font-weight: 800; letter-spacing: -.05em; line-height: 1; margin-top: 18px; }
+html[lang="en"] .ru-only { display: none; }
 .plan .num small { font-size: 20px; letter-spacing: -.01em; font-weight: 700; }
 .plan .sub { margin-top: 10px; font-size: 15px; }
 .plan ul { list-style: none; padding: 0; margin: 24px 0 28px; display: grid; gap: 12px; }
@@ -623,14 +624,15 @@ html.intro-out .stage { animation: i-up-st .7s var(--ease) .06s both; }   /* к�
     <div class="plan p rv" style="--i:1">
       <h3>KE Studio Pro</h3>
       <p class="num" data-ru="1&nbsp;490&nbsp;₽ <small>в&nbsp;месяц</small>">$15 <small>/ month</small></p>
-      <p class="sub" data-ru="Всё бесплатное, ClodexCut и KE Script. Отмена в любой момент.">Everything free, plus ClodexCut and KE Script. Cancel anytime.</p>
+      <p class="sub" data-ru="Всё бесплатное, ClodexCut, KE Script и&nbsp;доступ в&nbsp;приватный Telegram. Отмена в&nbsp;любой момент.">Everything free, plus ClodexCut and KE Script. Cancel anytime.</p>
       <div class="plan-ics"><img src="img/i-pr-c3.png?v=48" alt="" width="40" height="40" loading="lazy"><img src="img/i-ae-c3.png?v=48" alt="" width="40" height="40" loading="lazy"><img src="img/i-script-ai.png?v=50" alt="" width="40" height="40" loading="lazy"></div>
       <ul>
         <li data-ru="ClodexCut для Premiere&nbsp;Pro<span>Паузы, дубли, субтитры, зумы, музыка, проверка, таймер работы и учёт денег</span>">ClodexCut for Premiere&nbsp;Pro<span>Pauses, takes, subtitles, zooms, music, checks, a work timer and money tracking</span></li>
         <li data-ru="ClodexCut для After&nbsp;Effects<span>Графика с референса, субтитры и инструменты</span>">ClodexCut for After&nbsp;Effects<span>Graphics from a reference, subtitles and tools</span></li>
         <li data-ru="KE Script<span>Хуки и сценарии роликов с твоей нейросетью. Windows и Mac</span>">KE Script<span>Hooks and video scripts with your own AI. Windows and Mac</span></li>
-        <li data-ru="Скилл монтажа для нейросети<span>Вертикальный ролик, где ты говоришь на зелёном фоне. Windows, лучше с видеокартой NVIDIA. Уроки скоро</span>">Editing skill for the AI<span>Vertical videos of you talking on a green screen. Windows, an NVIDIA card recommended. Lessons coming soon</span></li>
         <li data-ru="Персонализация<span>Темы, значки и вид под тебя</span>">Personalization<span>Themes, icons and layout made yours</span></li>
+        <li class="ru-only">Доступ в приватный Telegram<span>Закрытый канал для подписчиков Pro</span></li>
+        <li data-ru="Скилл монтажа для нейросети<span>Мои правила монтажа: закинь в свою нейронку, и она монтирует по ним. Скоро</span>">Editing skill for the AI<span>My editing rules: drop them into your AI and it edits by them. Coming soon</span></li>
       </ul>
       <a class="btn" href="https://t.me/KEPrivateBot" target="_blank" rel="noopener" data-ru="Получить Pro">Get Pro</a>
       <p class="fine" data-ru="Pro: месячная подписка, оплата через Tribute в Telegram, поэтому нужен Telegram. Pro работает, пока действует подписка. Бесплатное остаётся всегда.">Pro is a monthly subscription paid through Tribute in Telegram, so you’ll need Telegram. Pro stays on while the subscription is active. The free tools stay free.</p>
