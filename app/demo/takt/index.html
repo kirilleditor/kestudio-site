@@ -226,7 +226,7 @@ let file = null, style = 'dynamic', out = null, raw = '';
 // редактор (s-studio) добавляет studio.js позже: снимки --state до него не падают
 const show = (name) => { S.forEach((s) => { const el = $('s-' + s); if (el) el.hidden = s !== name; }); document.body.classList.toggle('studio', name === 'studio'); };
 const base = (p) => String(p).split(/[\\/]/).pop();
-const url = (p) => location.protocol === 'file:' ? 'file:///' + String(p).replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace('%3A', ':') : String(p).replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/');   // сайт: файлы показа по http, не file:///
+const url = (p) => location.protocol === 'file:' ? 'file:///' + String(p).replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace('%3A', ':') : String(p).replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/');
 const mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 const ease = (u) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);   // быстро в начале, мягкая остановка
 

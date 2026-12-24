@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src 'none'; form-action 'none'">
-<script>window.KE_DEMO = "ae";</script>
+<script src="../../../web/start.js?v=1"></script><script>window.KE_DEMO = "ae";</script>
 <script src="demo-files.js"></script>
 <script src="../../demo-shim.js"></script>
   <script>/* 15.11 его слова: «на секунду мелькает старый фиолетовый дизайн». Тема прошлого раза до первой отрисовки */try{var P=JSON.parse(localStorage.getItem('cc.look.paint')||'null');if(P){var R=document.documentElement;R.className=P.c||'';for(var k in P.v)R.style.setProperty(k,P.v[k]);}else document.documentElement.className='kit mid ios';}catch(e){}</script>
@@ -49,13 +49,14 @@
   .thumb img { width: 100%; height: 100%; max-height: 260px; object-fit: contain; display: block; }
   .thumbs .thumb:not(:only-child) img { aspect-ratio: 16 / 10; object-fit: cover; }
   .thumb button { position: absolute; top: 2px; right: 2px; width: 17px; height: 17px; padding: 0; border: 0; border-radius: 50%;
-    background: rgba(0, 0, 0, .65); color: #fff; font-size: 11px; line-height: 17px; }
+    background: rgba(0, 0, 0, .65); color: #fff; font-size: 11.5px; line-height: 17px; }
   .src.drag { border-color: var(--accent); background: var(--tint); }
   .opt input[type=checkbox] { accent-color: var(--accent); margin: 0; }
   .opt.toggle { cursor: pointer; }
   .opt.toggle label { color: var(--soft); cursor: pointer; }
   #szBtn.on { border-color: #e5484d; color: #e5484d; background: rgba(229, 72, 77, .14); }   /* сейф-зона в композиции */
 </style>
+<link rel="stylesheet" href="css/razmery.css">
 </head>
 <body>
   <header class="top">
@@ -82,7 +83,7 @@
         <div class="gfx-status" id="wmStatus"></div>
       </div>
     </div>
-    <div class="menu-wrap">
+    <div class="menu-wrap mw-main">
       <button id="menuBtn" class="icon-btn" title="Меню">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 4.5h10M3 8h10M3 11.5h10"/></svg>
       </button>
@@ -130,8 +131,9 @@
       <span class="pill"><i id="bridgeDot" class="dot"></i><span id="target">Подключаюсь к After Effects…</span></span>
     </div>
 
-    <div class="pane" data-pane="subs">
-      <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="pane pane-f" data-pane="subs">
+      <div class="form">
+       <div class="pane-sc">
         <div class="psets" id="psets"></div>
         <div class="opts">
           <div class="opt" title="Текст со звука или из SRT">
@@ -139,14 +141,17 @@
           <div class="opt toggle" id="optClaude" title="Мозг правит текст и выбирает ключевые слова">
             <input type="checkbox" id="useClaude" checked><label for="useClaude"><span class="eng-name">Claude</span>: текст и акценты</label></div>
         </div>
+       </div>
         <div class="run-row">
           <button class="run" id="runSubs">▶ Сделать субтитры</button>
         </div>
       </div>
     </div>
 
-    <div class="pane" data-pane="ref" hidden>
-      <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="pane pane-f" data-pane="ref" hidden>
+      <div class="form">
+       <div class="pane-sc">
+        <div class="ref-src">
         <div class="src empty" id="drop">
           <!-- 15.11 его выбор «все три: F лоток, E прожектор, D свет по контуру, только свет реже» (макет LxyGDj1Wk9ZrFinyoDoS7f); уголки A убраны -->
           <span class="dz-tray"></span><span class="dz-glow"></span>
@@ -154,11 +159,15 @@
           <span class="nm"><b>Брось кадр или ролик</b><small><span>Ctrl+V тоже работает · </span><button class="pick" id="refPick">выбрать файл</button></small></span>
         </div>
         <div class="thumbs" id="thumbs"></div>
+        </div>
+        <div class="ref-set">
         <div class="seg2" id="refMode"><button id="refModeStill" data-m="still" data-tip="Только графика, без ключей: анимируешь сам">Только визуал</button><button id="refModeAnim" data-m="anim" class="on" data-tip="Графика сразу с анимацией">С анимацией</button></div>
         <div class="ref-anim" id="refAnim">
           <div class="ref-note" id="refVidNote" hidden>Анимация повторится с видео по времени кадров</div>
           <input class="tk-in ref-wish" id="refWish" placeholder="Опиши анимацию или оставь пустым: сделаю на свой вкус">
         </div>
+        </div>
+       </div>
         <div class="run-row">
           <button class="run" id="runRef" disabled>▶ Повторить референс</button>
         </div>
@@ -190,19 +199,20 @@
       <button id="stop" class="ghost" disabled>стоп</button>
     </div>
   </footer>
-  <script src="js/pointer-shim.js"></script>
-  <script src="js/i18n.js"></script>
-  <script src="js/oshibki.js"></script>
+  <script src="../pr/js/pointer-shim.js"></script>
+  <script src="../pr/js/i18n.js"></script>
+  <script src="../pr/js/oshibki.js"></script>
   <script src="js/main.js"></script>
+  <script src="../pr/js/nuzhno.js"></script>
   <script src="js/style-ui.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/more.js"></script>
   <script src="js/state-ui.js"></script>
   <script src="js/tools2.js"></script>
-  <script src="js/look-x.js"></script>
-  <script src="js/colorpick.js"></script>
+  <script src="../pr/js/look-x.js"></script>
+  <script src="../pr/js/colorpick.js"></script>
   <script src="js/welcome.js"></script>
-  <script src="js/license.js"></script>
-  <script src="js/layout.js"></script>
+  <script src="../pr/js/license.js"></script>
+  <script src="../pr/js/layout.js"></script>
 </body>
 </html>

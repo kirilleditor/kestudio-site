@@ -28,8 +28,8 @@
   // SVG под точную ширину карточки (без растяжки): бугры разной высоты, свет и тень фильтром освещения, снег свисает с углов,
   // под ним мягкая тень на фото. Варианты: a мягкий, b пышный, c пышный с сосульками (root data-cap; его выбор 17.12: c)
   var TOP = 46, H = 84;   // кромка карточки на высоте TOP внутри картинки; картинка выше и ниже кромки
-  function capSVG(W, v, light) {
-    var s = 7 + W % 89, rnd = function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  function capSVG(W, v, light, k) { W = Math.max(W, 40);
+    var s = 7 + (W + (k || 0)) % 89, rnd = function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
     var X = 8, w = W, f = function (n) { return n.toFixed(1); };
     var base = v === 'a' ? 9 : 12, amp = v === 'a' ? 7 : 11, B = TOP + 3;   // B = низ сугроба (чуть ниже кромки)
     // бугры: 3–5 мягких горбов случайной ширины и высоты поверх общего купола (толще к середине)
@@ -300,7 +300,7 @@
     '.zd-hit{position:absolute;left:8px;right:8px;top:6px;height:' + (TOP - 4) + 'px;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
     '.zd-host{position:relative}' +
     '.plans{padding-top:26px}' +   // место сугробам на ценах (поверх своего отступа 36 px): без него снег ложился на низ заголовка «Бесплатно или Pro»
-    '.zd-hb{position:absolute;pointer-events:none;z-index:3;transition:opacity .25s ease}.zd-hb.gone{opacity:0}' +
+    '.stage .card .zd{transition:filter .6s ease}@media(max-width:640px){.stage .card .zd{margin-top:-9px}}.stage .card:not(.on) .zd{filter:brightness(.42)}.stage .card:not(.on) .zd-hit{pointer-events:none}' +
     '.zi{position:absolute;top:' + (TOP + 1) + 'px;width:7px;height:17px;background:linear-gradient(#f2f7ff,rgba(207,226,255,.25));clip-path:polygon(0 0,100% 0,55% 100%);pointer-events:none}' +
     '.zp{position:fixed;left:0;top:0;border-radius:50%;background:#fff;pointer-events:none;z-index:200}' +
     '.zb{position:fixed;left:0;top:0;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#d9e3f0);z-index:200;pointer-events:none;box-shadow:0 2px 4px rgba(0,0,0,.3)}' +
@@ -320,10 +320,10 @@
       }
     }
     function shake(el) { if (!RM) el.animate([{ transform: 'none' }, { transform: 'translateY(-3px) rotate(-.6deg)' }, { transform: 'translateY(1px) rotate(.4deg)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); }
-    function capEl(W, v) {
-      var c = document.createElement('div'); c.className = 'zd'; c._w = W; c.style.width = (W + 16) + 'px'; c.style.backgroundImage = capSVG(W, v, false);
+    function capEl(W, v, k) {
+      var c = document.createElement('div'); c.className = 'zd'; c._w = W; c.style.width = (W + 16) + 'px'; c.style.backgroundImage = capSVG(W, v, false, k);
       var h = document.createElement('div'); h.className = 'zd-hit'; h.setAttribute('aria-hidden', 'true'); c.appendChild(h);
-      h.addEventListener('click', function (e) { var r = c.getBoundingClientRect(); shake(c); puff(e.clientX, r.top + TOP - 14, 16, 40); });
+      h.addEventListener('click', function (e) { e.stopPropagation(); var r = c.getBoundingClientRect(); shake(c); puff(e.clientX, r.top + TOP - 14, 16, 40); });
       return c;
     }
     // 2) цены: сугроб и три сосульки, одна отламывается при первом наведении или касании карточки
@@ -340,44 +340,55 @@
       p.addEventListener('pointerenter', once);
       addEventListener('resize', function () { var W = p.offsetWidth, v = pv(); if (W !== c._w || v !== c._v) { c._w = W; c._v = v; c.style.width = (W + 16) + 'px'; c.style.backgroundImage = capSVG(W, v, false); } });
     });
-    // 1) главное окно карусели: сугроб повторяет его положение и наклон; при переключении осыпается и ложится на новое окно
-    var stg = document.querySelector('.stage');
-    if (stg) {
-      var box = document.createElement('div'); box.className = 'zd-hb'; stg.appendChild(box); var hc = null, cur = stg.querySelector('.card.on');
-      var place = function () {
-        var on = stg.querySelector('.card.on'); if (!on) return; var cs = getComputedStyle(on);
-        box.style.cssText = 'left:' + on.offsetLeft + 'px;top:' + on.offsetTop + 'px;width:' + on.offsetWidth + 'px;height:' + on.offsetHeight + 'px;transform:' + (on.style.transform || cs.transform) + ';transform-origin:' + cs.transformOrigin;
-        if (!hc || hc._w !== on.offsetWidth) { if (hc) hc.remove(); hc = capEl(on.offsetWidth, 'b'); box.appendChild(hc); }
-      };
-      place(); addEventListener('resize', place);
-      // 19.12 его слова: «сугроб… на шапочке появляется не сразу… анимация проходит… и снега еще нет». Сугроб ставится сразу (ещё под заставкой),
-      // а пока веер раскрывается (окно каждый кадр меняет наклон и подъём), он каждый кадр берёт тот же transform, что у окна: едут вместе.
-      // Читаю только style.transform (без пересчёта раскладки); цикл гаснет, когда окно 45 кадров стоит и заставки нет
-      (function follow() { var last = '', still = 0;
-        (function f() { var on = stg.querySelector('.card.on'); if (on) { var tr = on.style.transform; if (tr && tr !== last) { last = tr; box.style.transform = tr; still = 0; } else still++; }
-          if (root.classList.contains('intro') || root.classList.contains('intro-out') || still < 45) requestAnimationFrame(f); })(); })();
-      new MutationObserver(function () {
-        var on = stg.querySelector('.card.on'); if (!on || on === cur) return; cur = on;
-        if (!hc) return place();
-        var r = hc.getBoundingClientRect(); puff(r.left + r.width / 2, r.top + TOP - 10, 22, r.width * .6);
-        box.classList.add('gone');
-        setTimeout(function () { place(); box.classList.remove('gone'); if (!RM) hc.animate([{ transform: 'scaleY(.15)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(.2,.8,.2,1)' }); }, 950);
-      }).observe(stg, { attributes: true, subtree: true, attributeFilter: ['class'] });
-    }
+    // 1) окна карусели: у каждого свой сугроб, внутри окна (24.12). Чем дальше окно, тем темнее, как и само окно
+    [].forEach.call(document.querySelectorAll('.stage .card'), function (cd, n) {
+      var c = null, put = function () { var W = cd.offsetWidth; if (W < 40) { requestAnimationFrame(put); return; } if (c && c._w === W) return; if (c) c.remove(); c = capEl(W, innerWidth <= 640 ? 'a' : 'b', n * 17 + 1); cd.appendChild(c); };
+      put(); addEventListener('resize', put);
+    });
     // 3) подвал: сугроб над ним; долистал до конца, сверху падает снежок (раз за визит)
     var ft = document.querySelector('footer');
     if (ft) {
       ft.classList.add('zd-host'); var fc = capEl(ft.offsetWidth, 'a'); ft.insertBefore(fc, ft.firstChild);
       addEventListener('resize', function () { var W = ft.offsetWidth; if (W !== fc._w) { fc._w = W; fc.style.width = (W + 16) + 'px'; fc.style.backgroundImage = capSVG(W, 'a', false); } });
-      if (!RM && window.IntersectionObserver) {
-        var io = new IntersectionObserver(function (es) {
-          if (!es[0].isIntersecting) return; io.disconnect();
-          var r = fc.getBoundingClientRect(), x = r.left + r.width * (.3 + R() * .4), y1 = r.top + TOP - 24, b = document.createElement('i'); b.className = 'zb'; document.body.appendChild(b);
-          b.animate([{ transform: 'translate(' + x.toFixed(0) + 'px,-20px)' }, { transform: 'translate(' + x.toFixed(0) + 'px,' + y1.toFixed(0) + 'px)' }],
-            { duration: Math.min(1400, 500 + y1), easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' }).onfinish = function () { b.remove(); shake(fc); puff(x + 6, y1 + 8, 14, 20); };
-        }, { threshold: .9 });
-        io.observe(ft);
-      }
+      // снеговик: собирается из падающих комов, следит глазами за мышью, на нажатие бросает снежок прямо в экран; на третий раз входит в раж и рассыпается сам. 24.12 «чтобы нажимаешь на него, что-то происходило интересное»
+      var sm = document.createElement('div'); sm.className = 'zm'; sm.setAttribute('role', 'button'); sm.tabIndex = 0; sm.setAttribute('aria-label', T2('Снеговик: бросит в тебя снежок', 'Snowman: throws a snowball at you'));
+      sm.innerHTML = '<svg class="ar" viewBox="0 0 76 104"><g class="al"><path d="M22 47 5 33M10 37l-1-8M12 39l-8 1"/></g></svg><i></i><i></i><i></i><svg class="fc" viewBox="0 0 44 48"><g><g class="ey"><circle cx="17" cy="32" r="2.100"/><circle cx="27" cy="32" r="2.100"/></g><rect x="16" y="37" width="12" height="2.600" rx="1.300" fill="#e8b65a"/></g><g><path d="M9 21C11 10 20 4 30 7c4 1.200 7 5 8 9l-4 1.500c-1-1.500-2-2-3.200-1.800L35 21z" fill="#c8373f"/><rect x="6" y="18.500" width="32" height="6.500" rx="3.200" fill="#f4f7fc"/><circle cx="37" cy="17.500" r="3.800" fill="#fff"/></g></svg><svg class="ar" viewBox="0 0 76 104"><g class="rt"><path d="M54 47 71 33M66 37l1-8M64 39l8 1"/></g></svg>';
+      ft.appendChild(sm); var P = [].slice.call(sm.querySelectorAll('i')).concat([sm.querySelector('.fc > g:nth-child(1)'), sm.querySelector('.fc > g:nth-child(2)')]), AL = sm.querySelector('.al'), AR = sm.querySelector('.rt'), EY = sm.querySelector('.ey'), bz = false, hits = 0;
+      var land = function (k) { var r = sm.getBoundingClientRect(), y = [r.bottom - 4, r.bottom - 48 * r.width / 76, r.bottom - 76 * r.width / 76][k]; puff(r.left + r.width / 2, y, [16, 10, 7][k], [60, 40, 28][k]); if (!k) shake(fc); for (var q = 0; q < k; q++) P[q].animate([{ transform: 'none' }, { transform: 'scale(1.09,.9)' }, { transform: 'scale(.98,1.03)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); };
+      var side = function (d, kx) { setTimeout(function () { var r = fc.getBoundingClientRect(), x = r.left + r.width * kx, y1 = r.top + TOP - 20, b = document.createElement('i'); b.className = 'zb'; document.body.appendChild(b); b.animate([{ transform: 'translate(' + x.toFixed(0) + 'px,' + (y1 - 420).toFixed(0) + 'px)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translate(' + x.toFixed(0) + 'px,' + y1.toFixed(0) + 'px)', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.5,0,.9,.5)', fill: 'forwards' }).onfinish = function () { b.remove(); puff(x + 6, y1 + 6, 12, 18); }; }, d); };
+      var wavy = function () { AR.animate([{ transform: 'none' }, { transform: 'rotate(-26deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(-26deg)' }, { transform: 'none' }], { duration: 1000, easing: 'ease-in-out' }); };
+      var build = function (first) { bz = true; hits = 0; if (first) { side(120, .14); side(760, .52); side(1240, .33); } AL.style.opacity = AR.style.opacity = 0;
+        [0, 1, 2].forEach(function (k) { P[k].style.opacity = 0; var a = P[k].animate([{ transform: 'translateY(-440px)', opacity: 0 }, { opacity: 1, offset: .15 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: 260 + k * 470, easing: 'cubic-bezier(.5,0,.9,.55)', fill: 'backwards' }); a.onfinish = function () { P[k].style.opacity = 1; P[k].animate([{ transform: 'none' }, { transform: 'scale(1.14,.82)', transformOrigin: '50% 100%' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); land(k); if (k === 2) [AL, AR].forEach(function (g) { g.style.opacity = 1; g.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.15)', offset: .7 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); }); }; });
+        [3, 4].forEach(function (k) { P[k].style.opacity = 0; var a = P[k].animate(k === 3 ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'translateY(-300px) rotate(-14deg)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'none', opacity: 1 }], { duration: k === 3 ? 160 : 560, delay: k === 3 ? 1980 : 2060, easing: k === 3 ? 'linear' : 'cubic-bezier(.5,0,.75,.9)', fill: 'backwards' }); a.onfinish = function () { P[k].style.opacity = 1; if (k === 4) { bz = false; wavy(); sm.animate([{ transform: 'none' }, { transform: 'scale(1.03,.96)', transformOrigin: '50% 100%' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); } }; }); };
+      var crumble = function () {   // 24.12 «исчезновение поплавнее»: голова клонится, комья по одному оседают в сугроб и тают, шапка ложится последней
+        bz = true; var ez = 'cubic-bezier(.45,0,.4,1)', go = function (e, k, d, w) { e.animate(k, { duration: d, delay: w, easing: ez, fill: 'forwards' }).onfinish = function () { e.style.opacity = 0; this.cancel(); }; }, r = sm.getBoundingClientRect(), q = r.width / 76;
+        go(P[3], [{ opacity: 1 }, { opacity: 0 }], 260, 120); [AL, AR].forEach(function (e, n) { go(e, [{ transform: 'none', opacity: 1 }, { transform: 'rotate(' + (n ? 70 : -70) + 'deg)', opacity: 1, offset: .6 }, { transform: 'translateY(26px) rotate(' + (n ? 96 : -96) + 'deg)', opacity: 0 }], 780, 60); });
+        go(P[2], [{ transform: 'none', opacity: 1 }, { transform: 'translate(-7px,2px) rotate(-14deg)', opacity: 1, offset: .3 }, { transform: 'translate(-26px,60px) scale(1.02,.8)', opacity: 1, offset: .72 }, { transform: 'translate(-34px,80px) scale(1.25,.1)', opacity: 0 }], 1150, 100);
+        go(P[1], [{ transform: 'none', opacity: 1 }, { transform: 'translate(4px,18px) scale(1.12,.78)', opacity: 1, offset: .5 }, { transform: 'translate(8px,46px) scale(1.4,.1)', opacity: 0 }], 1050, 420);
+        go(P[0], [{ transform: 'none', opacity: 1 }, { transform: 'translateY(8px) scale(1.16,.66)', opacity: 1, offset: .55 }, { transform: 'translateY(24px) scale(1.42,.06)', opacity: 0 }], 1100, 760);
+        go(P[4], [{ transform: 'none', opacity: 1 }, { transform: 'translate(-9px,4px) rotate(-16deg)', opacity: 1, offset: .22 }, { transform: 'translate(-16px,64px) rotate(-8deg)', opacity: 1, offset: .62 }, { transform: 'translate(-16px,66px) rotate(-8deg)', opacity: 1, offset: .82 }, { transform: 'translate(-16px,72px) rotate(-8deg)', opacity: 0 }], 1750, 120);
+        [[620, .72, 8], [1180, .5, 8], [1700, .5, 10]].forEach(function (k) { setTimeout(function () { puff(r.left + r.width * k[1], r.bottom - 6 * q, k[2], 54); }, k[0]); }); setTimeout(build, 2500); };
+      // снежок летит в стекло экрана: растёт, шлёпается, сползает и тает. Рисуется одним холстом, живёт только пока есть снег
+      var cv = null, sc, SN = [], rf = 0, blob = function (rad) { var c = document.createElement('canvas'), s = Math.ceil(rad * 4), q, i; c.width = c.height = s; q = c.getContext('2d'); q.translate(s / 2, s / 2);
+        // рыхлый ком: плотная середина, рваный край из мелких комочков, крупинки и мягкая тень снизу справа
+        var L = [[0, 0, rad * .8]]; for (i = 0; i < 46; i++) { var a = i / 46 * 6.283 + R() * .2, d = rad * (.66 + R() * .36 + .12 * Math.sin(a * 5 + 1)); L.push([Math.cos(a) * d, Math.sin(a) * d, rad * (.07 + R() * .15)]); } for (i = 0; i < 34; i++) { var b = R() * 6.283, e = rad * (1.08 + R() * R() * .8); L.push([Math.cos(b) * e, Math.sin(b) * e, rad * (.012 + R() * .05)]); }
+        var put = function (k, dx) { q.beginPath(); L.forEach(function (p) { q.moveTo(p[0] + dx + p[2] * k, p[1] + dx); q.arc(p[0] + dx, p[1] + dx, p[2] * k, 0, 7); }); q.fill(); };
+        q.shadowColor = 'rgba(6,10,24,.55)'; q.shadowBlur = rad * .22; q.shadowOffsetY = rad * .07; q.fillStyle = '#c3d0e8'; put(1, 0); q.shadowColor = 'transparent';
+        var g = q.createRadialGradient(-rad * .35, -rad * .4, rad * .1, 0, 0, rad * 1.25); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, '#f3f7fd'); g.addColorStop(1, '#d3def0'); q.fillStyle = g; put(.94, -rad * .022);
+        for (i = 0; i < 260; i++) { var h = R() * 6.283, m = Math.sqrt(R()) * rad * .98; q.fillStyle = R() < .55 ? 'rgba(160,180,215,.28)' : 'rgba(255,255,255,.9)'; q.beginPath(); q.arc(Math.cos(h) * m, Math.sin(h) * m, rad * (.008 + R() * .03), 0, 7); q.fill(); } return c; };
+      var frame = function (t) { rf = 0; sc.setTransform(cv._d, 0, 0, cv._d, 0, 0); sc.clearRect(0, 0, cv._w, cv._h); SN = SN.filter(function (s) { var e = (t - s.t0) / 1000; if (e < 0) return true;
+          if (e < s.f) { var k = e / s.f, z = k * k * (1.6 - .6 * k), x = s.x0 + (s.x1 - s.x0) * k, y = s.y0 + (s.y1 - s.y0) * k - Math.sin(k * Math.PI) * s.h, r = 7 + (s.r * .8 - 7) * z, g = sc.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.55, '#e6eefb'); g.addColorStop(1, '#a9bcdf'); sc.fillStyle = g; sc.beginPath(); sc.arc(x, y, r, 0, 7); sc.fill(); return true; }
+          if (!s.im) { s.im = blob(s.r); s.p = []; for (var i = 0; i < 18; i++) { var a = R() * 6.283, v = 160 + R() * 420; s.p.push([s.x1, s.y1, Math.cos(a) * v, Math.sin(a) * v - 120, 2 + R() * 5]); } }
+          var u = e - s.f, w = Math.min(1, u / .09), sl = Math.max(0, u - .5), al = Math.max(0, 1 - Math.max(0, u - .9) / .9), S = s.r * 4 * (.55 + .45 * w); sc.globalAlpha = al; sc.save(); sc.translate(s.x1, s.y1 + sl * sl * 95); sc.scale(1 - sl * .06, 1 + sl * .3); sc.drawImage(s.im, -S / 2, -S / 2, S, S); sc.restore();
+          sc.fillStyle = '#eef3fc'; s.p.forEach(function (p) { sc.globalAlpha = Math.max(0, 1 - u / .8); sc.beginPath(); sc.arc(p[0] + p[2] * u, p[1] + p[3] * u + 500 * u * u, p[4], 0, 7); sc.fill(); }); sc.globalAlpha = 1; return u < 1.8; });
+        if (SN.length) rf = requestAnimationFrame(frame); else { cv.remove(); cv = null; } };
+      var toss = function (d, left) { setTimeout(function () { (left ? AL : AR).animate([{ transform: 'none' }, { transform: 'rotate(' + (left ? -46 : 46) + 'deg)', offset: .42, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: 'rotate(' + (left ? 62 : -62) + 'deg)', offset: .62 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' }); sm.animate([{ transform: 'none' }, { transform: 'rotate(' + (left ? -5 : 5) + 'deg)', offset: .42 }, { transform: 'rotate(' + (left ? 6 : -6) + 'deg)', offset: .62 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
+          setTimeout(function () { var r = sm.getBoundingClientRect(), W = innerWidth, H = innerHeight, m = Math.min(W, H); if (!cv) { cv = document.createElement('canvas'); cv.className = 'zsn'; cv._w = W; cv._h = H; cv._d = Math.min(2, devicePixelRatio || 1); cv.width = W * cv._d; cv.height = H * cv._d; sc = cv.getContext('2d'); document.body.appendChild(cv); } SN.push({ t0: performance.now(), f: .46, x0: r.left + r.width * (left ? .06 : .94), y0: r.top + r.height * .3, x1: W * (.16 + R() * .6), y1: H * (.2 + R() * .42), h: H * .1, r: m * (.09 + R() * .04) }); if (!rf) rf = requestAnimationFrame(frame); }, 330); }, d); };
+      var poke = function () { if (bz) return; if (RM) return; hits++; if (hits < 3) toss(0, hits === 2); else { bz = true; [0, 260, 520, 780, 1040].forEach(function (d, i) { toss(d, i % 2 === 0); }); setTimeout(crumble, 1750); } };
+      sm.addEventListener('click', poke); sm.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); poke(); } });
+      sm.addEventListener('pointerenter', function (e) { if (!bz && !RM && e.pointerType === 'mouse') sm.animate([{ transform: 'none' }, { transform: 'scale(1.06,.93)' }, { transform: 'scale(.98,1.04)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); });
+      document.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse' || !seenS) return; var r = sm.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height * .3, l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 90); EY.style.transform = 'translate(' + (dx / l * 2.4 * k).toFixed(1) + 'px,' + (dy / l * 1.6 * k).toFixed(1) + 'px)'; }, { passive: true });
+      var seenS = false; if (window.IntersectionObserver) { if (!RM) P.concat([AL, AR]).forEach(function (e) { e.style.opacity = 0; }); var done1 = false; new IntersectionObserver(function (es) { seenS = es[0].isIntersecting; if (seenS && !RM && !done1) { done1 = true; build(true); } }, { threshold: .6 }).observe(ft); }
     }
   }
   var tag = null, RMQ = matchMedia('(prefers-reduced-motion: reduce)');

@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; script-src 'self'">
 <title>KE Script</title>
-<script src="../../../web/tame.js?v=50"></script><script src="i18n.js"></script>
+<script src="../../../web/start.js?v=1"></script><script src="../../../web/tame.js?v=51"></script><script src="i18n.js"></script>
 <script src="../../demo-script.js"></script>
+<script src="ks-polno.js"></script>
 <script src="look.js"></script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="ks-polno.css">
 </head>
 <body>
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient><linearGradient id="st-gold" x1="0" y1="0" x2="0" y2="1"><stop class="gold0" offset="0"/><stop class="gold1" offset="1"/></linearGradient></defs></svg>
@@ -21,7 +23,7 @@
     <button class="side-tg" id="side-tg" aria-label="Скрыть панель" title="Скрыть панель (Ctrl+B)"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/></svg></button>
   </div>
   <div class="tools"></div>
-  <div class="win">
+  <div class="win" inert aria-hidden="true">
     <button data-win="min" aria-label="Свернуть"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
     <button data-win="max" aria-label="Развернуть"><svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.5"/></svg></button>
     <button data-win="close" aria-label="Закрыть"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
@@ -37,6 +39,9 @@
 <script src="parse.js"></script>
 <script src="icons.js"></script>
 <script src="scene.js"></script>
+<script src="oshibki.js"></script>
+<script src="ochered.js"></script>
+<script src="podskazki.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

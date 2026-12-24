@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="look.css">
 <link rel="stylesheet" href="snitch.css">
-<script src="demo-data.js"></script>
+<script src="../../../web/start.js?v=1"></script><script src="demo-data.js"></script>
 <script src="demo-api.js"></script>
 <script src="i18n.js"></script>
 <script src="look.js"></script>
@@ -27,7 +27,7 @@
 
   <main>
     <div class="tools">
-      <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="text" spellcheck="false" placeholder="Найти программу"></label>
+      <label class="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="text" spellcheck="false" placeholder="Найти программу"><button id="qx" type="button" title="Очистить поиск" aria-label="Очистить поиск" hidden><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3 3 9"/></svg></button></label>
       <button class="ghost add" id="pick"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Выбрать .exe</button>
     </div>
     <div class="warn-line" id="fwWarn" hidden></div>
@@ -36,8 +36,8 @@
   </main>
 
   <footer>
-    <div class="foot-l"><span class="dot" id="fwDot"></span><span id="foot" title="Перезапусти программу, чтобы закрыть её старые соединения">Запрет действует до снятия переключателя. Программу, которая ходит в сеть через прокси, он не остановит.</span></div>
-    <div class="links"><button class="link" id="refresh">Обновить список</button></div>
+    <div class="foot-l"><span class="dot" id="fwDot"></span><span id="foot" title="Программу, которая ходит в сеть через прокси, он не остановит. Перезапусти программу, чтобы закрыть её старые соединения">Запрет действует, пока включён переключатель</span></div>
+    <div class="links"><span class="ver">KE Snitch <b id="ver"></b></span><button class="link" id="support" title="Telegram @KEPrivateBot: вопрос или ошибка, ответ придёт туда же">поддержка</button><button class="link" id="refresh">Обновить список</button></div>
   </footer>
 
   <div class="pop" id="look" hidden></div>

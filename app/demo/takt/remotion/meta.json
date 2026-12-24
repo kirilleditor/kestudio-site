@@ -1,4 +1,106 @@
 {
+ "otmetkigoda": {
+  "id": "otmetkigoda",
+  "name": "Отметки года",
+  "dur": 6.6,
+  "sfx": "paper",
+  "hint": "бумажная карточка, маркер ставит 12 отметок как считают дни, карточка переворачивается и показывает новый итог красным",
+  "fields": [
+   {
+    "key": "title",
+    "type": "text",
+    "label": "Заголовок",
+    "def": "2 КЛИЕНТА · 12+ МЕС"
+   },
+   {
+    "key": "was",
+    "type": "text",
+    "label": "Было",
+    "def": "МОНТАЖ: Я"
+   },
+   {
+    "key": "lab",
+    "type": "text",
+    "label": "На обороте сверху",
+    "def": "МОНТАЖ:"
+   },
+   {
+    "key": "now",
+    "type": "text",
+    "label": "На обороте крупно",
+    "def": "НЕЙРОНКА"
+   },
+   {
+    "key": "tally",
+    "type": "number",
+    "label": "Отметки на секунде",
+    "def": 2.25,
+    "min": 0.3,
+    "max": 5
+   },
+   {
+    "key": "flip",
+    "type": "number",
+    "label": "Переворот на секунде",
+    "def": 4.6,
+    "min": 1,
+    "max": 6
+   },
+   {
+    "key": "mark",
+    "type": "color",
+    "label": "Маркер",
+    "def": "#e2312f"
+   },
+   {
+    "key": "paper",
+    "type": "color",
+    "label": "Бумага",
+    "def": "#f2eee6"
+   }
+  ]
+ },
+ "polaroidy": {
+  "id": "polaroidy",
+  "name": "Полароиды рилсов",
+  "dur": 5.4,
+  "sfx": "paper",
+  "hint": "лист шлёпается под лицо, три полароида рилсов, красный маркер обводит каждый и подчёркивает последнее слово",
+  "fields": [
+   {
+    "key": "left",
+    "type": "text",
+    "label": "Строка",
+    "def": "ТОП-РИЛСЫ →"
+   },
+   {
+    "key": "word",
+    "type": "text",
+    "label": "Слово маркером",
+    "def": "НЕЙРОНКЕ"
+   },
+   {
+    "key": "mark",
+    "type": "color",
+    "label": "Маркер",
+    "def": "#e2312f"
+   },
+   {
+    "key": "paper",
+    "type": "color",
+    "label": "Бумага",
+    "def": "#f2eee6"
+   },
+   {
+    "key": "under",
+    "type": "number",
+    "label": "Подчеркнуть на секунде",
+    "def": 2.45,
+    "min": 0.5,
+    "max": 5
+   }
+  ]
+ },
  "smyatie": {
   "id": "smyatie",
   "name": "Сминание листков",

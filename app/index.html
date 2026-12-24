@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KE Studio</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' file: https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file:; media-src 'self' file: https:">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="details.css">
 <link rel="stylesheet" href="intro.css">
 <link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="fx.css">
 <link rel="stylesheet" href="../web/web.css?v=48">
-<script src="../web/tame.js?v=50"></script>
+<script src="../web/start.js?v=1"></script><script src="../web/tame.js?v=51"></script>
 <script src="../web/web-api.js?v=53"></script>
 <script src="i18n.js"></script>
 <script src="look.js"></script>
 <script src="intro.js"></script>
-</head>
+<style data-uz>@media (max-width:620px){.fx-ctl{grid-template-columns:minmax(0,1fr)}.fx-p{grid-template-columns:minmax(0,104px) minmax(0,1fr) 46px}}</style></head>
 <body>
   <!-- 01.12 золотой градиент значков «Материалов» и «Обучения»: один на страницу и в видимом месте (из скрытой вкладки url(#mg) не рисуется) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient><linearGradient id="mb" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#3f8cff"/><stop offset="1" stop-color="#cfe6ff"/></linearGradient></defs></svg><!-- 01.12 #mb: синий для бесплатных материалов (золото только у Pro) -->
@@ -25,7 +26,7 @@
     <div class="brand" id="brand" aria-label="KE Studio"><span class="logo-t" aria-hidden="true"><img src="logo-mark.png" alt=""></span><b aria-hidden="true">KE Studio<span class="pro" data-i18n-skip>Pro</span></b></div>
     <nav class="seg" id="tabs"><button class="on" data-tab="apps">Продукты</button><button data-tab="mats">Материалы</button><button data-tab="learn">Обучение</button><button data-tab="setup">Настройка</button></nav>
     <!-- 26.11 его слова: «В продуктах B, чтобы справа сверху было „Получить Pro“»: видна без ключа на обеих вкладках -->
-    <div class="bar-r"><button class="btn-key pro-top" id="proTop" hidden><svg viewBox="0 0 24 24"><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg><span>Получить Pro</span></button>
+    <div class="bar-r"><button class="ghost steps-top" id="stepsTop" data-act="steps" hidden></button><button class="btn-key pro-top" id="proTop" hidden><svg viewBox="0 0 24 24"><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg><span>Получить Pro</span></button>
     <div class="win"><button id="wMin" title="Свернуть" aria-label="Свернуть"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button id="wClose" title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3 3 9"/></svg></button></div></div>
   </header>
 
@@ -53,7 +54,7 @@
       <section class="keybox manbox" id="manBox" hidden><div id="manBody"></div></section>
       <!-- 23.11 его слова: «когда человек вводит ключ, он чувствовал, что вводит что-то дорогое» -->
       <section class="keybox" id="keyBox" hidden>
-        <div class="kb-head"><span id="kbIc"></span><div><b>KE Studio Pro</b><small>Ключ открывает полный доступ к продуктам KE Studio</small></div></div>
+        <div class="kb-head"><span id="kbIc"></span><div><b>KE Studio Pro</b><small>Ключ открывает полный доступ к продуктам KE Studio</small></div><button class="icon-x kb-x" data-act="key-close" title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
         <div class="kb-code">Код этого компьютера: <b id="machCode" title="Нажми, чтобы скопировать"></b></div>
         <div class="kb-tgrow"><button class="kb-tg" id="keyTg">Получить Pro</button><small class="kb-flow">Telegram → оплата → ключ встанет сам</small></div>
         <textarea id="keyIn" spellcheck="false" placeholder="Вставь ключ CLDX-…"></textarea>
@@ -65,7 +66,7 @@
 
   <footer>
     <div class="foot-l"><span class="dot" id="keyDot"></span><span id="footNote">Ключ не введён</span><button class="link new" id="studioNew" data-act="studio" hidden title="KE Studio обновит сам себя и перезапустится">Вышла новая версия · Обновить</button></div>
-    <div class="links"><button class="link fb-link" id="fbLink" data-act="fb" hidden title="Нашёл ошибку или есть идея для KE Studio Pro? Напиши мне"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2 6.8 9.2M14 2 9.6 14l-2.8-4.8L2 6.4z"/></svg>Написать автору</button><button class="link" id="refresh" title="Спросить облако о новых версиях и заново проверить установленное">Проверить обновления</button><button class="link" id="clean">Переустановить начисто</button></div>
+    <div class="links"><button class="link fb-link" id="fbLink" data-act="fb" hidden title="Нашёл ошибку или есть идея для KE Studio Pro? Напиши мне"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 2 6.8 9.2M14 2 9.6 14l-2.8-4.8L2 6.4z"/></svg>Написать автору</button><button class="link" id="refresh" title="Спросить облако о новых версиях и заново проверить установленное">Проверить обновления</button><button class="link" id="clean" hidden>Переустановить панели</button></div>
   </footer>
   <!-- 01.12 вечер знакомство первого запуска (его слова: «простенькое, не пугающее, с мало текстом, но понятное… быструю настройку… папку K-Hub»):
        один раз, пока не нажали «Создать KE Hub» или «Позже» (engine.js hub.json seen); тот же вид, что у сводки -->
@@ -83,6 +84,20 @@
   </div></div>
   <!-- сводка обновлений: тихое окно поверх, закрывается кнопкой или кликом мимо -->
   <div class="news" id="newsBox" hidden data-act="news-close"><div class="news-card"><div id="newsBody"></div><button class="btn" data-act="news-close">Понятно</button></div></div>
+  <!-- 23.12 вопрос «Удалить?» в стиле программы вместо системного окна (app.js ask) -->
+  <div class="news" id="askBox" hidden data-act="ask:"><div class="news-card ask-card" role="alertdialog" aria-labelledby="askT" aria-describedby="askP"><h4 id="askT"></h4><p id="askP"></p><div class="hl-btns" id="askB"></div></div></div>
+  <!-- 23.12 «Получить Pro»: сначала цена и что входит (его «да»), потом Telegram. Цена и состав как на kestudio.pro: менять вместе (app.js PRO) -->
+  <div class="news" id="proBox" hidden data-act="pro-close"><div class="news-card pro-card" role="dialog" aria-labelledby="proT">
+    <div class="pro-head"><div><h4 id="proT">KE Studio Pro</h4><p>Всё бесплатное и то, что ниже. Отмена в любой момент</p></div><div class="pro-sum" data-i18n-skip><b id="proSum"></b><small id="proPer"></small></div></div>
+    <div class="pro-rows" id="proRows"></div>
+    <p class="pro-ai">Подписка на нейросеть (Claude, Codex или Antigravity) отдельная, в Pro не входит</p>
+    <div class="pro-foot"><small>Telegram → оплата → ключ</small><button class="ghost" data-act="pro-close">Не сейчас</button><button class="btn-key pro-go" data-act="pro-go"><svg viewBox="0 0 24 24"><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg><span>Оформить в Telegram</span></button></div>
+  </div></div>
+  <!-- 23.12 шаги после покупки Pro (его «вроде нормально», нейросеть на выбор): рисует app.js drawSteps -->
+  <div class="news" id="stepsBox" hidden data-act="steps-later"><div class="news-card steps-card" role="dialog" aria-labelledby="stepsT">
+    <h4 id="stepsT"></h4><p>Закроешь окно, продолжишь с этого же места</p><div id="stepsL"></div><div id="stepsNote"></div>
+    <div class="pro-foot"><button class="link" data-act="steps-done">Больше не показывать</button><button class="ghost" data-act="steps-later">Позже</button></div>
+  </div></div>
   <!-- 26.11 обратная связь (его слова: «уместно… чтобы не отвлекала… только у подписчиков Pro… могли её скрыть… лучшая идея… бесплатный месяц»):
        тихая ссылка внизу только с ключом Pro → окно → бот KE PRIVATE → Кириллу в Telegram. Скрыть: в этом же окне, вернуть: «Настройка», строка версии -->
   <div class="news" id="fbBox" hidden data-act="fb-close"><div class="news-card fb-card">
@@ -96,9 +111,15 @@
   </div></div>
   <script src="news.js"></script>
   <script src="oshibki.js"></script>
+  <script src="fon.js"></script>
+  <script src="zima.js"></script>
+  <script src="demo/script/scene.js"></script>
+  <script src="geroi.js"></script>
+  <script src="effekty.js"></script>
   <script src="app.js"></script>
   <script src="details.js"></script>
   <script src="fxdemo.js"></script>
+<script src="fx-gl.js"></script>
   <script src="tour.js"></script>
   <script src="reference-tour/demo.js"></script>
   <script src="live.js"></script>

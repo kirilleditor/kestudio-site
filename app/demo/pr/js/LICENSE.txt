@@ -13,7 +13,7 @@ Pro навсегда: ключ выдаёт автор после оплаты.
 
 3. Компьютеры
 Каждый ключ работает на одном компьютере (код компьютера виден в KE Studio: Ключ → Ввести).
-Подписка: до двух компьютеров. Новый компьютер можно подключить не раньше чем через 7 дней после прошлого, он заменит самый старый.
+Подписка: до двух компьютеров. Новый компьютер можно подключить не раньше чем через 7 дней после прошлого, он заменит тот, где KE Studio дольше всего не открывали.
 Pro навсегда: один компьютер. После переустановки системы или смены компьютера напишите автору: он выдаст новый ключ, старый отключит.
 
 4. Интернет и срок
@@ -68,7 +68,7 @@ Pro forever: the author issues the key after payment.
 
 3. Computers
 Each key works on one computer (the computer code is shown in KE Studio: Key → Enter).
-Subscription: up to two computers. A new computer can be added no sooner than 7 days after the previous one and replaces the oldest.
+Subscription: up to two computers. A new computer can be added no sooner than 7 days after the previous one and replaces the one where KE Studio has not been opened for the longest time.
 Pro forever: one computer. After reinstalling the system or changing the computer, write to the author: he issues a new key and revokes the old one.
 
 4. Internet and term

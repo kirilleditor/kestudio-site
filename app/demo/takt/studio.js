@@ -141,7 +141,7 @@ function musSync() { if (!P || !P.music) return; const tt = musTT(st);   // иг
   if (sv.paused || !outs().music || tt == null) { if (!mus.paused) mus.pause(); return; }
   if (mus.paused) { mus.currentTime = tt; mus.volume = musVol(); mus.play().catch(() => {}); } }
 // активная фаза трека по волне A2 (main.js 'wave', 20 точек в секунду): первые 2 с, где медиана пиков ≥ 0,6 громкой части (80-й перцентиль), начало = первый
-// громкий пик там. На его Close Eyes 21,75 с (слух: удар на 0:21,7). Старт за 0,3 с до удара: вход 0,3 с плавный, удар уже на полной громкости
+// громкий пик там. На его Close Eyes 21,75 с (слух: удар на 0:21,7). Старт ровно с удара, без плавного появления (его правило 23.12: в рилсах звук начинается сразу)
 function musActive(W = musWave) {
   if (!W || !W.v || W.v.length < 3 * W.rate) return null;
   const V = W.v, R = W.rate, med = (a) => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1] || 0; }, m = [];
@@ -149,7 +149,7 @@ function musActive(W = musWave) {
   if (!m.length) return null; const L = m.map((x) => x[1]).sort((x, y) => x - y)[Math.floor(m.length * 0.8)], thr = 0.6 * L; if (!(L > 0.02)) return null;
   const k = m.find((x) => x[1] >= thr); if (!k) return null;
   let i = k[0]; while (i < V.length && !(V[i] >= thr && med(V.slice(i, i + R / 2)) >= thr)) i++;
-  return Math.round(Math.max(0, (i < V.length ? i : k[0]) / R - 0.3) * 10) / 10;
+  return Math.round(Math.max(0, (i < V.length ? i : k[0]) / R) * 100) / 100;
 }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(1).padStart(4, '0').replace('.', ','); };
 const tcode = (t) => { const f = Math.round(t / FR), p2 = (n) => String(n).padStart(2, '0'); return `${p2(Math.floor(f / 1500))}:${p2(Math.floor(f / 25) % 60)}:${p2(f % 25)}`; };   // мм:сс:кадры, как таймкод Premiere
@@ -157,13 +157,20 @@ const snapshot = () => JSON.stringify({ pieces: P.pieces, subs: P.subs, music: P
 function restore(j) { const o = JSON.parse(j); Object.assign(P, o); if (!o.voice) P.voice = null; insKey = ''; gfxKey = ''; keyUI(); extSync(); voiceSrc(); vgain(); clearSel(); seek(Math.min(st, total() - 0.05)); draw(); prop(); styles(); }
 function push() { hist.push(snapshot()); if (hist.length > 200) hist.shift(); fut = []; tools(); autosave(); }
 let saveT = 0;   // автосохранение: правка = через секунду в project.json (push зовётся перед каждой правкой, правка успевает лечь)
-const saveNow = () => { clearTimeout(saveT); if (P && P.work) return window.api.save({ work: P.work, pieces: P.pieces, subs: P.subs, music: P.music, style: P.style, outs: outs(), inserts: P.inserts || [], sounds: P.sounds || [], nosrc: !!P.nosrc, key: P.key || null, cc: P.cc || null, voice: P.voice || null, gstyle: P.gstyle || null, speed: P.speed || 1 }); };
+let saveBad = false;   // 22.12 аудит: автосохранение молчало об ошибке, и выход из проекта терял правки
+const saveNow = async () => { clearTimeout(saveT); if (!P || !P.work) return true;
+  const w = P.work, ok = await window.api.save({ work: P.work, pieces: P.pieces, subs: P.subs, music: P.music, style: P.style, outs: outs(), inserts: P.inserts || [], sounds: P.sounds || [], nosrc: !!P.nosrc, key: P.key || null, cc: P.cc || null, voice: P.voice || null, gstyle: P.gstyle || null, look: P.look || null, speed: P.speed || 1 }).catch(() => false);   // 21.12 аудит: стиль графики проекта сохраняется
+  if (!P || P.work !== w) return ok;
+  if (!ok) { if (!saveBad) { const t = 'Правки пока не сохранились: файл проекта занят или на диске нет места. Не закрывай Takt, пробую снова сам'; say('ai', t); toast(t); } clearTimeout(saveT); saveT = setTimeout(() => { if (P && P.work === w) saveNow(); }, 5000); }
+  else if (saveBad) { say('ai', 'Всё в порядке: правки записаны'); toast('Правки записаны'); }
+  saveBad = !ok; return ok; };
+const saveLeave = async () => !(P && hist.length) || await saveNow() || confirm('Последние правки не записались: файл проекта занят или на диске нет места.\n\nВыйти из проекта без них?');   // перед уходом из проекта
 function autosave() { clearTimeout(saveT); saveT = setTimeout(saveNow, 1000); }
 function undo() { if (!hist.length) return; fut.push(snapshot()); restore(hist.pop()); tools(); autosave(); toast('Отменено'); }
 function redo() { if (!fut.length) return; hist.push(snapshot()); restore(fut.pop()); tools(); autosave(); }
 let toastT = 0;
 function toast(t) { let el = document.querySelector('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
-  el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { el.style.opacity = 0; }, 1400); }
+  el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { el.style.opacity = 0; }, Math.max(1400, String(t).length * 60)); }   // длинное успеть прочитать
 
 // Магнитная дорожка: на времени ролика at вставили (delta > 0) или вырезали (delta < 0) кусок. Субтитры за ним едут, внутри вырезанного уходят.
 function ripple(at, delta) {
@@ -183,7 +190,7 @@ function ripple(at, delta) {
 // ---------- таймлайн ----------
 // Как в Premiere и CapCut (разбор: «Premiere и CapCut, что берём 08.12.md»): инструменты «Выбор» и «Лезвие», выделение рамкой и многих,
 // кнопки дорожек (глаз, звук, соло, замок), прилипание, масштаб с ползунком. Плейхед двигается только линейкой, как в Premiere.
-let tool = 'sel', snapOn = true, selS = [];
+let tool = 'sel', snapOn = localStorage.getItem('takt-snap') !== '0', selS = [];   /* 21.12: прилипание переживает перезапуск */
 const TR = () => { P.tracks = P.tracks || {}; ['sub', 'ins', 'vid', 'aud', 'mus', 'sfx'].forEach((k) => { P.tracks[k] = P.tracks[k] || {}; }); return P.tracks; };
 const keyOf = (k) => (k === 'snd' ? 'sfx' : k === 'sub' || k === 'mus' || k === 'ins' ? k : 'vid');   // 'snd' = свободный звук P.sounds[i] (12.12)
 const locked = (k, i) => !!((k === 'ins' && i != null && P.inserts && P.inserts[i] ? TR()[vKey(insTr(P.inserts[i]))] : TR()[keyOf(k)]) || {}).lock;   // у V3, V4… свой замок
@@ -651,7 +658,7 @@ $('b-zin').onclick = () => zoom(1.5); $('b-zout').onclick = () => zoom(1 / 1.5);
 $('zr').oninput = (e) => zoomTo(rToZ(+e.target.value));
 $('b-link').onclick = () => { linkOn = !linkOn; try { localStorage.setItem('takt-link', linkOn ? '1' : '0'); } catch (_) {} $('b-link').setAttribute('aria-pressed', linkOn); if (linkOn && selPart) { selPart = null; draw(); prop(); } toast(linkOn ? 'Связь включена: картинка и звук куска выделяются вместе' : 'Связь выключена: выделяется только та дорожка, по которой щёлкнул'); };
 $('b-link').setAttribute('aria-pressed', linkOn);
-$('b-snap').onclick = () => { snapOn = !snapOn; tools(); toast(snapOn ? 'Прилипание включено' : 'Прилипание выключено'); };
+$('b-snap').onclick = () => { snapOn = !snapOn; try { localStorage.setItem('takt-snap', snapOn ? '1' : '0'); } catch (_) {} tools(); toast(snapOn ? 'Прилипание включено' : 'Прилипание выключено'); };
 addEventListener('keydown', (e) => {
   if (!P || $('s-studio').hidden || exporting) return;
   if (e.target.closest && e.target.closest('.md')) return;   // клавиши на карточке панели «Проект» (Delete убирает материал) таймлайн не слушает
@@ -1342,7 +1349,7 @@ function applyOps(ops) {   // правки нейросети: каждую пр
       if (q && num(o.s) && num(o.e)) { const a = Math.max(0, +o.s), b = Math.min(total(), +o.e); if (b - a >= 0.3) { q.s = a; q.e = b; n++; } }
       if (q && q.kind === 'gfx' && (num(o.x) || num(o.y) || num(o.k))) { if (num(o.x)) q.gx = Math.max(-GMOVE, Math.min(GMOVE, +o.x)); if (num(o.y)) q.gy = Math.max(-GMOVE, Math.min(GMOVE, +o.y)); if (num(o.k)) q.gs = gsClamp(o.k); if (q.t !== 'remotion') gfxSafe(q); gfxKey = ''; n++; } }
     else if (o.op === 'music_file') { const m = MEDIA_L.find((q) => q.ok && (q.kind === 'audio' || (q.kind === 'video' && !q.main)) && q.name.toLowerCase() === String(o.file || '').toLowerCase().trim());   // 09.12: музыкой и видео со звуком (клип с треком), берётся его звук
-      if (m) { P.music = { file: m.path, name: m.name.replace(/\.[^.]+$/, ''), on: true, vol: (P.music && P.music.vol) ?? 50, start: null }; mus.src = url(m.path); musL = musWave = null; musInfo(); n++; } }
+      if (m) { P.music = { file: m.path, name: m.name.replace(/\.[^.]+$/, ''), on: true, vol: (P.music && P.music.vol) ?? 50, lift: P.music && P.music.lift, start: null }; mus.src = url(m.path); musL = musWave = null; musInfo(); n++; } }
     else if (o.op === 'speed' && num(o.k)) { P.speed = Math.max(1, Math.min(1.5, +o.k)); n++; }
     else if (o.op === 'music_start' && P.music) {   // 09.12 его «перенести сразу в начало активной фазы музыки»: t = секунда ТРЕКА, active = найти громкую часть самому
       if (o.active) { if (musWave) { const a = musActive(); if (a != null) { musFrom(a); n++; } }
@@ -1754,7 +1761,7 @@ async function refsSend() {   // всё прикреплённое: скачат
   const w = workNow(), styles = window.STYLES.map((x) => `${x.id} = ${x.hint}`).join('; '), got = [];
   for (const q of refQ) { q.state = 'разбираю'; q.err = ''; refBar();
     let r; try { r = q.data ? await window.api.refPaste(w, q.data, styles) : await window.api.refAdd(w, q.url || q.file, styles); } catch (e) { r = { error: 'Не получилось разобрать референс', code: String(e.message || e) }; }
-    if (r.error) { refQ = refQ.filter((x) => x !== q); refBar(); return r; } got.push(r.ref); }   // битый (ссылка без входа) не застревает в очереди
+    if (r.error) { refQ = refQ.filter((x) => x !== q); refBar(); return r; } if (r.warn) say('ai', r.warn); got.push(r.ref); }   // битый (ссылка без входа) не застревает в очереди
   refQ = []; refBar(); await refsLoad(); return { refs: got }; }
 $('refbar').addEventListener('click', (e) => { const b = e.target.closest('[data-rq]'); if (!b || aiBusy) return; refQ.splice(+b.dataset.rq, 1); refBar(); });
 $('askclip').onclick = async () => { if (!workNow()) return toast('Сначала создай проект: референс ляжет в него'); const L = await window.api.pickRef(); if (L.length) refAttach(L.map((f) => ({ file: f }))); };
@@ -1785,7 +1792,7 @@ const THEMES = [['temnaya', 'Тёмная'], ['grafit', 'Графит'], ['sinya
 const svoya = () => { let j = {}; try { j = JSON.parse(ls('takt-svoya') || '{}'); } catch (_) {} return { c: /^#[0-9a-f]{6}$/i.test(j.c || '') ? j.c : '#6a7cff', a: +j.a || 0.16 }; };
 const oboiRot = () => { const v = ls('takt-oboi-rot'); return v === null ? 10 : +v || 0; };   // 11.12 его: по умолчанию фон сменяется раз в 10 мин, «Нет» и «30» на выбор
 const oboiK = () => { const k = ls('takt-oboi'); return k === null ? 'night' : k; };   // ещё не выбирал = «Ночное небо»; '' = выбрал «Без фона»
-function oboi() { const k = oboiK(), f = ls('takt-oboi-img') || ''; window.OBOI.set(k === 'img' && !f ? '' : k, f ? url(f) : ''); window.OBOI.rotate(oboiRot()); }
+function oboi() { const k = oboiK(), f = ls('takt-oboi-img') || ''; window.OBOI.set(k === 'img' && !f ? '' : k, f ? url(f) : ''); window.OBOI.rotate(k === '' || k === 'img' ? 0 : oboiRot()); }   /* 21.12: «Без фона» и своя картинка сами на «Ночное небо» не меняются */
 let BR = {};
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) {} return null; };
 const defStyle = () => (window.STYLES.some((x) => x.id === ls('odna-style')) ? ls('odna-style') : 'two');   // 09.12 его «2 веса… пусть это будет субтитры по умолчанию»
@@ -1845,7 +1852,7 @@ function sheetUI() {
   // 09.12 его «предпоказ темы»: живой показ над плитками, по наведению та, на которую навёл, иначе выбранная
   const pvc = document.querySelector('#set-obpv canvas'), pimg = ls('takt-oboi-img') ? url(ls('takt-oboi-img')) : '', pv = (k) => window.OBOI.preview(pvc, k, pimg);
   pv(ob); $('set-oboi').onmouseover = $('set-oboi').onfocusin = (e) => { const b = e.target.closest('[data-oboi]'); if (b) pv(b.dataset.oboi); }; $('set-oboi').onmouseleave = () => pv(oboiK());
-  $('set-kp').innerHTML = Object.entries(PRESETS).map(([k, [n, h]]) => `<button data-kp="${k}" title="${esc(h)}" aria-pressed="${KM.preset === k}">${esc(n)}</button>`).join('') + (PRESETS[KM.preset] ? '' : '<button data-kp="own" aria-pressed="true">Свои</button>');
+  $('set-kp').innerHTML = Object.entries(PRESETS).map(([k, [n, h]]) => `<button data-kp="${k}" title="${esc(h)}" aria-pressed="${KM.preset === k}">${esc(n)}</button>`).join('') + (PRESETS[KM.preset] || localStorage.getItem('takt-keys-own') ? `<button data-kp="own" aria-pressed="${!PRESETS[KM.preset]}">Свои</button>` : '');
   $('set-keys').innerHTML = ACT.map(([g, r]) => `<div class="kg"><h4>${g}</h4>${r.map(([id, n]) => `<div class="kr"><span>${esc(n)}</span><button class="kb${kcap === id ? ' cap' : ''}" data-kid="${id}">${kcap === id ? 'Нажми клавишу…' : esc((KM.map[id] || []).map(keyName).join(', ') || 'нет')}</button></div>`).join('')}</div>`).join('');
 }
 let kcap = '';   // действие, которому сейчас ждём новую клавишу
@@ -1880,7 +1887,8 @@ $('sheet').onclick = (e) => {
   else if (b.dataset.orot) { ls('takt-oboi-rot', b.dataset.orot); oboi(); sheetUI(); }
   else if (b.dataset.mon) { ls('takt-mon', b.dataset.mon); sheetUI(); if (P) layoutFor(P.fmt); toast(b.dataset.mon === 'l' ? 'Вертикальный экран слева' : 'Вертикальный экран справа'); }
   else if (b.classList.contains('sty')) { ls('odna-style', b.dataset.id); sheetUI(); toast('Эти субтитры будут в новых роликах'); }
-  else if (b.dataset.kp && PRESETS[b.dataset.kp]) { KM = { preset: b.dataset.kp, map: PRESETS[b.dataset.kp][2] }; saveKM(); kcap = ''; sheetUI(); toast('Клавиши: ' + PRESETS[b.dataset.kp][0]); }
+  else if (b.dataset.kp === 'own') { let m = null; try { m = JSON.parse(localStorage.getItem('takt-keys-own')); } catch (_) {} if (m && !PRESETS[KM.preset]) return; if (m) { KM = { preset: 'own', map: m }; saveKM(); kcap = ''; sheetUI(); toast('Клавиши: свои'); } }   /* 21.12: свои клавиши помнятся, вернуть кнопкой «Свои» */
+  else if (b.dataset.kp && PRESETS[b.dataset.kp]) { if (!PRESETS[KM.preset]) try { localStorage.setItem('takt-keys-own', JSON.stringify(KM.map)); } catch (_) {} KM = { preset: b.dataset.kp, map: PRESETS[b.dataset.kp][2] }; saveKM(); kcap = ''; sheetUI(); toast('Клавиши: ' + PRESETS[b.dataset.kp][0]); }
   else if (b.dataset.kid) { kcap = kcap === b.dataset.kid ? '' : b.dataset.kid; sheetUI(); }
 };
 addEventListener('keydown', (e) => { if (!$('sheet').hidden && e.key === 'Escape') closeSheet(); });
@@ -1932,7 +1940,7 @@ function openStudio(p, o = {}) {   // o.keep: чат не стирать (мон
   EP = null; document.body.classList.remove('blank'); $('addv').hidden = true;
   P = p; document.body.classList.toggle('nosrc', !!P.nosrc);   // 12.12 проект без съёмки (только графика): V1 и A1 не показываются
   P.style = P.style || defStyle(); if (P.music && P.music.vol == null) P.music.vol = 50; glueToCuts();
-  clearSel(); tool = 'sel'; st = 0; hist = []; fut = []; fitMode = true; pps = 0;
+  clearSel(); tool = 'sel'; st = 0; hist = []; fut = []; saveBad = false; fitMode = true; pps = 0;
   sv.src = sb.src = url(P.video); sv.style.opacity = 1; sb.style.opacity = 0; if (P.music) mus.src = url(P.music.file); P.vbase = P.video; P.vcam = null; extMsg = ''; voiceSrc(); extSync();
   document.body.classList.remove('empty'); $('intro').hidden = true; $('screen').hidden = false;
   P.inserts = P.inserts || []; insKey = ''; $('insv').innerHTML = ''; keyUI(); sfxAuto();   // звуки там, где их ещё не решали (старый проект, новая графика)
@@ -1948,7 +1956,8 @@ function openStudio(p, o = {}) {   // o.keep: чат не стирать (мон
   const fx = [`${P.pieces.length} планов`, `${P.subs.length} субтитров`, P.music ? 'музыка' : 'без музыки', o.assemble && k.model ? 'дубли: ' + mdl(k.model.split(',')[0]).replace(/^(Claude|GPT-|Gemini) ?/, (x) => (x.startsWith('GPT') ? x : '')) : ''].filter(Boolean).join(' · ');
   const why = !o.assemble ? '' : k.ai === false ? `Дубли не выбраны${k.why ? ` (${k.why})` : ''}: убрала только паузы` : k.ai ? k.note || '' : '';
   say('ai', '', `<b class="sum">${o.assemble ? 'Готово' : 'Проект открыт'}${was ? ': ' + esc(was) : ''}</b><span class="sfx">${esc(fx)}</span>${why ? `<span class="sfx">${esc(why)}</span>` : ''}`);
-  setTab('chat'); requestAnimationFrame(() => { draw(); styles(); seek(0); });
+  if (P.warn) say('ai', P.warn);
+  setTab('chat'); requestAnimationFrame(() => { if (!P) return; draw(); styles(); seek(0); });   // 22.12 проект успели закрыть до первого кадра
   musL = voiceL = musWave = null; musInfo(); const pw = P.work; window.api.strip(P.work, P.video).then((sp) => { if (P && P.work === pw && sp) { P.strip = sp; draw(); } });
   sv.onloadeddata = () => seek(st);
 }
@@ -2027,7 +2036,7 @@ async function insertAt(f, t, L = 2) {   // материал проекта вс
 }
 async function importFiles(paths) {
   const cur = P || EP; if (!cur || !paths || !paths.length) return;
-  const r = await window.api.mediaAdd(cur.work, paths);
+  const r = await window.api.mediaAdd(cur.work, paths); if (r.error) return toast(r.error); if (r.warn) say('ai', r.warn);
   toast(r.added ? `Добавлено в проект: ${r.added}` + (r.skip ? `, пропущено ${r.skip} (уже есть или не видео, картинка, звук)` : '') : 'Ничего не добавлено: уже есть в проекте или это не видео, картинка, звук');
   await mediaUI();
 }
@@ -2035,11 +2044,11 @@ async function delMedia(f) {
   const cur = P || EP; if (!cur || analyzing || exporting) return;
   const main = !!P && f === P.source;
   if (main && !confirm('Убрать видео из проекта?\n\nМонтаж с таймлайна уйдёт: его файлы лягут в папку «_удалено …» внутри проекта, ничего не стирается. Само видео останется на диске.')) return;
-  if (!main) { await window.api.mediaDel(cur.work, f); binSel = ''; toast('Убрано из проекта'); return mediaUI(); }
-  if (hist.length) await saveNow();
+  if (!main) { const r = await window.api.mediaDel(cur.work, f); if (r.error) return toast(r.error); if (r.warn) say('ai', r.warn); binSel = ''; toast('Убрано из проекта'); return mediaUI(); }
+  if (!await saveLeave()) return;
   const w = cur.work; closeProject();   // плеер отпускает файлы проекта, иначе Windows не даст их переложить
   const r = await window.api.mediaDel(w, f); if (r.error) toast(r.error);
-  const q = await window.api.project(w); if (q.error) return openHome();
+  const q = await window.api.project(w); if (q.error) { alert(q.error); return openHome(); }
   if (q.empty) openBlank(q); else openStudio(q);
   if (!r.error) toast('Видео убрано из проекта');
 }
@@ -2066,8 +2075,8 @@ async function delMedia(f) {
 async function openWork(work) {
   if (analyzing || exporting || ((P || EP) && work === (P || EP).work)) return;
   await shotThumb();
-  if (P && hist.length) await saveNow();
-  const r = await window.api.project(work); if (r.error) return toast(r.error);
+  if (!await saveLeave()) return;
+  const r = await window.api.project(work); if (r.error) return alert(r.error);   // объяснение остаётся на экране, пока не прочитают
   if (r.empty) return openBlank(r);
   openStudio(r); projects();
 }
@@ -2090,7 +2099,7 @@ async function shotThumb() {   // карточка проекта = кадр о�
 async function openHome() {
   if (analyzing || exporting) return;
   await shotThumb();
-  if (P && hist.length) await saveNow();
+  if (!await saveLeave()) return;
   closeProject(); show('home'); document.title = 'home'; await projects();
 }
 // Окно «Новый проект» как в Premiere: название, где лежит (KE Hub\Takt, если KE Studio его сделала; иначе предлагаем Документы\Takt
@@ -2127,12 +2136,12 @@ $('ns-go').onclick = async () => {
   if (r.error) { $('ns-err').textContent = r.error; $('ns-err').hidden = false; return; }
   if (r.exists) {   // как Premiere: такой уже есть — открыть его или назвать по-другому (заменять не предлагаем: удалило бы его работу)
     $('ns-err').innerHTML = `Проект «${esc(r.name)}» уже есть в этой папке.<span class="nsx">${r.work ? '<button class="ghost sm" id="ns-open">Открыть его</button>' : ''}<button class="ghost sm" id="ns-free">Назвать «${esc(r.free)}»</button></span>`; $('ns-err').hidden = false;
-    if ($('ns-open')) $('ns-open').onclick = async () => { $('nsheet').hidden = true; const v = ns.video; ns.video = null; if (P && hist.length) await saveNow(); await openWork(r.work); if (v) addVideo(v); };
+    if ($('ns-open')) $('ns-open').onclick = async () => { $('nsheet').hidden = true; const v = ns.video; ns.video = null; if (P && hist.length) await saveNow(); await openWork(r.work); if (v && (P || EP || {}).work === r.work) addVideo(v); };
     $('ns-free').onclick = () => { $('ns-name').value = r.free; $('ns-err').hidden = true; $('ns-name').focus(); };
     $('ns-name').select(); return; }
   $('nsheet').hidden = true; const v = ns.video; ns.video = null;
   if (P && hist.length) await saveNow();
-  await openWork(r.work); if (v) addVideo(v);
+  await openWork(r.work); if (v && (P || EP || {}).work === r.work) addVideo(v);   // проект не открылся: видео не уходит в прежний
 };
 // Пустой проект: рабочее окно сразу, видео бросают в окно, на таймлайн или в «Проекты» (или кнопкой), нейросеть монтирует, дальше таймлайн
 function openBlank(p) {
@@ -2141,7 +2150,7 @@ function openBlank(p) {
   $('screen').hidden = true; $('intro').hidden = false; $('addv').hidden = $('tlhint').hidden = false;
   layoutFor(p.fmt); show('studio'); document.title = 'blank'; projects();
   $('chat').innerHTML = ''; chipsSet(BLANK_CHIPS); setTab('chat'); $('askt').placeholder = 'Опиши ролик';
-  $('chat').innerHTML = '<div class="chat0">Опиши ролик: настроение, музыка. Посмотрю материалы проекта и соберу</div>';
+  $('chat').innerHTML = '<div class="chat0">Опиши ролик: настроение, музыка. Посмотрю материалы проекта и соберу</div>'; if (p.warn) say('ai', p.warn);
 }
 // Шаги монтажа в чате: настоящие этапы движка по мере прихода (ничего не выдумываем), последний = сборка на таймлайне
 const RUN = ['Готовлю видео', 'Слушаю речь', 'Нейросеть выбирает дубли', 'Убираю паузы', 'Расставляю планы', 'Делаю субтитры', 'Собираю ролик на таймлайне'];
@@ -2155,7 +2164,7 @@ function runMark(text) {
 const STEPS = [['takes', 'Дубли', 'Нейросеть оставит лучший дубль', 'Нейросеть выбирает дубли'], ['plans', 'Планы', 'Наезды, отъезды, вспышки', 'Расставляю планы'],
   ['subs', 'Субтитры', 'Текст речи в кадре', 'Делаю субтитры'], ['music', 'Музыка', 'Трек под настроение ролика', null]];
 const runPrefs = () => { let s = {}; try { s = JSON.parse(ls('takt-run') || '{}') || {}; } catch (_) {}
-  return { steps: Object.fromEntries(STEPS.map(([k]) => [k, !(s.steps && s.steps[k] === false)])), gm: ['none', 'full'].includes(s.gm) ? s.gm : 'some', gs: 'own', wish: '', refs: [] }; };
+  return { steps: Object.fromEntries(STEPS.map(([k]) => [k, !(s.steps && s.steps[k] === false)])), gm: ['none', 'full'].includes(s.gm) ? s.gm : 'some', gs: LOOKS.some(([k]) => k === s.gs) ? s.gs : 'own', wish: '', refs: [] }; };   /* 21.12: стиль графики тоже запоминается, как шаги */
 // 12.12 его «не хотел бы видеть готовый стиль из этих… человек мог просто надиктовать свою мысль… одним из стилей был бы наш промо-ролик»:
 // вместо пяти наборов два стиля: «Сам по словам» (нейронка решает по словам, референсам и речи) и «Как промо Takt» (следующий шаг, пока «скоро»)
 const LOOKS = [['own', 'Сам по словам', 'Нейронка решает по тому, что скажешь'], ['promo', 'Как промо Takt', 'Тёмный, значок, окна программы'], ['paper', 'Бумага и маркер', 'Тёплая бумага, красный маркер, фактура']];   // 12.12 его принятый стиль из stili-grafiki
@@ -2508,7 +2517,8 @@ async function runExport(exp) {
   exporting = true; splay(false); clearSel(); draw(); $('export').disabled = true; setTab('prop');
   $('p-prop').innerHTML = `<h2 id="x-title">Собираю ролик</h2><p class="m">Можно свернуть окно: скажу, когда будет готово</p><div class="track"><i id="x-fill" style="width:3%"></i></div><button class="link" id="x-cancel" style="align-self:flex-start">Отменить</button>`;
   $('x-cancel').onclick = () => window.api.cancel();
-  const r = await window.api.export({ gstyle: gsOf(), fmt: P.fmt, work: P.work, source: P.source, pieces: P.pieces, subs: P.subs, music: P.music, style: P.style, outs: outs(), inserts: (P.inserts || []).filter((q) => q && !outs().ins_off.includes(insTr(q))), sounds: P.sounds || [], nosrc: !!P.nosrc, key: P.key || null, cc: P.cc || null, voice: P.voice || null, speed: P.speed || 1, exp });
+  await saveNow();   // в проект идёт всё, со скрытыми дорожками; сборка берёт свой снимок
+  const r = await window.api.export({ gstyle: gsOf(), fmt: P.fmt, work: P.work, source: P.source, pieces: P.pieces, subs: P.subs, music: P.music, style: P.style, outs: outs(), inserts: (P.inserts || []).filter((q) => q && !outs().ins_off.includes(insTr(q))), sounds: P.sounds || [], nosrc: !!P.nosrc, key: P.key || null, cc: P.cc || null, voice: P.voice || null, look: P.look || null, speed: P.speed || 1, exp });
   exporting = false; $('export').disabled = false;
   if (r.cancelled) return prop();
   if (r.out) { await shotThumb(); window.api.learn(P.work, P.name || '', JSON.parse(snapshot()), chatLog.filter((m) => m.who === 'me').map((m) => m.text)).then((L) => { if (L && L.length) toast(`Takt запомнил твои правки: ${L.length}. Список в «Настройках»`); });   // shortcut: просьбы только этого открытия проекта, чат не хранится в проекте
