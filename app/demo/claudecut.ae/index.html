@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src 'none'; form-action 'none'">
-<link rel="preload" as="script" href="../../../web/start.js?v=1"><link rel="preload" as="script" href="demo-files.js"><link rel="preload" as="script" href="../../demo-shim.js"><link rel="preload" as="script" href="../pr/js/pointer-shim.js"><link rel="preload" as="script" href="../pr/js/i18n.js"><link rel="preload" as="script" href="../pr/js/oshibki.js"><link rel="preload" as="script" href="js/main.js"><link rel="preload" as="script" href="../pr/js/nuzhno.js"><link rel="preload" as="script" href="js/style-ui.js"><link rel="preload" as="script" href="js/extras.js"><link rel="preload" as="script" href="js/more.js"><link rel="preload" as="script" href="js/state-ui.js"><link rel="preload" as="script" href="js/tools2.js"><link rel="preload" as="script" href="../pr/js/look-x.js"><link rel="preload" as="script" href="../pr/js/colorpick.js"><link rel="preload" as="script" href="js/welcome.js"><link rel="preload" as="script" href="../pr/js/license.js"><link rel="preload" as="script" href="../pr/js/layout.js"><script src="../../../web/start.js?v=1"></script><script>window.KE_DEMO = "ae";</script>
+<link rel="preload" as="script" href="../../../web/start.js?v=1"><link rel="preload" as="script" href="demo-files.js"><link rel="preload" as="script" href="../../demo-shim.js"><link rel="preload" as="script" href="../pr/js/pointer-shim.js"><link rel="preload" as="script" href="../pr/js/i18n.js"><link rel="preload" as="script" href="../pr/js/oshibki.js"><link rel="preload" as="script" href="js/main.js"><link rel="preload" as="script" href="../pr/js/nuzhno.js"><link rel="preload" as="script" href="../pr/js/mikrofon.js"><link rel="preload" as="script" href="js/style-ui.js"><link rel="preload" as="script" href="js/extras.js"><link rel="preload" as="script" href="js/more.js"><link rel="preload" as="script" href="js/state-ui.js"><link rel="preload" as="script" href="js/tools2.js"><link rel="preload" as="script" href="../pr/js/look-x.js"><link rel="preload" as="script" href="../pr/js/colorpick.js"><link rel="preload" as="script" href="js/welcome.js"><link rel="preload" as="script" href="../pr/js/license.js"><link rel="preload" as="script" href="../pr/js/layout.js"><script src="../../../web/start.js?v=1"></script><script>window.KE_DEMO = "ae";</script>
 <script src="demo-files.js"></script>
 <script src="../../demo-shim.js"></script>
   <script>/* 15.11 его слова: «на секунду мелькает старый фиолетовый дизайн». Тема прошлого раза до первой отрисовки */try{var P=JSON.parse(localStorage.getItem('cc.look.paint')||'null');if(P){var R=document.documentElement;R.className=P.c||'';for(var k in P.v)R.style.setProperty(k,P.v[k]);}else document.documentElement.className='kit mid ios';}catch(e){}</script>
@@ -57,6 +57,7 @@
   #szBtn.on { border-color: #e5484d; color: #e5484d; background: rgba(229, 72, 77, .14); }   /* сейф-зона в композиции */
 </style>
 <link rel="stylesheet" href="css/razmery.css">
+<link rel="stylesheet" href="css/dizayn.css">
 </head>
 <body>
   <header class="top">
@@ -77,8 +78,8 @@
       <div id="wmMenu" class="menu" hidden>
         <div class="menu-sec" id="wmSeq"></div>
         <label class="wm-nick">Ник <input id="wmNick" maxlength="24" spellcheck="false" placeholder="твой ник"></label>
-        <button class="menu-item" data-wm="A3"><b>Стекло + монограмма</b><small>основная · лента в углах, первая буква ника по кадру</small></button>
-        <button class="menu-item" data-wm="A4"><b>Стекло + слова</b><small>лента в углах, мелкий ник по кадру</small></button>
+        <button class="menu-item" data-wm="A3"><img src="assets/wm-A3.jpg" alt=""><b>Буква ника</b><small>основная · лента в углах, первая буква ника по кадру</small></button>
+        <button class="menu-item" data-wm="A4"><img src="assets/wm-A4.jpg" alt=""><b>Ник целиком</b><small>лента в углах, мелкий ник по кадру</small></button>
         <button class="menu-item back" data-wm="off" id="wmOff">Убрать вотермарку</button>
         <div class="gfx-status" id="wmStatus"></div>
       </div>
@@ -187,7 +188,7 @@
     <div class="field">
       <textarea id="input" rows="1" placeholder="Дай задачу Claude, голосом или текстом…"></textarea>
       <button id="clearLog" class="mic" title="Очистить чат"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h10M6.2 4.5V3h3.6v1.5M4.4 4.5l.6 8.5h6l.6-8.5"/></svg></button>
-      <button id="mic" class="mic" title="Сказать голосом">
+      <button id="mic" class="mic" title="Надиктовать">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5.6" y="1.8" width="4.8" height="8" rx="2.4"/><path d="M3.3 7.6a4.7 4.7 0 0 0 9.4 0M8 12.3v2"/></svg>
       </button>
       <button id="send" class="send" title="Отправить (Enter)">
@@ -204,6 +205,7 @@
   <script src="../pr/js/oshibki.js"></script>
   <script src="js/main.js"></script>
   <script src="../pr/js/nuzhno.js"></script>
+  <script src="../pr/js/mikrofon.js"></script>
   <script src="js/style-ui.js"></script>
   <script src="js/extras.js"></script>
   <script src="js/more.js"></script>

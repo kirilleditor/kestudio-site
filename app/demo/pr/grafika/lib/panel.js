@@ -1,0 +1,2 @@
+/* KE Studio Pro · ClodexCut · (c) 2026 KirillEditor (kirilleditor.pro). Платный продукт по лицензии, не открытый код: LICENSE.txt. Proprietary licensed software, not open source. */
+"use strict";const fs=require("fs"),path=require("path"),ryadom=path.join(__dirname,"../../js/platform.js");module.exports=require(fs.existsSync(ryadom)?ryadom:path.join(__dirname,"../../../../.claude/premiere-panel/js/platform.js"));
