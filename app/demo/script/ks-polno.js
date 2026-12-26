@@ -1,5 +1,6 @@
 "use strict";(()=>{var __getOwnPropNames=Object.getOwnPropertyNames;var __commonJS=(cb,mod)=>function(){try{return mod||(0,cb[__getOwnPropNames(cb)[0]])((mod={exports:{}}).exports,mod),mod.exports}catch(e){throw mod=0,e}};var require_ask=__commonJS({"../../apps/KE-Script/lib/ask.js"(exports,module){"use strict";var nl=s=>String(s||"").replace(/\r\n?/g,`
-`);function json(text){let t=nl(text).replace(/```(?:json)?/g,""),a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<=a)return null;try{return JSON.parse(t.slice(a,b+1))}catch{return null}}function place(text,was,now){let T=nl(text),W=nl(was).trim(),N2=nl(now).trim();if(!N2&&!W)return{ok:!1,why:"пусто"};if(!W){let B2=T.replace(/\s*$/,""),list=/^- /.test(N2)&&/(^|\n)- [^\n]*$/.test(B2);return{ok:!0,text:B2+(list?`
+`);function json(text){let t=nl(text).replace(/```(?:json)?/g,""),a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<=a)return null;try{return JSON.parse(t.slice(a,b+1))}catch{return null}}function place(text,was,now,sect){let T=nl(text),W=nl(was).trim(),N2=nl(now).trim();if(!N2&&!W)return{ok:!1,why:"пусто"};let h=!W&&sect&&T.match(sect);if(h){let a=h.index+h[0].length,nx=T.slice(a).search(/^#{1,2} /m),end=nx<0?T.length:a+nx;return{ok:!0,text:place(T.slice(0,end),"",N2).text+(nx<0?"":`
+`+T.slice(end))}}if(!W){let B2=T.replace(/\s*$/,""),list=/^- /.test(N2)&&/(^|\n)- [^\n]*$/.test(B2);return{ok:!0,text:B2+(list?`
 `:`
 
 `)+N2+`

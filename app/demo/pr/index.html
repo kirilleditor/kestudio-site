@@ -547,6 +547,7 @@
   .run2:disabled { opacity: .4; }
   .tool { font: 11.5px var(--mono); color: var(--muted); padding-left: 4px; }
   .tool::before { content: "→ "; color: var(--accent); }
+  .tool[data-n]::after { content: " ×" attr(data-n); }
   /* 02.12 его слова «текст какой-то странно выглядящий… пиксели мерещатся»: моно-подписи 10,5 → 11,5 px во всей панели */
   .hint { font: 11.5px var(--mono); color: var(--muted); text-align: center; padding: 4px 0; }
   code { font: 11.5px var(--mono); background: rgba(0, 0, 0, 0.35); padding: 1px 5px; border-radius: 5px; }
