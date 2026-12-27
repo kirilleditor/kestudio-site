@@ -18,7 +18,7 @@
 <script src="intro.js"></script>
 <style data-uz>@media (max-width:620px){.fx-ctl{grid-template-columns:minmax(0,1fr)}.fx-p{grid-template-columns:minmax(0,104px) minmax(0,1fr) 46px}}</style></head>
 <body>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient><linearGradient id="mb" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#3f8cff"/><stop offset="1" stop-color="#cfe6ff"/></linearGradient></defs></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="4" y1="21" x2="20" y2="3"><stop offset="0" stop-color="#f2b54a"/><stop offset="1" stop-color="#fff1c9"/></linearGradient></defs></svg>
   <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
   <header class="bar">
     <div class="brand" id="brand" aria-label="KE Studio"><span class="logo-t" aria-hidden="true"><img src="logo-mark.png" alt=""></span><b aria-hidden="true">KE Studio<span class="pro" data-i18n-skip>Pro</span></b></div>
@@ -76,8 +76,10 @@
     <div class="pro-head"><div><h4 id="proT">KE Studio Pro</h4><p>Всё бесплатное и то, что ниже. Отмена в любой момент</p></div><div class="pro-sum" data-i18n-skip><b id="proSum"></b><small id="proPer"></small></div></div>
     <div class="pro-rows" id="proRows"></div>
     <p class="pro-ai">Подписка на нейросеть (Claude, Codex или Antigravity) отдельная, в Pro не входит</p>
+    <p class="pro-ai pro-terms"><span>Оформляя подписку, ты принимаешь</span> <button class="link" data-act="terms">условия и список данных</button></p>
     <div class="pro-foot"><small>Telegram → оплата → ключ</small><button class="ghost" data-act="pro-close">Не сейчас</button><button class="btn-key pro-go" data-act="pro-go"><svg viewBox="0 0 24 24"><circle cx="8.2" cy="15.8" r="3.9"/><path d="M11.1 12.9 19.2 4.8M16.1 7.9l2.6 2.6M13.6 10.4l2 2"/></svg><span>Оформить в Telegram</span></button></div>
   </div></div>
+  <div class="news" id="termsBox" hidden data-act="terms-close"><div class="news-card terms-card" role="dialog" aria-labelledby="termsT"><h4 id="termsT">Условия и данные</h4><div id="termsBody" data-i18n-skip></div><button class="btn" data-act="terms-close">Понятно</button></div></div>
   <div class="news" id="stepsBox" hidden data-act="steps-later"><div class="news-card steps-card" role="dialog" aria-labelledby="stepsT">
     <h4 id="stepsT"></h4><p>Закроешь окно, продолжишь с этого же места</p><div id="stepsL"></div><div id="stepsNote"></div>
     <div class="pro-foot"><button class="link" data-act="steps-done">Больше не показывать</button><button class="ghost" data-act="steps-later">Позже</button></div>

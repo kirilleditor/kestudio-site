@@ -46,14 +46,14 @@ document.getElementById('s-done').insertAdjacentHTML('beforebegin', `
           <li><b>Опиши ролик в чате</b><span>Настроение, музыка. Можно голосом</span></li>
           <li><b>Смотри, как он собирается</b><span>Прямо на таймлайне</span></li></ol>
         <div class="two"><button class="pick" id="addf">${I.file}Файлы</button><button class="ghost" id="addd">${I.folder}Папка</button></div></div>
-      <div class="prog" id="prog" hidden><h2 id="pg-t">Начинаю</h2><div class="track"><i id="pg-f"></i></div><p id="pg-s"></p><b class="pgtm" id="pg-tm" hidden></b><button class="link" id="pg-x">Отменить</button></div></div><div class="screen" id="screen"><div class="kbg" id="kbg"></div><video id="sv" playsinline></video><video id="sv2" playsinline muted style="opacity:0"></video><div class="flv" id="flv"></div><div class="trv" id="trv"></div><div class="lays" id="lays"><div class="insv" id="insv"></div><div class="insv gfxv" id="gfxv"></div></div><div class="cap" id="cap"></div><svg class="safe" id="safe" hidden></svg><button class="sbtn" id="b-safe2" title="Показать интерфейс Instagram (9:16) или YouTube (16:9) поверх кадра: важное держи внутри пунктира" aria-pressed="false">${SVG('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 7h10v6h-2v4H7z" stroke-dasharray="2.2 1.8"/>')}Сейф-зона</button><div class="big"><svg viewBox="0 0 24 24">${I.play}</svg></div></div></div>
+      <div class="prog" id="prog" hidden><h2 id="pg-t">Начинаю</h2><div class="track"><i id="pg-f"></i></div><p id="pg-s"></p><b class="pgtm" id="pg-tm" hidden></b><button class="link" id="pg-x">Отменить</button></div></div><div class="screen" id="screen"><div class="kbg" id="kbg"></div><video muted id="sv" playsinline></video><video id="sv2" playsinline muted style="opacity:0"></video><div class="flv" id="flv"></div><div class="trv" id="trv"></div><div class="lays" id="lays"><div class="insv" id="insv"></div><div class="insv gfxv" id="gfxv"></div></div><div class="cap" id="cap"></div><svg class="safe" id="safe" hidden></svg><button class="sbtn" id="b-safe2" title="Показать интерфейс Instagram (9:16) или YouTube (16:9) поверх кадра: важное держи внутри пунктира" aria-pressed="false">${SVG('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 7h10v6h-2v4H7z" stroke-dasharray="2.2 1.8"/>')}Сейф-зона</button><div class="big"><svg viewBox="0 0 24 24">${I.play}</svg></div></div></div>
     <aside class="side">
       <div class="seg tabs" id="tabs"><button data-tab="chat">${I.ai}Нейросеть</button><button data-tab="style">${I.sty}Стиль</button><button data-tab="prop">${I.edit}Свойства</button><button data-tab="proj" class="tproj">${I.vid}Проект</button></div>
       <div class="pane" id="p-chat"><div class="chat" id="chat"></div><div class="chips" id="chips"></div><div class="refbar" id="refbar" hidden></div>
         <form class="ask" id="askf"><button type="button" class="ask-br" id="askbr" aria-haspopup="menu" title="Кто отвечает в чате. Нажми, чтобы выбрать"><span id="asklg" class="asklg"></span>${I.chev}</button>
           <textarea id="askt" rows="1" placeholder="Попроси правку"></textarea><button type="button" class="ask-mic" id="askclip" title="Референс: видео или картинка, что нравится. Можно перетащить в чат, вставить скриншот (Ctrl+V) или ссылку">${SVG('<path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7-7L13 4.5a3.3 3.3 0 0 1 4.7 4.7l-7.8 7.8a1.7 1.7 0 0 1-2.4-2.4l7.1-7.1"/>')}</button><button type="button" class="ask-mic" id="askmic" title="Наговорить просьбу голосом (Dictator)">${I.mic}</button><button class="ask-go" id="askb" aria-label="Отправить">${I.send}</button><div class="bmenu" id="bmenu" role="menu" hidden></div></form></div>
       <div class="pane" id="p-style" hidden><h2>Стиль субтитров</h2><p class="m">Меняется во всём ролике сразу</p><div class="styles" id="styles"></div>
-        <h2>Набор графики</h2><p class="m">Как выглядит графика: заголовки, цифры, списки</p><div class="styles gstyles" id="gstyles"></div></div>
+        <h2>Стиль графики</h2><p class="m">Для новой графики. Та, что уже стоит, не изменится</p><div class="styles gstyles" id="gstyles"></div></div>
       <div class="pane" id="p-prop" hidden></div>
       <div class="pane" id="p-proj" hidden></div>
     </aside>
@@ -628,7 +628,7 @@ const PR_BASE = { sel: ['KeyV'], cut: ['KeyC'], split: ['KeyS', 'Ctrl+KeyK'], sp
   play: ['Space'], playL: ['KeyL'], stop: ['KeyK'], fPrev: ['ArrowLeft'], fNext: ['ArrowRight'], f5Prev: ['Shift+ArrowLeft'], f5Next: ['Shift+ArrowRight'], ePrev: ['ArrowUp'], eNext: ['ArrowDown'],
   home: ['Home'], end: ['End'], zIn: ['Equal'], zOut: ['Minus'], fit: ['Backslash'], snap: ['KeyN'], all: ['Ctrl+KeyA'], none: ['Escape'], keys: ['Shift+Slash'] };
 const PRESETS = {
-  kirill: ['Как у Кирилла', 'Premiere + кадр на A и D, все дорожки Ctrl+Shift+C', { ...PR_BASE, fPrev: ['ArrowLeft', 'KeyA'], fNext: ['ArrowRight', 'KeyD'], splitAll: ['Ctrl+Shift+KeyC', 'Ctrl+Shift+KeyK'] }],
+  kirill: ['Premiere и A, D', 'Premiere + кадр на A и D, все дорожки Ctrl+Shift+C', { ...PR_BASE, fPrev: ['ArrowLeft', 'KeyA'], fNext: ['ArrowRight', 'KeyD'], splitAll: ['Ctrl+Shift+KeyC', 'Ctrl+Shift+KeyK'] }],
   premiere: ['Premiere', 'Клавиши Premiere Pro', PR_BASE],
   capcut: ['CapCut', 'Клавиши CapCut', { ...PR_BASE, sel: ['KeyA'], cut: ['KeyB'], split: ['Ctrl+KeyB'], splitAll: [], playL: [], stop: [], snap: ['KeyN'], fit: ['Shift+KeyZ'] }],
   simple: ['Простые', 'Только главное, для новичка', { split: ['KeyS'], del: ['Delete', 'Backspace'], text: ['KeyT'], play: ['Space'], fPrev: ['ArrowLeft'], fNext: ['ArrowRight'], zIn: ['Equal'], zOut: ['Minus'], fit: ['Backslash'], none: ['Escape'], keys: ['Shift+Slash'] }],
@@ -912,12 +912,17 @@ function voiceBind() {
   if ($('v-st')) $('v-st').onclick = () => { push(); P.voice = { ...voiceOf(), studio: voiceOf().studio === false }; $('v-st').setAttribute('aria-pressed', String(P.voice.studio)); voiceSrc(); };
   voiceMsg();
 }
+// 26.12 субтитр не ложится на графику (как в блоге и ClodexCut): пока она на экране, его нет; огрызок фразы короче 0,35 с тоже не мелькает.
+// То же самое в сборке: engine/subs_edit.py bez_grafiki
+function capOn(x, t) { const off = outs().ins_off; let a = x.s, b = x.e;
+  for (const q of P.inserts || []) { if (!q || q.kind !== 'gfx' || off.includes(insTr(q)) || q.e <= x.s || q.s >= x.e) continue; if (t >= q.s && t < q.e) return false; if (q.e <= t) a = Math.max(a, q.e); else b = Math.min(b, q.s); }
+  return b - a >= 0.35 || (a === x.s && b === x.e); }
 function frame() {
   const q = at(st), p = P.pieces[q.i], sty = STY(); vgain();
   const tn = trNow(st), zn = zNow(p, st - q.s0) * (1 + tn.zk); zoomOf(sv, zn, p); zoomOf($('kbg'), zn, null); insFrame();
   $('trv').style.opacity = tn.bk.toFixed(3); $('screen').style.setProperty('--trb', (tn.bl * $('screen').clientWidth / (P.fmt === '16:9' ? 1920 : 1080)).toFixed(2) + 'px');
   $('flv').style.opacity = p.fl && st - q.s0 < 0.4 ? (1 - (st - q.s0) / 0.4).toFixed(3) : 0;
-  const i = P.subs.findIndex((x) => st >= x.s && st < x.e), x = P.subs[i], cap = $('cap');
+  const i = P.subs.findIndex((x) => st >= x.s && st < x.e && capOn(x, st)), x = P.subs[i], cap = $('cap');
   const key = i + '|' + sty.id + '|' + (x ? x.t + x.acc : '');
   if (key !== capKey) cap.className = 'cap s-' + sty.id;
   cap.innerHTML = capHTML(x, sty, st, P.fmt === '16:9'); cap.style.top = (P.top * 100) + '%'; cap.style.setProperty('--in', (sty.intro || 0.28) + 's');
@@ -1128,10 +1133,9 @@ function styles() {
   $('styles').innerHTML = window.STYLES.map((s) => `<button class="sty" data-id="${s.id}" aria-pressed="${s.id === P.style}" title="${esc(s.hint)}" aria-label="${esc(s.hint)}"><div class="cap s-${s.id}">${capHTML({ t: 'Это мой самый первый ролик', acc: true, s: 0, e: 1 }, s, 0.45)}</div></button>`).join('');
   requestAnimationFrame(() => document.querySelectorAll('#styles .sty .cap').forEach(fitCap));   // карточка узкая: буквы под её ширину
   // наборы графики (09.12 его «стиль можно выбирать… бьюти, бизнес»): образец каждого тем же кодом, что в ролике
-  $('gstyles').innerHTML = Object.entries(window.GFX.STYLES).map(([k, n]) => `<button class="gsty" data-gs="${k}" aria-pressed="${k === gsOf()}"><div class="gbox"></div><em>${n}</em></button>`).join('');
-  $('gstyles').querySelectorAll('.gsty').forEach((b) => { const g = b.querySelector('.gbox'), x = { t: 'title', text: 'Главная мысль', accent: 'мысль' }; window.GFX.mount(g, x, '16:9', b.dataset.gs); window.GFX.draw(g, x, 2, 0); });
+  $('gstyles').innerHTML = LOOKS.map(([k, n]) => `<button class="gsty" data-gs="${k}" aria-pressed="${k === (P.look || 'own')}"><video src="look/${k}-full.webm#t=${STILL}" muted preload="metadata"></video><em>${n}</em></button>`).join('');   // 26.12 один список стилей с окном выбора; прежние наборы шаблонов убраны, старые проекты рисуются как были
 }
-$('gstyles').onclick = (e) => { const b = e.target.closest('.gsty'); if (!b || !P || b.dataset.gs === gsOf()) return; push(); P.gstyle = b.dataset.gs; gfxKey = ''; styles(); draw(); frame(); toast('Графика: ' + window.GFX.STYLES[P.gstyle]); };
+$('gstyles').onclick = (e) => { const b = e.target.closest('.gsty'); if (!b || !P || b.dataset.gs === (P.look || 'own')) return; P.look = b.dataset.gs; styles(); saveNow(); toast('Новая графика: ' + LOOKS.find((x) => x[0] === P.look)[1]); };
 $('styles').onclick = (e) => { const b = e.target.closest('.sty'); if (!b || b.dataset.id === P.style) return; push(); P.style = b.dataset.id; capKey = ''; styles(); frame(); toast('Субтитры сменились'); };
 function prop() {
   const el = $('p-prop'); if (!P || tab !== 'prop') return;
@@ -1233,7 +1237,7 @@ function prop() {
     el.innerHTML = `${back}<h2>Графика</h2><div class="seg gtpl" id="i-gt">${Object.entries(G).map(([k, v]) => `<button data-t="${k}" aria-pressed="${x.t === k}" title="${esc(v.hint)}">${v.name}</button>`).join('')}</div>
       ${(G[x.t] || G.title).fields.map((f) => `<label class="gfld"><span>${fld[f][0]}</span>${f === 'items' ? `<textarea data-f="items" rows="3">${esc(fld[f][1] || '')}</textarea>` : `<input data-f="${f}" value="${esc(fld[f][1] || '')}" spellcheck="false">`}</label>`).join('')}
       <label class="gfld gsz"><span>Размер <b id="i-gsv">${Math.round((x.gs || 1) * 100)} %</b></span><input id="i-gs" type="range" min="30" max="300" step="5" value="${Math.round((x.gs || 1) * 100)}"></label>
-      <p class="m" style="margin:0">Двигай графику мышью прямо на экране, колесо над ней меняет размер, по времени — блок на дорожке «Вставки». Набор графики меняется во вкладке «Стиль»</p>
+      <p class="m" style="margin:0">Двигай графику мышью прямо на экране, колесо над ней меняет размер, по времени — блок на дорожке «Вставки». Стиль новой графики меняется во вкладке «Стиль»</p>
       ${sfxUI(x)}
       ${x.gx || x.gy || x.gs ? '<button class="ghost" id="i-g0">Вернуть на место</button>' : ''}<button class="del" id="i-del">Убрать графику</button>`;
     sfxBind(x); gszBind(x);
@@ -1291,7 +1295,7 @@ function context() {   // проект словами для нейросети
 Куски видео (номер, время в ролике, план, что говорят):\n${clips}\nСубтитры (номер, время, текст):\n${subs}
 Материалы проекта (для вставок и фона): ${MEDIA_L.filter((x) => x.ok && !x.main && (x.kind === 'image' || x.kind === 'video')).map((x) => `${x.name} (${x.kind === 'image' ? 'картинка' : 'видео'})`).join(', ') || 'нет'}
 Вставки сейчас (картинки и видео): ${(P.inserts || []).filter((x) => x.kind !== 'gfx').map((x, i) => `${i}. ${x.s.toFixed(1)}–${x.e.toFixed(1)} ${base(x.file)} ${x.mode || 'full'}`).join('; ') || 'нет'}
-Графика Remotion в базе (id: название, что делает, поля): ${Object.entries(RMETA).map(([k, m]) => `${k}: ${m.name}, ${m.hint || ''} (поля: ${(m.fields || []).map((f) => f.key).join(', ')})`).join('; ') || 'пусто'}
+Графика Remotion в базе (id: название, что делает, поля): ${Object.entries(RMETA).filter(([k]) => !/^u[a-z0-9]{8}$/.test(k) || (P.inserts || []).some((q) => q && q.comp === k)).map(([k, m]) => `${k}: ${m.name}, ${m.hint || ''} (поля: ${(m.fields || []).map((f) => f.key).join(', ')})`).join('; ') || 'пусто'}
 Графика сейчас (номер, время, шаблон, текст): ${(P.inserts || []).filter((x) => x.kind === 'gfx').map((x, i) => `${i}. ${x.s.toFixed(1)}–${x.e.toFixed(1)} ${x.t} «${x.text || x.value || (x.items || []).join(', ') || x.right || ''}»${x.gx || x.gy ? ` сдвиг x ${(x.gx || 0).toFixed(2)}, y ${(x.gy || 0).toFixed(2)}` : ''}`).join('; ') || 'нет'}. Набор графики: ${gsOf()}.
 Хромакей: ${P.key && P.key.on ? `включён, фон ${P.key.bg ? base(P.key.bg) : 'свой спокойный'}, маска сверху ${Math.round((P.key.top || 0) * 1000) / 10} %, слева ${Math.round((P.key.left || 0) * 1000) / 10} %, справа ${Math.round((P.key.right || 0) * 1000) / 10} %, снизу ${Math.round((P.key.bottom || 0) * 1000) / 10} % кадра` : 'выключен'}.${P.greenTop != null ? ` Замер кадра: зелёный фон начинается на ${Math.round(P.greenTop * 1000) / 10} % высоты сверху, выше него держатель или потолок.` : ''}
 Цвет человека: сочность ${ccOf().s}, контраст ${ccOf().c}, яркость ${ccOf().b} (1 = как снято).
@@ -1300,7 +1304,7 @@ function context() {   // проект словами для нейросети
 Голос: ${voiceOf().ext ? `из отдельной записи «${base(voiceOf().ext.file)}» (совмещена со звуком камеры, сдвиг ${voiceOf().ext.offset} с), ` : 'звук камеры, '}громкость ${voiceOf().gain} дБ, студийная обработка ${voiceOf().studio === false ? 'выключена (как снято)' : 'включена'}${P.pieces.some((p) => p.g) ? '; своя громкость у кусков: ' + P.pieces.map((p, k) => (p.g ? `${k}: ${p.g} дБ` : '')).filter(Boolean).join(', ') : ''}.
 Глаза человека на ${Math.round(P.eye * 100)} % высоты кадра (до сдвига куска), середина лица на ${Math.round((P.fx ?? 0.5) * 100)} % ширины; субтитры с ${Math.round(P.top * 100)} % высоты.
 Сейф-зона: ${P.fmt === '16:9' ? 'YouTube: важное внутри 5–95 % ширины и 11–88 % высоты (сверху название, снизу полоса и кнопки плеера)' : 'Instagram и Reels: сверху до 12,5 % высоты закрывает шапка, снизу от 87,5 % ник и подпись, справа от 83 % ширины ниже середины кадра кнопки, по бокам 6 % срезает телефон. Лицо, текст и важное только внутри'}.
-Звуки в материалах (для музыки): ${MEDIA_L.filter((x) => x.ok && x.kind === 'audio').map((x) => x.name).join(', ') || 'нет'}.${P.look === 'paper' ? '\nСтиль графики проекта: «Бумага и маркер» (тёплая бумага с печатью, красный маркер, фактура, рваные края). Новая графика (rgfx_make) рисуется в нём сама; шаблоны наборов (gfx) не ставь, макеты и эскизы рисуй в этом стиле.' : ''}${P.look === 'promo' ? '\nСтиль графики проекта: «Как промо Takt» (тёмные панели окна Takt, белая плитка со значком, Manrope, один оранжево-красный акцент). Новая графика (rgfx_make) рисуется в нём сама; шаблоны наборов (gfx) не ставь, макеты и эскизы рисуй в этом стиле.' : ''}${REFS.text ? '\n' + REFS.text : ''}`;
+Звуки в материалах (для музыки): ${MEDIA_L.filter((x) => x.ok && x.kind === 'audio').map((x) => x.name).join(', ') || 'нет'}.${P.look === 'paper' ? '\nСтиль графики проекта: «Бумага и маркер» (тёплая бумага с печатью, красный маркер, фактура, рваные края). Новая графика (rgfx_make) рисуется в нём сама; шаблоны наборов (gfx) не ставь, макеты и эскизы рисуй в этом стиле.' : ''}${P.look === 'blog' ? '\nСтиль графики проекта: «Блог» (один крупный предмет, белый и красный #ff2a2a, шрифт Tactic Sans Extended). Новая графика (rgfx_make) рисуется в нём сама; шаблоны наборов (gfx) не ставь, макеты и эскизы рисуй в этом стиле.' : ''}${P.look === 'promo' ? '\nСтиль графики проекта: «Как промо Takt» (тёмные панели окна Takt, белая плитка со значком, Manrope, один оранжево-красный акцент). Новая графика (rgfx_make) рисуется в нём сама; шаблоны наборов (gfx) не ставь, макеты и эскизы рисуй в этом стиле.' : ''}${REFS.text ? '\n' + REFS.text : ''}`;
 }
 function applyOps(ops) {   // правки нейросети: каждую проверяем, неизвестное и битое пропускаем
   let n = 0; const S = P.subs, num = (v) => v != null && v !== '' && typeof v !== 'boolean' && Number.isFinite(+v);   // Gemini 09.12: null у нейросети = «не трогать», а не 0
@@ -1381,25 +1385,33 @@ const mascot = (k, dots = true) => { k = MASC[k] ? k : 'claude'; const [c, e] = 
 const who = (k) => `<span class="who">${mascot(k, false)}${esc((BR[k] || {}).name || k)}</span>`;
 function busy(on) { aiBusy = on; window.OBOI.busy(on, curBrain()); $('askb').innerHTML = on ? I.stop : I.send; $('askb').setAttribute('aria-label', on ? 'Остановить' : 'Отправить'); $('askb').classList.toggle('stop', on); }
 // ---------- голос (как «Попросить» в KE Script: Dictator, текст появляется по мере речи, отправка сама останавливает запись) ----------
-let dict = null, micOn = false, micWait = false, micTa = null, micBtn = null;   // 12.12: микрофон пишет в поле чата или в поле окна «Что сделать»
+let dict = null, micOn = false, micWait = false, micUp = 0, micTa = null, micBtn = null;   // 12.12: микрофон пишет в поле чата или в поле окна «Что сделать»
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 function micMark(on) { const b = micBtn || $('askmic'); b.classList.toggle('rec', on); b.title = on ? 'Остановить запись' : 'Наговорить голосом (Dictator)'; if (!micTa || micTa === $('askt')) $('askt').placeholder = on ? 'Слушаю…' : P ? 'Попроси правку' : 'Опиши ролик'; }
-function micStop() { if (micOn) window.api.dictate(true); dict = null; micOn = false; micMark(false); }   // смена проекта: запись в чужой чат не уходит
+const NOREC = 'Dictator не начал запись: проверь в нём модель и микрофон';
+const micUpOff = () => { if (micUp) { micUp = 0; micMark(false); window.api.dictate(true); } };   // передумал, пока Dictator открывается
+function micStop() { micUpOff(); if (micOn) window.api.dictate(true); dict = null; micOn = false; micMark(false); }   // смена проекта: запись в чужой чат не уходит
 async function mic(ta0, btn0) {
-  if (micWait) return;
+  if (micWait) return; if (micUp) return micUpOff();
   if (!micOn) { micTa = ta0 || $('askt'); micBtn = btn0 || $('askmic'); }
   const ta = micTa || $('askt'), on = !micOn; ta.focus();
-  const pre = ta.value.slice(0, ta.selectionStart), post = ta.value.slice(ta.selectionEnd);
-  micWait = true; const r = await Promise.resolve(window.api.dictate()).catch(() => null).finally(() => { micWait = false; });
+  let pre = ta.value.slice(0, ta.selectionStart), post = ta.value.slice(ta.selectionEnd);
+  micWait = true; let r = await Promise.resolve(window.api.dictate()).catch(() => null).finally(() => { micWait = false; });
+  if (on && r && r.starting) {   // 26.12 Dictator был закрыт: открываем сами, запись идёт с того же щелчка
+    const me = micUp = Date.now(); micMark(true); if (ta === $('askt')) ta.placeholder = 'Открываю Dictator…';
+    const up = await Promise.resolve(window.api.dictateUp()).catch(() => false); if (micUp !== me) return; micUp = 0;
+    if (up !== true || !ta.isConnected) { micMark(false); if (up !== true) toast(up === 'no' ? NOREC : 'Dictator не открылся. Открой его и нажми микрофон ещё раз'); return; }
+    pre = ta.value.slice(0, ta.selectionStart); post = ta.value.slice(ta.selectionEnd); micWait = true; r = await Promise.resolve(window.api.dictate()).catch(() => null).finally(() => { micWait = false; });
+  }
   if (r && r.starting) { dict = null; micOn = false; micMark(false); return toast('Запускаю Dictator. Нажми микрофон ещё раз через пару секунд'); }
-  if (!r || !r.ok) return toast('Нет диктовщика Dictator: поставь его в KE Studio, вкладка «Программы»');
-  if (on && r.live) dict = { pre, post, ta };
+  if (!r || !r.ok) { micMark(micOn); window.dictatorZov({ lang: 'ru', go: () => window.api.studioOpen() }); return; }   // 26.12 «вылезал глазастик и говорил: установи Dictator»
+  if (on && r.live) { const d0 = dict = { pre, post, ta, at: Date.now() }; setTimeout(() => { if (dict !== d0 || d0.session || !micOn) return; dict = null; micOn = false; micMark(false); toast('Dictator не начал запись. Нажми микрофон ещё раз'); window.api.dictate(true); }, 10000); }   // 26.12 «Слушаю» без записи не оставляем
   micOn = on; micMark(on);
   if (!on && dict) { const d0 = dict; setTimeout(() => { if (dict === d0) dict = null; }, 45000); }
 }
 async function micFinish() {   // отправка во время записи: остановить и дождаться точного текста (у Whisper он приходит в конце)
   for (let i = 0; micWait && i < 100; i++) await pause(50);
-  if (!micOn && !dict) return;
+  micUpOff(); if (!micOn && !dict) return;
   const T = micTa || $('askt'), before = T.value;
   if (micOn) { await mic(); if (micOn) return; }
   const live = !!dict, t0 = Date.now();
@@ -1590,10 +1602,12 @@ async function rgMake(o, k) {
   if (!P || P.work !== w0) return r;
   if (r.error) { say('ai', r.error, r.code ? `<div class="done"><button data-copy="${esc(r.code)}">Скопировать код ошибки</button></div>` : ''); return r; }
   await rmetaLoad(); rgReset();
-  const before = snapshot(), n = applyOps([{ op: 'rgfx', comp: r.comp, s: +o.s, e: +o.e, full: !!o.full }]);
+  const before = snapshot();
+  if (o.swap) P.inserts = (P.inserts || []).filter((q) => !(q && q.kind === 'gfx' && Math.min(q.e, +o.e) - Math.max(q.s, +o.s) > 0.5 * Math.min(q.e - q.s, +o.e - +o.s)));   // 26.12 сцена раскадровки встаёт вместо прежней графики, а не поверх неё
+  const n = applyOps([{ op: 'rgfx', comp: r.comp, s: +o.s, e: +o.e, full: !!o.full }]);
   if (n) { hist.push(before); fut = []; clearSel(); gfxKey = ''; sfxAuto(); seek(+o.s); draw(); prop(); }
-  chatLog.push({ who: 'ai', text: `Нарисовал новую графику «${r.name}» (${r.comp}), она в базе` });
-  const m = say('ai', '', fmtReply(`Новая графика «${r.name}» готова\n• стоит на ${fmt(+o.s)}–${fmt(+o.e)}, поля в панели справа\n• осталась в базе, её можно ставить снова${r.notes ? (r.visualChecked === false ? '\n• ' : '\n• замечания: ') + String(r.notes).replace(/\s+/g, ' ').slice(0, 220) : ''}`) + (n ? `<div class="done">Правок: ${n}<button data-undo="1">Отменить</button></div>` : ''));
+  chatLog.push({ who: 'ai', text: `Нарисовал новую графику «${r.name}» (${r.comp})` });
+  const m = say('ai', '', fmtReply(`Новая графика «${r.name}» готова\n• стоит на ${fmt(+o.s)}–${fmt(+o.e)}, поля в панели справа${r.notes ? (r.visualChecked === false ? '\n• ' : '\n• замечания: ') + String(r.notes).replace(/\s+/g, ' ').slice(0, 220) : ''}`) + (n ? `<div class="done">Правок: ${n}<button data-undo="1">Отменить</button></div>` : ''));
   m.insertAdjacentHTML('afterbegin', who(k)); $('chat').scrollTop = 1e9;
   if (n) m.querySelector('[data-undo]').onclick = (e) => { const i = hist.lastIndexOf(before); if (i < 0) return; fut.push(snapshot()); restore(before); hist.length = i; tools(); e.target.parentNode.textContent = 'Отменено'; };
   return r;   // 12.12: очередь раскадровки смотрит, нарисовано или остановили
@@ -1605,10 +1619,10 @@ let SB = null, sbBusy = false;
 // черновой эскиз сразу, без нейронки: плашка в цветах стиля с «что происходит»; настоящий эскиз приходит следом и встаёт на его место
 function sbDraft(x) {
   const wide = P && P.fmt === '16:9', W = wide ? 1920 : 1080, H = wide ? 1080 : 1920, look = SB && SB.look;
-  const pal = look === 'paper' ? { bg: '#f2eee6', ink: '#17171a', acc: '#e2312f' } : { bg: '#222226', ink: '#f2f2f4', acc: '#ff542e' };
+  const pal = look === 'blog' ? { bg: '#141416', ink: '#ffffff', acc: '#ff2a2a' } : look === 'paper' ? { bg: '#f2eee6', ink: '#17171a', acc: '#e2312f' } : { bg: '#222226', ink: '#f2f2f4', acc: '#ff542e' };
   const words = String(x.do || x.quote || '').toUpperCase().split(/\s+/).filter(Boolean), lines = []; let ln = '';
   for (const wd of words) { if ((ln + ' ' + wd).trim().length > (x.full ? 14 : 20) && ln) { lines.push(ln); ln = wd; } else ln = (ln + ' ' + wd).trim(); } if (ln) lines.push(ln);
-  const L = lines.slice(0, 3), fs = x.full ? 92 : 64, lh = fs * 1.2, e = (s) => s.replace(/[<&>]/g, (m) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' })[m]);
+  const L = lines.slice(0, 5), fs = x.full ? 92 : 64, lh = fs * 1.2, e = (s) => s.replace(/[<&>]/g, (m) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' })[m]);
   if (x.full) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${look === 'paper' ? '#2a2622' : '#18181b'}"/><rect x="${W * 0.12}" y="${H / 2 - lh * L.length / 2 - 60}" width="${W * 0.76}" height="${lh * L.length + 120}" rx="34" fill="${pal.bg}"/>${L.map((t, i) => `<text x="${W / 2}" y="${H / 2 - lh * L.length / 2 + lh * (i + 0.8)}" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="800" font-size="${fs}" fill="${pal.ink}">${e(t)}</text>`).join('')}</svg>`;
   const y0 = H * (wide ? 0.68 : 0.64), bw = W * (wide ? 0.5 : 0.8), bx = (W - bw) / 2, bh = lh * L.length + 70;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"><rect x="${bx}" y="${y0}" width="${bw}" height="${bh}" rx="30" fill="${pal.bg}"/><rect x="${bx + 40}" y="${y0 + bh - 26}" width="${bw * 0.25}" height="8" rx="4" fill="${pal.acc}"/>${L.map((t, i) => `<text x="${W / 2}" y="${y0 + 35 + lh * (i + 0.8)}" text-anchor="middle" font-family="Segoe UI, Arial" font-weight="800" font-size="${fs}" fill="${pal.ink}">${e(t)}</text>`).join('')}</svg>`;
@@ -1718,11 +1732,11 @@ async function sbApprove() {   // утвердил: эскизы на кадра
   SB.approved = true; SB.reply = 'Утверждена, рисую графику по сценам'; SB.choices = []; sbSave(); sbClose();
   say('me', 'Утверждаю раскадровку'); chatLog.push({ who: 'me', text: 'Утверждаю раскадровку' });
   const mocks = await screenShots(L.map((x) => ({ t: sbT(x), svg: x.svg })), 'готовит сцены', k);
-  const q = say('ai', '', `${who(k)}<b class="rh">Графика по раскадровке</b><span class="sbq">0 из ${L.length}</span>`); let ok = 0, bad = 0;
+  const q = say('ai', '', `${who(k)}<b class="rh">Графика по раскадровке</b><br><span class="sbq">0 из ${L.length}</span>`); let ok = 0, bad = 0;
   let next = 0, stopped = false;   // 12.12 три сцены рисуются сразу: каждый работник берёт следующую по порядку
   const upd = () => { q.querySelector('.sbq').textContent = `рисую по 3 сразу, готово ${ok} из ${L.length} · каждая 2–3 мин`; }; upd();
   const worker = async () => { while (!stopped && next < L.length) { const i = next++, x = L[i]; if (!P || P.work !== w0) return;
-    const r = await rgMake({ brief: `${String(SB.wish || "").slice(0,450)}\nСцена ${i + 1} из ${L.length} утверждённой раскадровки (вид у всех сцен единый). ${x.brief || x.do}`, s: x.s, e: x.e, full: x.full, look: x.visual ? "scene:"+x.visual : SB.look, mockFile: mocks[i] || x.frame, label: `сцена ${i + 1}` }, k);
+    const r = await rgMake({ brief: `${String(SB.wish || "").slice(0,450)}\nСцена ${i + 1} из ${L.length} утверждённой раскадровки (вид у всех сцен единый). ${x.brief || x.do}`, s: x.s, e: x.e, full: x.full, swap: true, look: x.visual ? "scene:"+x.visual : SB.look, mockFile: mocks[i] || x.frame, label: `сцена ${i + 1}` }, k);
     if (r && r.stopped) { stopped = true; return; } if (r && r.comp) { ok++; x.done = true; sbSave(); } else bad++; upd(); } };
   await Promise.all([worker(), worker(), worker()]);
   if (!P || P.work !== w0) return;
@@ -1947,7 +1961,7 @@ function openStudio(p, o = {}) {   // o.keep: чат не стирать (мон
   P.fmt = P.fmt === '16:9' ? '16:9' : '9:16'; $('screen').classList.toggle('w169', P.fmt === '16:9'); fmtUI(); layoutFor(P.fmt); projects();
   $('pname').textContent = P.name || String(P.work || '').split(/[\\/]/).pop().replace(/^_|\s*работа$/g, '');
   show('studio'); document.title = 'studio';
-  if (!o.keep) { $('chat').innerHTML = ''; chatLog = []; refQ = []; refBar(); } chipsSet(CHIPS); $('askt').placeholder = 'Попроси правку или скинь референс'; refsLoad();
+  if (!o.keep) { $('chat').innerHTML = ''; chatLog = []; refQ = []; refBar(); } chipsSet(CHIPS); $('askt').placeholder = 'Что поправить?'; refsLoad();
   assembleNext = !!o.assemble; document.body.classList.remove('working'); $('beam') && $('beam').remove(); $('tline').classList.remove('stg-pause', 'stg-plan', 'stg-subs');
   const k = P.takes || {}, was = P.duration ? mmss(P.duration) + ' → ' + mmss(total()) : '';
   // что сделала нейросеть, словами: дубли честно (не выбраны = так и сказать), без пересказа процесса
@@ -2164,78 +2178,59 @@ function runMark(text) {
 const STEPS = [['takes', 'Дубли', 'Нейросеть оставит лучший дубль', 'Нейросеть выбирает дубли'], ['plans', 'Планы', 'Наезды, отъезды, вспышки', 'Расставляю планы'],
   ['subs', 'Субтитры', 'Текст речи в кадре', 'Делаю субтитры'], ['music', 'Музыка', 'Трек под настроение ролика', null]];
 const runPrefs = () => { let s = {}; try { s = JSON.parse(ls('takt-run') || '{}') || {}; } catch (_) {}
-  return { steps: Object.fromEntries(STEPS.map(([k]) => [k, !(s.steps && s.steps[k] === false)])), gm: ['none', 'full'].includes(s.gm) ? s.gm : 'some', gs: LOOKS.some(([k]) => k === s.gs) ? s.gs : 'own', wish: '', refs: [] }; };   /* 21.12: стиль графики тоже запоминается, как шаги */
-// 12.12 его «не хотел бы видеть готовый стиль из этих… человек мог просто надиктовать свою мысль… одним из стилей был бы наш промо-ролик»:
-// вместо пяти наборов два стиля: «Сам по словам» (нейронка решает по словам, референсам и речи) и «Как промо Takt» (следующий шаг, пока «скоро»)
-const LOOKS = [['own', 'Сам по словам', 'Нейронка решает по тому, что скажешь'], ['promo', 'Как промо Takt', 'Тёмный, значок, окна программы'], ['paper', 'Бумага и маркер', 'Тёплая бумага, красный маркер, фактура']];   // 12.12 его принятый стиль из stili-grafiki
-// «Графика» = сколько и где, стиль = как выглядит; два выбора независимы (его «на главных мыслях и как промо: это перебивки по всему ролику?»)
-const GM_HINT = { none: 'Только монтаж: субтитры, планы и музыка, графики нет', some: '3–6 плашек на главных фразах, поверх тебя внизу кадра, лицо видно',
-  full: 'Графика почти на каждой фразе, крупные мысли перебивкой на весь кадр' };
-// живой предпоказ стиля: образец графики играет по кругу (плеер Remotion в iframe, как в окне просмотра) поверх силуэта; у промо при «По всему ролику» ещё перебивка
-const LOOK_DEMO = {
-  own: { say: 'Вида заранее нет: нейронка подберёт его под твои слова в «Что хочешь», референсы и смысл ролика. Хочешь увидеть до работы: «Сначала раскадровка».', st: [] },
-  promo: { say: 'Тёмные панели окна Takt, белая плитка со значком, шрифт Manrope, один оранжевый акцент. Графику нейронка нарисует новую под твои слова, это образец вида.',
-    st: [{ comp: 'takttitle', t: 'Плашка поверх тебя' }, { comp: 'taktpromo', full: true, t: 'Перебивка на весь кадр', only: 'full' }] },
-  paper: { say: 'Тёплая бумага с печатью, красный маркер, рваные края, мятые комки. Графику нейронка нарисует новую под твои слова, это образец вида.',
-    st: [{ comp: 'smyatie', t: 'Плашка поверх тебя' }] },
-};
-function lookView(k) {
-  const L = LOOKS.find((x) => x[0] === k), D = LOOK_DEMO[k]; if (!L || !D) return;
-  let el = $('lookbox'); if (!el) { el = document.createElement('div'); el.id = 'lookbox'; document.body.appendChild(el); }
-  const gm = rs ? rs.gm : 'some', st = D.st.filter((x) => !x.only || x.only === gm), [w, h] = [1080, 1920];
-  el.innerHTML = `<div class="lb-in"><div class="lb-hd"><b>${esc(L[1])}</b><span>${esc(GM_HINT[gm])}</span><button class="ghost" data-lb="x" aria-label="Закрыть">✕</button></div>
-    ${st.length ? `<div class="lb-st">${st.map((x, i) => `<figure><div class="lb-fr${x.full ? ' full' : ''}"><iframe sandbox="allow-scripts" src="rplayer.html" data-i="${i}"></iframe></div><figcaption>${esc(x.t)}</figcaption></figure>`).join('')}</div>` : ''}
-    <p class="lb-say">${esc(D.say)}${gm === 'full' && k === 'paper' ? ' Перебивки на весь кадр будут в той же бумаге.' : ''}</p>
-    <div class="lb-bar"><button class="pick" data-lb="pick">Выбрать этот стиль</button></div></div>`;
-  const fr = [...el.querySelectorAll('iframe')], go = (f) => { const x = st[+f.dataset.i], m = RMETA[x.comp] || {}, frames = Math.round((+m.dur || 3.5) * 25);
-    f.contentWindow.postMessage({ type: 'rg', comp: x.comp, props: {}, place: {}, frame: 0, frames, w, h, play: true }, '*'); };
-  const ready = (e) => { const f = fr.find((q) => q.contentWindow === e.source); if (f && e.data && e.data.type === 'rg-ready') go(f); };
-  const close = () => { el.hidden = true; el.innerHTML = ''; removeEventListener('message', ready); removeEventListener('keydown', key, true); };
-  const key = (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); close(); };   // Esc закрывает предпоказ, а не окно «Что сделать»
-  addEventListener('message', ready); addEventListener('keydown', key, true);
-  el.onclick = (e) => { const b = e.target.closest('[data-lb]'); if (!b) { if (e.target === el) close(); return; }
-    if (b.dataset.lb === 'pick' && rs) { rs.gs = k; if (rs.gm === 'none') rs.gm = 'some'; rsDraw(); } close(); };
-  el.hidden = false;
-}
+  return { steps: Object.fromEntries(STEPS.map(([k]) => [k, !(s.steps && s.steps[k] === false)])), gm: ['none', 'full'].includes(s.gm) ? s.gm : 'some', gs: LOOKS.some(([k]) => k === s.gs) ? s.gs : 'blog', wish: '', refs: [] }; };   /* 21.12: стиль графики тоже запоминается, как шаги */
+// 26.12 его «выбор графики странный, непонятный» → «вот это намного лучше выглядит, мне нравится»: три стиля крупно на кадре его видео, живые образцы ui/look/*.webm
+// (графика поверх него и на весь экран). «Как промо Takt» из рилсов убран («можно попробовать, да»): в прежних проектах и по словам в чате работает
+const LOOKS = [['blog', 'Блог', 'Крупный предмет, белый и красный'], ['paper', 'Бумага и маркер', 'Листы, скотч, надписи от руки'], ['own', 'Сам по словам', 'По твоим словам и референсам']];
+// «Сколько графики»: полоски = где она встанет в ролике, [начало, длина] в процентах
+const GM = [['none', 'Без неё', []], ['some', 'На главном', [[6, 8], [34, 9], [58, 8], [86, 9]]], ['full', 'Почти везде', [[2, 10], [15, 9], [27, 13], [43, 9], [55, 12], [70, 9], [82, 15]]]];
+const STILL = 3.3;   // секунда образца, на которой он стоит: действие закончилось
 let runSteps = null;   // шаги идущего монтажа: выключенные не показываются в ходе и прогрессе
 const runList = () => RUN.filter((x) => !STEPS.some(([k, , , t]) => t === x && runSteps && runSteps[k] === false));
-document.body.insertAdjacentHTML('beforeend', `<div class="sheet" id="rsheet" hidden><div class="sbox xbox rbox" role="dialog" aria-label="Что сделать">
-  <div class="shd"><b>Что сделать</b><button class="link" id="rs-x">Отмена</button></div>
-  <p class="m" id="rs-v"></p>
-  <section><h3>Монтаж</h3><div class="rsteps" id="rs-steps"></div><p class="m rs-note">Паузы убираю всегда</p></section>
-  <section><h3>Графика</h3><div class="seg rs-gm" id="rs-gm"><button data-gm="none">Без графики</button><button data-gm="some">На главных мыслях</button><button data-gm="full">По всему ролику</button></div><p class="m rs-gmh" id="rs-gmh"></p>
-  <div class="rs-looks" id="rs-gs"></div></section>
-  <section><h3>Что хочешь</h3><div class="rs-ask"><button type="button" class="rs-ib" id="rs-clip" title="Референс: видео или картинка, что нравится"></button><textarea id="rs-t" rows="2" placeholder="Например: бодро, цифры крупно, в конце наш значок. Можно голосом. Пусто = решит сама по речи"></textarea><button type="button" class="rs-ib" id="rs-mic" title="Наговорить голосом (Dictator)"></button></div>
-  <div class="rs-refs" id="rs-refs" hidden></div></section>
-  <div class="rs-btns"><button class="pick" id="rs-go">Начать монтаж</button><button class="pick2" id="rs-sb" title="Сначала сцены с эскизами: поправишь словами и утвердишь, потом графика">Сначала раскадровка</button></div></div></div>`);
+document.body.insertAdjacentHTML('beforeend', `<div class="sheet" id="rsheet" hidden><div class="sbox rbox" role="dialog" aria-label="Какая будет графика">
+  <div class="shd"><b>Какая будет графика</b><button class="link" id="rs-x">Отмена</button></div>
+  <div class="rs-looks" id="rs-gs"></div>
+  <div class="rs-two"><section><h3>Сколько графики</h3><div class="rs-gm" id="rs-gm">${GM.map(([k, n, L]) => `<button type="button" data-gm="${k}"><b>${n}</b><span class="ln">${L.map(([x, w]) => `<i style="left:${x}%;width:${w}%"></i>`).join('')}</span></button>`).join('')}</div></section>
+  <section><h3>Пожелание, если есть</h3><div class="rs-ask"><button type="button" class="rs-ib" id="rs-clip" title="Референс: видео или картинка, что нравится"></button><textarea id="rs-t" rows="1" placeholder="Например: цифры крупно, в конце мой значок"></textarea><button type="button" class="rs-ib" id="rs-mic" title="Наговорить голосом (Dictator)"></button></div>
+  <div class="rs-refs" id="rs-refs" hidden></div></section></div>
+  <div class="rsteps" id="rs-steps" hidden></div>
+  <div class="rs-ft"><span id="rs-sum"></span><button type="button" class="link" id="rs-ed">Изменить</button><button type="button" class="pick2" id="rs-go">Сразу монтаж</button><button type="button" class="pick" id="rs-sb" title="Сначала сцены с эскизами: поправишь словами и утвердишь, потом графика">Показать раскадровку</button></div></div></div>`);
 let rs = null, rsDone = null;
 function rsDraw() {
   $('rs-steps').innerHTML = STEPS.map(([k, n, h]) => `<button class="rst" data-k="${k}" aria-pressed="${rs.steps[k]}"><i class="ck"></i><b>${n}</b><small>${h}</small></button>`).join('');
+  const on = STEPS.filter(([k]) => rs.steps[k]).map(([, n]) => n.toLowerCase());
+  $('rs-sum').textContent = `Сделаю ещё: ${['паузы', ...on].join(', ').replace('музыка', 'музыку')}`; $('rs-ed').textContent = $('rs-steps').hidden ? 'Изменить' : 'Свернуть';
   $('rs-gm').querySelectorAll('[data-gm]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.gm === rs.gm));
   $('rs-gs').classList.toggle('off', rs.gm === 'none');
-  $('rs-gs').querySelectorAll('.rlook').forEach((b) => b.setAttribute('aria-pressed', b.dataset.gs === rs.gs));
-  $('rs-gmh').textContent = GM_HINT[rs.gm];   // 12.12 его «что значит на главных мыслях… как промо-такт… я не понимаю»: строка под выбором
-  const sbOn = rs.gm !== 'none'; $('rs-sb').disabled = !sbOn; $('rs-sb').className = sbOn ? 'pick' : 'pick2'; $('rs-go').className = sbOn ? 'pick2' : 'pick'; $('rs-go').textContent = sbOn ? 'Сразу монтаж' : 'Начать монтаж';
-  $('rs-sb').parentNode.classList.toggle('sbfirst', sbOn);   // с графикой первой стоит раскадровка
+  $('rs-gs').querySelectorAll('.rlook').forEach((b) => b.setAttribute('aria-pressed', b.dataset.gs === rs.gs && rs.gm !== 'none'));
+  const sbOn = rs.gm !== 'none'; $('rs-sb').hidden = !sbOn; $('rs-go').className = sbOn ? 'pick2' : 'pick'; $('rs-go').textContent = sbOn ? 'Сразу монтаж' : 'Начать монтаж';
   $('rs-refs').hidden = !rs.refs.length; $('rs-refs').innerHTML = rs.refs.map((f, i) => `<span class="rchip"><span><b>${esc(base(f))}</b><small>референс</small></span><button type="button" data-rr="${i}" title="Убрать">×</button></span>`).join('');
+  rsPlay();
 }
+// образец движется у выбранного стиля и у того, на который навели; остальные стоят на готовом кадре
+const rsCalm = matchMedia('(prefers-reduced-motion: reduce)');
+function rsPlay(hov) { $('rs-gs').querySelectorAll('.rlook').forEach((b) => { const go = !rsCalm.matches && (b === hov || b.getAttribute('aria-pressed') === 'true');
+  b.querySelectorAll('video').forEach((v) => { if (go) v.play().catch(() => {}); else { v.pause(); v.currentTime = STILL; } }); }); }
+$('rs-gs').addEventListener('pointerover', (e) => rsPlay(e.target.closest('.rlook')));
+$('rs-gs').addEventListener('pointerleave', () => rs && rsPlay());
 function runChoose(f, o) {
   rs = runPrefs(); if (o.music === 'none') rs.steps.music = false;   // из чата: что выбрала нейросеть
-  $('rs-v').textContent = `Видео «${base(f)}»`;
   $('rs-t').value = o.ask || '';   // просьба из чата пустого проекта = пожелание, можно дописать
   return new Promise((ok) => {
-    rsDone = (v) => { if (micOn && dict && dict.ta === $('rs-t')) micStop(); $('rsheet').hidden = true; rsDone = null; ok(v); };
+    rsDone = (v) => { if (micOn && dict && dict.ta === $('rs-t')) micStop(); $('rsheet').hidden = true; $('rs-gs').innerHTML = ''; rsDone = null; ok(v); };
     $('rsheet').hidden = false;
     $('rs-clip').innerHTML = $('askclip').innerHTML; $('rs-mic').innerHTML = $('askmic').innerHTML;
-    $('rs-gs').innerHTML = LOOKS.map(([k, n, h, soon]) => `<button class="rlook" data-gs="${k}"${soon ? ' disabled' : ''}><span class="pv">${k === 'own' ? '<i>по твоим словам</i><i>референсы</i><i>речь ролика</i>' : `<img src="img/look-${k}.jpg" alt="">`}</span><b>${n}${soon ? ` <small>${soon}</small>` : ''}</b><em>${h}</em><span class="lk-eye" data-lv="${k}" role="button" title="Посмотреть, как это выглядит">▶ Посмотреть</span></button>`).join('');
-    rsDraw(); $('rs-go').focus();
+    $('rs-steps').hidden = true;
+    $('rs-gs').innerHTML = LOOKS.map(([k, n, h]) => `<button type="button" class="rlook" data-gs="${k}"><span class="pv">${['over', 'full'].map((v) => `<span class="${v}"><video src="look/${k}-${v}.webm#t=${STILL}" muted loop playsinline preload="auto"></video></span>`).join('')}</span><b>${n}</b><em>${h}</em></button>`).join('');
+    window.api.lookFrame(f).then((p) => { if (p && rsDone) $('rs-gs').querySelectorAll('.over').forEach((x) => { x.style.backgroundImage = `url("${url(p)}")`; }); }).catch(() => {});   // кадр его видео; не вышло = остаётся силуэт
+    rsDraw(); (rs.gm === 'none' ? $('rs-go') : $('rs-sb')).focus();
   });
 }
 $('rsheet').onclick = async (e) => {
   if (e.target.id === 'rsheet' || e.target.id === 'rs-x') return rsDone && rsDone(null);
   const s = e.target.closest('.rst'); if (s) { rs.steps[s.dataset.k] = !rs.steps[s.dataset.k]; return rsDraw(); }
   const g = e.target.closest('[data-gm]'); if (g && !g.disabled) { rs.gm = g.dataset.gm; return rsDraw(); }
-  const lv = e.target.closest('[data-lv]'); if (lv) { e.stopPropagation(); return lookView(lv.dataset.lv); }
+  if (e.target.id === 'rs-ed') { $('rs-steps').hidden = !$('rs-steps').hidden; return rsDraw(); }
   const y = e.target.closest('.rlook'); if (y && !y.disabled) { rs.gs = y.dataset.gs; if (rs.gm === 'none') rs.gm = 'some'; return rsDraw(); }
   const rr = e.target.closest('[data-rr]'); if (rr) { rs.refs.splice(+rr.dataset.rr, 1); return rsDraw(); }
   if (e.target.closest('#rs-clip')) { const L = await window.api.pickRef(); if (L && L.length) { rs.refs = [...new Set([...rs.refs, ...L])].slice(0, 5); rsDraw(); } return; }
@@ -2251,6 +2246,7 @@ async function addVideo(f, o = {}) {
   if (analyzing || !f || !EP || rsDone) return;
   if (!o.steps) { const c = await runChoose(f, o); if (!c || analyzing || !EP) return; o = { ...o, steps: c.steps, gm: c.gm, look: c.gs, ask: c.wish || o.ask, wrefs: c.refs, sb: !!c.sb }; }
   runSteps = o.steps; if (o.steps.music === false) o.music = 'none';
+  window.api.mediaAdd(EP.work, [f]).then(mediaUI).catch(() => {});   // 26.12 видео сразу лежит в «Проекте»: остановил монтаж, искать файл заново не надо
   analyzing = true; busy(true); $('addv').hidden = $('tlhint').hidden = true; progAt('intro');
   document.body.classList.add('working'); magicStart(); magicPrep(f);
   $('chips').hidden = true;
@@ -2263,7 +2259,7 @@ async function addVideo(f, o = {}) {
   if (r.cancelled || !r.project) {
     magicStop(); $('prog').hidden = true; $('addv').hidden = $('tlhint').hidden = false;
     const at = box && box.querySelector('li.now'), step = at ? ` на шаге «${esc(at.textContent)}»` : '';   // ход сворачивается в одну строку: что случилось и где
-    const html = r.cancelled ? `<span class="rdone">Остановила${step}. Можно попросить снова</span>` : `<span class="rdone">${esc(r.error || 'Не получилось смонтировать')}${step}</span>${r.code ? `<div class="done"><button data-copy="${esc(r.code)}">Скопировать код ошибки</button></div>` : ''}`;
+    const html = r.cancelled ? `<span class="rdone">Остановил${step}. Можно попросить снова</span>` : `<span class="rdone">${esc(r.error || 'Не получилось смонтировать')}${step}</span>${r.code ? `<div class="done"><button data-copy="${esc(r.code)}">Скопировать код ошибки</button></div>` : ''}`;
     if (box) { box.innerHTML = html; box.classList.remove('runm'); box.classList.add('stopped'); } else say('ai', '', html);
     return;
   }
@@ -2284,14 +2280,14 @@ async function addVideo(f, o = {}) {
   // 12.12 окно «Что сделать»: пожелание словами и референсы идут нейронке графики; «По всему ролику» = графики много; стиль «Сам по словам» = нейронка решает сама
   const wish = o.ask || 'сделай хорошо и понятно', full = o.gm === 'full';
   const gAsk = `${full ? 'Графика ПО ВСЕМУ РОЛИКУ (человек выбрал сам): почти на каждой мысли, паузы без графики не дольше 4 с, правило «не чаще раза в 5 с» сейчас не действует; где мысль крупная, перебивка на весь кадр (rgfx_make full:true, одна за раз). ' : 'Добавь анимированную графику по смыслу речи на главных мыслях. '}`
-    + `${o.look === 'promo' ? 'Если пожелание не задаёт иной вид, стиль графики «Как промо Takt»: графику делай только новой (rgfx_make, она нарисуется в стиле промо) или из базы в этом стиле, шаблоны наборов не бери. ' : o.look === 'paper' ? 'Если пожелание не задаёт иной вид, стиль графики «Бумага и маркер»: графику делай новой (rgfx_make, она нарисуется бумагой) или из базы бумажную (Сминание листков), шаблоны наборов не бери. ' : o.look === 'own' ? 'Стиль графики человек не выбирал: подбери его по словам человека, референсам и смыслу ролика. ' : ''}${mats ? 'Расставь материалы проекта вставками. ' : ''}Пожелание человека: ${wish}`;
+    + `${o.look === 'blog' ? 'Если пожелание не задаёт иной вид, стиль графики «Блог»: графику делай только новой (rgfx_make, она нарисуется в этом стиле), шаблоны наборов не бери. ' : o.look === 'promo' ? 'Если пожелание не задаёт иной вид, стиль графики «Как промо Takt»: графику делай только новой (rgfx_make, она нарисуется в стиле промо) или из базы в этом стиле, шаблоны наборов не бери. ' : o.look === 'paper' ? 'Если пожелание не задаёт иной вид, стиль графики «Бумага и маркер»: графику делай новой (rgfx_make, она нарисуется бумагой) или из базы бумажную (Сминание листков), шаблоны наборов не бери. ' : o.look === 'own' ? 'Стиль графики человек не выбирал: подбери его по словам человека, референсам и смыслу ролика. ' : ''}${mats ? 'Расставь материалы проекта вставками. ' : ''}Пожелание человека: ${wish}`;
   if (P) setTimeout(async () => { const w = P.work;
     if (o.wrefs && o.wrefs.length && !gNo) { refQ = o.wrefs.map((f) => ({ file: f, key: f, name: base(f), thumb: /\.(jpe?g|png|webp|bmp)$/i.test(f) ? url(f) : '', state: '' })); refBar(); const rr = await refsSend(); if (rr && rr.error) say('ai', rr.error); }   // референсы из окна разбираются до графики
     if (!P || P.work !== w) return;
     if (o.sb && !gNo) { if (mats) await ask(`Расставь материалы проекта вставками по смыслу речи. Графику не добавляй: её сделаем по раскадровке. Пожелание человека: ${wish}`, true); if (P && P.work === w) await sbMake({ gm: o.gm, look: o.look, wish: o.ask || '' }); }   // 12.12 «Сначала раскадровка»: графика только после утверждения
     else if (!gNo || mats) await ask(gNo ? `Расставь материалы проекта вставками по смыслу речи. Графику не добавляй. Пожелание человека: ${wish}` : gAsk, true);
     if (P && P.work === w) window.api.learnBase(w, JSON.parse(snapshot())); }, 3000);   // черновик нейросети: с ним сравним то, что человек экспортирует (обучение)
-  if (box) setTimeout(() => { box.innerHTML = `<span class="rdone">✓ Смонтировала «${esc(base(f))}» · ${mmss((Date.now() - t0) / 1000)}</span>`; box.classList.remove('runm'); }, 2600);   // ход сворачивается в строку
+  if (box) setTimeout(() => { box.innerHTML = `<span class="rdone">✓ Смонтировал «${esc(base(f))}» · ${mmss((Date.now() - t0) / 1000)}</span>`; box.classList.remove('runm'); }, 2600);   // ход сворачивается в строку
 }
 // ---------- «магия» на таймлайне (09.12 его «видел, как на таймлайне появляется что-то, как нейронка думает… это завораживает»):
 // 1) пока слушает: луч бежит по пустым дорожкам; 2) услышала (main.js heard): настоящая волна, слова и паузы исходника, луч идёт по ним,
@@ -2350,7 +2346,7 @@ window.api.onHeard((d) => {
   $('t-vid').innerHTML = `<div class="it clip mg raw" style="left:0;width:${W}px"><div class="mgf"></div><span>${esc(d.name)} · исходник ${mmss(d.dur)} · слов ${d.words.length}, пауз ${gaps.length}</span></div>${gapHTML}`; mgFrames();
   $('t-aud').innerHTML = `<div class="it aud mg raw" style="left:0;width:${W}px"><canvas></canvas></div>${gapHTML}`;
   mgWave($('t-aud').querySelector('canvas'), d.v);
-  $('pg-s').textContent = `Услышала ${d.words.length} слов и ${gaps.length} пауз. Нейросеть выбирает лучшие дубли`;
+  $('pg-s').textContent = `Услышал ${d.words.length} слов и ${gaps.length} пауз. Нейросеть выбирает лучшие дубли`;
 });
 const magicCut = () => new Promise((ok) => { if (!document.querySelector('#t-vid .gap')) return ok(); $('tline').classList.add('cutting'); setTimeout(() => { $('tline').classList.remove('cutting'); ok(); }, 900); });
 

@@ -45,7 +45,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 main { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 40px 44px; }
 .col { width: min(560px, 100%); display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
 h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: -.03em; }
-.sub { margin: -12px 0 0; color: var(--muted); font-size: 15px; }
+p.sub { margin: -12px 0 0; color: var(--muted); font-size: 15px; }
 
 .drop { width: 100%; height: 230px; border-radius: 22px; border: 1.5px dashed rgba(var(--w),.22); background: var(--glass);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: border-color .15s, background .15s; }
@@ -184,7 +184,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
 
   <section class="edit" id="s-edit" hidden>
     <div class="top">
-      <div class="pv" id="pv"><video id="prev" playsinline></video><div class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div><div class="said" id="said"></div></div>
+      <div class="pv" id="pv"><video muted id="prev" playsinline></video><div class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></div><div class="said" id="said"></div></div>
       <div class="side">
         <h1 id="etitle">Нейросеть убирает лишнее</h1>
         <p class="sub" id="esub">Смотри, что остаётся в ролике</p>
@@ -201,7 +201,7 @@ h1 { margin: 0; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spac
   </section>
 
   <section class="col done" id="s-done" hidden>
-    <div class="phone"><video id="video" controls></video></div>
+    <div class="phone"><video muted id="video" controls></video></div>
     <div class="side">
       <h1>Ролик готов</h1>
       <p class="sub">Лежит рядом с исходным видео</p>
@@ -409,7 +409,7 @@ if (demo === 'error') fail({ error: 'В видео нет звука: монта
 <script src="styles.js"></script>
 <script src="gfx.js"></script>
 <script src="safe.js"></script>
-<script src="oboi.js"></script><script src="slovar.js"></script><script src="studio.js"></script>
+<script src="oboi.js"></script><script src="slovar.js"></script><script src="dictator-zov.js"></script><script src="studio.js"></script>
 <script src="setup.js"></script>
 </body>
 </html>

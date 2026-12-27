@@ -1,29 +1,27 @@
 KE Studio · KE Studio Pro · ClodexCut
 (c) 2026 KirillEditor, kirilleditor.pro. Все права защищены.
-Связь с автором: kirilleditor.pro или «Написать автору» в KE Studio.
+Связь с автором: Telegram @KEPrivateBot, команда /support, или kirilleditor.pro.
 
 1. Что это
-KE Studio и программы в ней (Glassload, KE Snitch, KE Glow, KE Shadow, KE Vignette) бесплатны.
-Панели ClodexCut для Premiere Pro и After Effects работают только с ключом KE Studio Pro.
+KE Studio и программы в ней (Glassload, KE Snitch, Dictator, эффекты KE FX) бесплатны.
+Панели ClodexCut для Premiere Pro и After Effects, KE Script и часть материалов работают только с ключом KE Studio Pro.
 Это платная программа, а не открытый код: вы получаете право ей пользоваться, а не саму программу.
 
 2. Как получить Pro
 Подписка KE PRIVATE: оплата через Tribute в Telegram, ключ выдаёт бот @KEPrivateBot, пока вы в приватке.
-Pro навсегда: ключ выдаёт автор после оплаты.
 
 3. Компьютеры
-Каждый ключ работает на одном компьютере (код компьютера виден в KE Studio: Ключ → Ввести).
-Подписка: до двух компьютеров. Новый компьютер можно подключить не раньше чем через 7 дней после прошлого, он заменит тот, где KE Studio дольше всего не открывали.
-Pro навсегда: один компьютер. После переустановки системы или смены компьютера напишите автору: он выдаст новый ключ, старый отключит.
+Каждый ключ работает на одном компьютере (код виден в KE Studio: «Настройка» → «У меня есть ключ»).
+В подписке два компьютера. Новый компьютер можно подключить не раньше чем через 7 дней после прошлого, он заменит тот, где KE Studio дольше всего не открывали.
 
 4. Интернет и срок
-Ключ подписки действует 14 дней и продлевается сам, пока вы в приватке. Для этого KE Studio или панель должны выходить в интернет хотя бы раз в 14 дней (облако бота на Cloudflare; если оно не открывается, нужен VPN).
-Если вы вышли из приватки или подписка не продлилась, Pro работает до конца срока нынешнего ключа (не больше 14 дней), потом выключается. Бесплатные программы продолжают работать.
-Pro навсегда работает без интернета. Если автор отключил ключ, это видно после ближайшей проверки KE Studio.
+Ключ подписки действует 7 дней и продлевается сам, пока вы в приватке. Для этого KE Studio, KE Script или панель должны выходить в интернет хотя бы раз в 7 дней (облако бота на Cloudflare; если оно не открывается, нужен VPN).
+Если подписка кончилась и вы больше не в приватке, Pro выключается при ближайшей проверке. Нет связи с облаком: Pro работает до конца срока ключа (не больше 7 дней). Бесплатные программы продолжают работать.
 
 5. Отмена и возврат
 Подписку можно отменить в Tribute в любой момент: Pro работает до конца оплаченного срока.
-Если Pro не заработал на вашем компьютере, напишите автору в течение 7 дней после оплаты: он поможет или вернёт деньги, ключ при этом отключается.
+Если Pro не заработал (ключ не встал, панели или KE Script не ставятся или не открываются), напишите в /support в течение 7 дней после оплаты. Автор поможет, а если не выйдет, вернёт деньги, ключ при этом отключается.
+Если Pro установлен и работает, деньги за начатый месяц не возвращаются.
 Права, которые даёт вам закон вашей страны, этими условиями не отменяются.
 
 6. Что нельзя
@@ -33,16 +31,19 @@ Pro навсегда работает без интернета. Если авт
 При нарушении автор отключает ключ без возврата денег.
 
 7. Какие данные уходят и куда
-Код компьютера: 10 знаков, отпечаток системного номера Windows или Mac (сам номер не передаётся). Уходит боту KE PRIVATE (Cloudflare) при входе, продлении, скачивании панели и в обратной связи.
-Ключ: боту при продлении и скачивании панели (в теле запроса, не в адресе).
-Telegram: бот хранит ваш Telegram id, подключённые компьютеры, номер и срок последнего ключа и сколько раз за день скачивали панели. Удалить эти данные можно по просьбе автору.
+Код компьютера: 10 знаков, отпечаток системного номера Windows или Mac (сам номер не передаётся). По нему нельзя узнать, кто вы и что стоит на компьютере. Уходит боту KE PRIVATE (Cloudflare) при входе, продлении, скачивании Pro и в обратной связи. Нужен, чтобы ключ работал только у вас.
+Ключ: боту при продлении и скачивании Pro (в теле запроса, не в адресе).
+Telegram: бот хранит ваш Telegram id, язык, подключённые компьютеры и когда их подключили, номер и срок последнего ключа, когда он продлевался, до какого числа оплачена подписка (сообщает Tribute) и сколько раз скачивали Pro. Имя и ник бот не хранит. Номер телефона, данные карты и список ваших программ не получает.
+Поддержка (/support): сообщение, ваш ник или имя и Telegram id уходят автору в Telegram; бот помнит, кому передать ответ.
+Сколько хранится: пока есть подписка или пока вы не попросите удалить. Удалить всё: напишите /support, автор сотрёт данные в течение 30 дней; Pro при этом выключится.
 Обратная связь («Написать автору»): ваш текст, версия KE Studio, система, код компьютера и, если Pro через Telegram, ваш ник уходят автору в Telegram.
-Обновления и программы скачиваются с GitHub (GitHub видит ваш адрес), панели Pro с облака бота.
-Функции с нейросетью работают через ваши аккаунты Claude Code или Codex: расшифровки, кадры и тексты уходят этим сервисам по их правилам. Распознавание речи (Whisper) идёт на вашем компьютере.
+Обновления и программы скачиваются с GitHub (GitHub видит ваш адрес), Pro с GitHub и из облака бота.
+Функции с нейросетью работают через ваши аккаунты Claude Code, Antigravity или Codex: расшифровки, кадры и тексты уходят этим сервисам по их правилам. Распознавание речи (Whisper, Dictator) идёт на вашем компьютере.
+Кто что открывает и чем пользуется, программы не собирают: статистики и слежки в них нет.
 Автор не продаёт и не передаёт эти данные другим.
 
 8. Ответственность
-Программа даётся «как есть». Перед работой делайте копию проекта. Автор не отвечает за потерянные проекты, упущенную выгоду и работу программ Adobe, Telegram, Tribute, GitHub, Cloudflare и нейросетей. Ответственность автора не больше суммы, которую вы заплатили за последний месяц подписки или за ключ навсегда.
+Программа даётся «как есть». Перед работой делайте копию проекта. Автор не отвечает за потерянные проекты, упущенную выгоду и работу программ Adobe, Telegram, Tribute, GitHub, Cloudflare и нейросетей. Ответственность автора не больше суммы, которую вы заплатили за последний месяц подписки.
 
 9. Изменения
 Автор может менять программы и эти условия; о важном пишет в «Что нового» и в приватке. Продолжая пользоваться, вы соглашаетесь с новыми условиями.
@@ -55,30 +56,28 @@ Premiere Pro и After Effects: товарные знаки Adobe; Claude: Anthro
 
 KE Studio · KE Studio Pro · ClodexCut
 (c) 2026 KirillEditor, kirilleditor.pro. All rights reserved.
-Contact the author: kirilleditor.pro or "Write to the author" in KE Studio.
+Contact the author: Telegram @KEPrivateBot, command /support, or kirilleditor.pro.
 
 1. What this is
-KE Studio and the apps in it (Glassload, KE Snitch, KE Glow, KE Shadow, KE Vignette) are free.
-ClodexCut panels for Premiere Pro and After Effects work only with a KE Studio Pro key.
+KE Studio and the apps in it (Glassload, KE Snitch, Dictator, KE FX effects) are free.
+ClodexCut panels for Premiere Pro and After Effects, KE Script and some of the materials work only with a KE Studio Pro key.
 This is proprietary software, not open source: you get the right to use it, not the software itself.
 
 2. How to get Pro
 KE PRIVATE subscription: paid via Tribute in Telegram; the bot @KEPrivateBot issues the key while you are a member.
-Pro forever: the author issues the key after payment.
 
 3. Computers
-Each key works on one computer (the computer code is shown in KE Studio: Key → Enter).
-Subscription: up to two computers. A new computer can be added no sooner than 7 days after the previous one and replaces the one where KE Studio has not been opened for the longest time.
-Pro forever: one computer. After reinstalling the system or changing the computer, write to the author: he issues a new key and revokes the old one.
+Each key works on one computer (the code is shown in KE Studio: Setup → I have a key).
+A subscription covers two computers. A new computer can be added no sooner than 7 days after the previous one and replaces the one where KE Studio has not been opened for the longest time.
 
 4. Internet and term
-A subscription key is valid for 14 days and renews itself while you are a member. KE Studio or a panel must go online at least once every 14 days (the bot cloud runs on Cloudflare; if it does not open, use a VPN).
-If you leave or the subscription is not renewed, Pro works until the current key expires (14 days at most), then turns off. The free apps keep working.
-Pro forever works offline. If the author revokes the key, this takes effect at the next KE Studio check.
+A subscription key is valid for 7 days and renews itself while you are a member. KE Studio, KE Script or a panel must go online at least once every 7 days (the bot cloud runs on Cloudflare; if it does not open, use a VPN).
+If the subscription ends and you are no longer a member, Pro turns off at the next check. With no connection to the cloud, Pro works until the key expires (7 days at most). The free apps keep working.
 
 5. Cancellation and refunds
 You can cancel the subscription in Tribute at any time: Pro works until the end of the paid period.
-If Pro does not work on your computer, write to the author within 7 days of payment: he will help or refund you, and the key is revoked.
+If Pro does not work (the key does not activate, the panels or KE Script do not install or open), write to /support within 7 days of payment. The author will help or, if that fails, refund you, and the key is revoked.
+If Pro is installed and works, the month already started is not refunded.
 These terms do not limit the rights your local law gives you.
 
 6. Not allowed
@@ -88,16 +87,19 @@ Distributing, selling or publishing copies of the panels, modified or not.
 On violation the author revokes the key without a refund.
 
 7. What data is sent and where
-Computer code: 10 characters, a fingerprint of the Windows or Mac system ID (the ID itself is not sent). Sent to the KE PRIVATE bot (Cloudflare) on sign-in, renewal, panel download and feedback.
-Key: to the bot on renewal and panel download (in the request body, not in the URL).
-Telegram: the bot keeps your Telegram id, linked computers, the number and expiry of your last key and how many times a day panels were downloaded. Ask the author to delete this data.
+Computer code: 10 characters, a fingerprint of the Windows or Mac system ID (the ID itself is not sent). It does not reveal who you are or what is installed. Sent to the KE PRIVATE bot (Cloudflare) on sign-in, renewal, Pro download and feedback. It keeps the key working only for you.
+Key: to the bot on renewal and Pro download (in the request body, not in the URL).
+Telegram: the bot keeps your Telegram id, language, linked computers and when they were linked, the number and expiry of your last key, when it was renewed, the date your subscription is paid until (reported by Tribute) and how many times Pro was downloaded. The bot does not keep your name or username. It does not receive your phone number, card details or the list of your apps.
+Support (/support): your message, username or name and Telegram id go to the author in Telegram; the bot remembers whom to send the reply to.
+How long: while you have a subscription or until you ask to delete it. To delete everything, write to /support: the author erases the data within 30 days; Pro turns off.
 Feedback ("Write to the author"): your text, KE Studio version, system, computer code and, if you got Pro via Telegram, your username go to the author in Telegram.
-Updates and apps are downloaded from GitHub (GitHub sees your address), Pro panels from the bot cloud.
-AI features use your own Claude Code or Codex accounts: transcripts, frames and texts go to these services under their terms. Speech recognition (Whisper) runs on your computer.
+Updates and apps are downloaded from GitHub (GitHub sees your address), Pro from GitHub and the bot cloud.
+AI features use your own Claude Code, Antigravity or Codex accounts: transcripts, frames and texts go to these services under their terms. Speech recognition (Whisper, Dictator) runs on your computer.
+The apps do not collect what you open or how you use them: there is no analytics or tracking.
 The author does not sell or share this data.
 
 8. Liability
-The software is provided "as is". Back up your project before work. The author is not liable for lost projects, lost profits or the behavior of Adobe, Telegram, Tribute, GitHub, Cloudflare and AI services. The author's liability is limited to what you paid for the last month of subscription or for the forever key.
+The software is provided "as is". Back up your project before work. The author is not liable for lost projects, lost profits or the behavior of Adobe, Telegram, Tribute, GitHub, Cloudflare and AI services. The author's liability is limited to what you paid for the last month of subscription.
 
 9. Changes
 The author may change the software and these terms; important changes are announced in "What's new" and in the private channel. By continuing to use it you accept the new terms.
